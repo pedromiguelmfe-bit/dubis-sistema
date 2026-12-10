@@ -241,12 +241,12 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
     <button onclick="abrir('orcamentos',this)">2. Orçamentos</button>
     <button onclick="abrir('os',this)">3. Ordens de Serviço</button>
     <button onclick="abrir('concluidos',this)">4. Serviços Concluídos</button>
-    <button onclick="abrir('fiados',this)">4. Fiados e Acordos</button>
-    <button onclick="abrir('financeiro',this)">4. Financeiro</button>
-    <button onclick="abrir('estoque',this)">5. Estoque</button>
-    <button onclick="abrir('fornecedores',this);renderFornecedores()">6. Fornecedores</button>
-    <button onclick="abrir('funcionarios',this)">7. Funcionários</button>
-    <button onclick="abrir('clientes',this)">8. Clientes</button>
+    <button onclick="abrir('fiados',this)">5. Fiados e Acordos</button>
+    <button onclick="abrir('financeiro',this)">6. Financeiro</button>
+    <button onclick="abrir('estoque',this)">7. Estoque</button>
+    <button onclick="abrir('fornecedores',this);renderFornecedores()">8. Fornecedores</button>
+    <button onclick="abrir('funcionarios',this)">9. Funcionários</button>
+    <button onclick="abrir('clientes',this)">10. Clientes</button>
   </nav>
 </aside>
 
@@ -351,7 +351,7 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 <section id="os" class="section">
   <div class="os-topo">
     <div class="os-resumo-cards">
-      <div class="os-resumo-card"><div class="os-resumo-icone laranja">📋</div><div class="os-resumo-texto"><small>Ordens em aberto</small><strong id="osResumoAbertas">0</strong></div></div>
+      <div class="os-resumo-card"><div class="os-resumo-icone laranja">📋</div><div class="os-resumo-texto"><small>Ordens em Aberto</small><strong id="osResumoAbertas">0</strong></div></div>
       <div class="os-resumo-card"><div class="os-resumo-icone verde">💰</div><div class="os-resumo-texto"><small>Total de fiados a receber</small><strong id="osResumoFiados">R$ 0,00</strong></div></div>
       <div class="os-resumo-card"><div class="os-resumo-icone vermelho">🔔</div><div class="os-resumo-texto"><small>Cobrar hoje</small><strong id="osResumoCobrarHoje">0</strong></div></div>
     </div>
@@ -957,18 +957,19 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
       <div class="cp-resumo">
         <h4 id="mrResumoTitulo">Resultado do período</h4>
         <div class="cp-resumo-grid" style="grid-template-columns:repeat(3,1fr)">
-          <div><small>Total de entradas</small><div id="mrTotalEntradas">R$ 0,00</div></div>
-          <div><small>Total pago em contas</small><div id="mrTotalContasPagas">R$ 0,00</div></div>
-          <div><small>Total gasto com peças</small><div id="mrTotalPecas">R$ 0,00</div></div>
+          <div title="Tudo o que entrou no período, já descontadas as taxas" style="cursor:help"><small>Total de entradas ⓘ</small><div id="mrTotalEntradas">R$ 0,00</div></div>
+          <div title="Saídas que vieram do pagamento de contas cadastradas no Financeiro (já incluídas no Total de saídas)" style="cursor:help"><small>Total pago em contas ⓘ</small><div id="mrTotalContasPagas">R$ 0,00</div></div>
+          <div title="Saídas com categoria de peças (já incluídas no Total de saídas)" style="cursor:help"><small>Total gasto com peças ⓘ</small><div id="mrTotalPecas">R$ 0,00</div></div>
         </div>
         <div class="cp-resumo-grid" style="grid-template-columns:repeat(4,1fr);margin-top:10px">
-          <div><small>Total de saídas</small><div id="mrTotalSaidas">R$ 0,00</div></div>
-          <div><small>Recebido de serviços concluídos</small><div id="mrTotalServicos">R$ 0,00</div></div>
-          <div><small>Taxas e descontos</small><div id="mrTotalTaxas">R$ 0,00</div></div>
-          <div><small>Lucro bruto</small><div id="mrLucroBruto">R$ 0,00</div></div>
-          <div><small>Lucro líquido</small><div id="mrLucroLiquido">R$ 0,00</div></div>
-          <div><small>Saldo final</small><div id="mrSaldoFinal">R$ 0,00</div></div>
+          <div title="Tudo o que saiu no período: contas pagas, peças e demais saídas" style="cursor:help"><small>Total de saídas ⓘ</small><div id="mrTotalSaidas">R$ 0,00</div></div>
+          <div title="Entradas que vieram de Ordens de Serviço (já incluídas no Total de entradas)" style="cursor:help"><small>Recebido de serviços concluídos ⓘ</small><div id="mrTotalServicos">R$ 0,00</div></div>
+          <div title="Diferença entre o valor bruto e o líquido das entradas (taxas de cartão, descontos)" style="cursor:help"><small>Taxas e descontos ⓘ</small><div id="mrTotalTaxas">R$ 0,00</div></div>
+          <div title="Total de entradas − Total gasto com peças" style="cursor:help"><small>Lucro bruto ⓘ</small><div id="mrLucroBruto">R$ 0,00</div></div>
+          <div title="Lucro bruto − demais saídas (todas as saídas que não são peças)" style="cursor:help"><small>Lucro líquido ⓘ</small><div id="mrLucroLiquido">R$ 0,00</div></div>
+          <div title="Total de entradas − Total de saídas" style="cursor:help"><small>Saldo final ⓘ</small><div id="mrSaldoFinal">R$ 0,00</div></div>
         </div>
+        <p style="margin:10px 0 0;font-size:12px;color:#6b7280;line-height:1.5"><strong>Como ler:</strong> entradas e saídas já vêm sem as taxas. "Total pago em contas" e "Total gasto com peças" são partes do "Total de saídas" e não somam por fora. Lucro bruto = Entradas − Peças. Lucro líquido = Lucro bruto − demais saídas. Saldo final = Entradas − Saídas. Passe o mouse sobre cada valor para ver a explicação.</p>
       </div>
 
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px">
@@ -4308,7 +4309,7 @@ function renderFuncionarios(){
     const fimSemana=_fimSemanaISO(inicioSemana);
     const semana=_producaoFuncionarioPeriodo(f.id, inicioSemana, fimSemana);
     const metaSemanal=Number(f.valorSemanal||0);
-    const faltaSemanaTxt = metaSemanal>0 ? (semana.valor>=metaSemanal ? 'Meta batida ✓' : moeda(metaSemanal-semana.valor)) : '-';
+    const faltaSemanaTxt = metaSemanal>0 ? (semana.valor>=metaSemanal ? 'Meta batida ✓' : moeda(metaSemanal-semana.valor)) : 'Sem meta cadastrada';
     return `<div class="client-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>${escapeHtml(f.nome)}</strong> ${auto}</div>
       <small>Cargo: ${escapeHtml(f.cargo||'-')} | Tel: ${escapeHtml(f.telefone||'-')} | Admissão: ${f.admissao?dataBR(f.admissao):'-'} | Salário: ${f.salarioMensal?moeda(f.salarioMensal):'-'}</small><br>
