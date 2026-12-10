@@ -288,6 +288,56 @@ header.topo .muted{margin-top:4px;font-size:14px}
 @media(max-width:1180px){.dash-grid.g5{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:1050px){.dash-grid.g4{grid-template-columns:repeat(2,1fr)}.dash-tabelas{grid-template-columns:1fr}}
 @media(max-width:950px){main{padding:20px}.dash-grid.g4,.dash-grid.g5{grid-template-columns:1fr 1fr}.topo-acoes{width:100%;justify-content:space-between}}
+/* ===== Visual novo: Orçamentos (dez/2026) ===== */
+.orc-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.orc-topo-info h2{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:#111827}
+.orc-topo-info span{display:block;font-size:13.5px;color:#6b7280;margin-top:3px;font-variant-numeric:tabular-nums}
+.orc-btn-novo{padding:11px 18px;font-size:14px;box-shadow:0 6px 16px rgba(245,158,11,.25)}
+.orc-btn-novo:hover{background:#ea8f05}
+.orc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;align-items:start}
+.orc-card{background:#fff;border:1px solid #e6e8ec;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,.04);transition:box-shadow .15s,transform .15s}
+.orc-card:hover{box-shadow:0 12px 28px rgba(17,24,39,.10);transform:translateY(-2px)}
+.orc-card-cab{background:#111827;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.orc-num{display:block;font-size:14px;font-weight:800;letter-spacing:.01em}
+.orc-data{display:block;font-size:12px;color:#9ca3af;margin-top:2px}
+.orc-total{font-size:20px;font-weight:800;color:#fbbf24;font-variant-numeric:tabular-nums;white-space:nowrap}
+.orc-card-corpo{padding:16px 18px 6px}
+.orc-cliente{font-size:16px;font-weight:700;color:#111827}
+.orc-veiculo{font-size:13px;color:#6b7280;margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.orc-placa{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:#111827;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;padding:1px 7px;letter-spacing:.04em}
+.orc-itens{margin-top:14px;border-top:1px dashed #e5e7eb;padding-top:8px}
+.orc-item{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#374151;padding:5px 0}
+.orc-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orc-item em{font-style:normal;color:#9ca3af;font-weight:700}
+.orc-item strong{font-weight:600;color:#111827;font-variant-numeric:tabular-nums;white-space:nowrap}
+.orc-item-mais{font-size:12px;color:#9ca3af;font-weight:600;padding:3px 0}
+.orc-desc span,.orc-desc strong{color:#15803d}
+.orc-card-acoes{padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px}
+.orc-aprovar{width:100%;background:#16a34a;color:#fff;padding:11px;font-size:14px}
+.orc-aprovar:hover{background:#15803d}
+.orc-acoes-sec{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px}
+.orc-acoes-sec button{background:#f3f4f6;color:#374151;font-size:12.5px;font-weight:700;padding:8px 6px;white-space:nowrap}
+.orc-acoes-sec button:hover{background:#111827;color:#fff}
+.orc-acoes-sec .orc-apagar{background:transparent;color:#b91c1c;padding:8px 10px}
+.orc-acoes-sec .orc-apagar:hover{background:#fee2e2;color:#991b1b}
+#formOrcamento{border:1px solid #e6e8ec;border-top:4px solid #f59e0b;border-radius:16px;margin:0 0 22px;padding:22px 24px;box-shadow:0 8px 24px rgba(17,24,39,.06)}
+#formOrcamento #formTitulo{font-size:19px;font-weight:800;color:#111827}
+#formOrcamento label{font-size:12.5px;font-weight:600;color:#374151}
+#formOrcamento input,#formOrcamento select{border-color:#e2e5ea;padding:10px 12px;font-size:14px}
+#formOrcamento input:focus,#formOrcamento select:focus{outline:none;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+.orc-form-sub{margin:22px 0 4px;padding-top:18px;border-top:1px solid #eceef2;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:#111827}
+#formOrcamento .item-head{color:#9ca3af;letter-spacing:.05em;padding:0 2px}
+#formOrcamento .item-row{background:#fafafa;border:1px solid #f0f1f3;border-radius:12px;padding:6px;margin-top:6px}
+#formOrcamento .item-row input{background:#fff}
+#formOrcamento .item-total{text-align:right;padding-right:4px;font-variant-numeric:tabular-nums}
+#formOrcamento .item-row button.red{background:transparent;color:#b91c1c;font-size:18px;padding:6px}
+#formOrcamento .item-row button.red:hover{background:#fee2e2}
+#formOrcamento .total-box{background:#111827;padding:16px 20px;align-items:center;font-size:15px}
+#formOrcamento .total-box #totalAtual{font-size:22px;color:#fbbf24;font-variant-numeric:tabular-nums}
+#modalAprovacaoOverlay button.green{background:#16a34a;color:#fff}
+#modalAprovacaoOverlay button.green:hover{background:#15803d}
+.os-aprovada-em{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:999px;padding:2px 9px}
+@media(max-width:950px){.orc-grid{grid-template-columns:1fr}.orc-acoes-sec{grid-template-columns:1fr 1fr}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -450,7 +500,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
 </section>
 
 <section id="orcamentos" class="section">
-  <div class="actions"><button onclick="novoOrcamento()">+ Novo orçamento rápido</button></div>
+  <div class="orc-topo">
+    <div class="orc-topo-info">
+      <h2>Orçamentos em aberto</h2>
+      <span id="orcResumoTopo">0 orçamentos</span>
+    </div>
+    <button class="orc-btn-novo" onclick="novoOrcamento()">+ Novo orçamento rápido</button>
+  </div>
   <div id="formOrcamento" class="panel" style="display:none">
     <h3 id="formTitulo">Novo orçamento rápido</h3>
     <div id="orcamentoEditandoAviso"></div>
@@ -467,7 +523,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       </div>
       <div style="grid-column:1/-1"><div id="sugestoesOrcamento" class="suggestions"></div></div>
     </div>
-    <h4 style="margin-top:18px">Serviços e peças</h4>
+    <h4 class="orc-form-sub">Serviços e peças</h4>
     <div id="itensEditaveis"></div>
     <div class="actions">
       <button onclick="addLinhaItem()">+ Adicionar item</button>
@@ -495,10 +551,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
   </div>
 
-  <div class="panel">
-    <h3>Orçamentos finalizados</h3>
-    <div id="listaOrcamentos"></div>
-  </div>
+  <div id="listaOrcamentos" class="orc-grid"></div>
 </section>
 
 <section id="os" class="section">
@@ -522,6 +575,19 @@ header.topo .muted{margin-top:4px;font-size:14px}
   <div id="listaOS" class="os-grid"></div>
 </section>
 
+<div class="cp-modal-overlay" id="modalAprovacaoOverlay">
+  <div class="cp-modal">
+    <h3>Aprovar orçamento e virar OS</h3>
+    <p id="apResumo" style="margin:6px 0 14px;line-height:1.5"></p>
+    <label>Data da aprovação</label>
+    <input type="date" id="apData">
+    <small class="muted" style="display:block;margin-top:6px">Essa data fica registrada na OS e já vem sugerida quando você for lançar o recebimento no Financeiro.</small>
+    <div class="actions">
+      <button class="gray" onclick="fecharAprovacaoOrcamento()">Cancelar</button>
+      <button class="green" onclick="confirmarAprovacaoOrcamento()">Aprovar e virar OS</button>
+    </div>
+  </div>
+</div>
 <div class="cp-modal-overlay" id="modalPagamentoOSOverlay">
   <div class="cp-modal">
     <h3>Lançar pagamento</h3>
@@ -2491,28 +2557,58 @@ function editarOrcamento(id){
 }
 
 function renderQuotes(){
-  listaOrcamentos.innerHTML='';
   const abertos = quotes.filter(q=>q.status==='Aberto');
-  if(abertos.length===0){listaOrcamentos.innerHTML='<p class="muted">Nenhum orçamento em aberto.</p>';return}
-  abertos.forEach(q=>{
-    listaOrcamentos.innerHTML += `<div class="quote-card">
-      <strong>Orçamento #${q.number} - ${escapeHtml(q.cliente)}</strong><br>
-      <small>Veículo: ${escapeHtml(q.veiculo||'-')} | Placa: ${escapeHtml(q.placa||'-')} | Data: ${dataBR(q.createdAt)} | Total: <strong>${moeda(q.total)}</strong></small>
-      <div class="actions">
-        <button class="gray" onclick="editarOrcamento(${q.id})">Editar</button>
-        <button class="green" onclick="aprovarOrcamento(${q.id})">Aprovar / virar OS</button>
-        <button class="dark" onclick="gerarPDF(${q.id})">Gerar PDF</button>
-        <button class="gray" onclick="gerarPDFMecanico(${q.id})">PDF para o mecânico</button>
-        <button class="red" onclick="excluirOrcamento(${q.id})">Apagar</button>
+  const totalAbertos = abertos.reduce((s,q)=>s+Number(q.total||0),0);
+  const topo=document.getElementById('orcResumoTopo');
+  if(topo) topo.innerText = abertos.length + (abertos.length===1?' orçamento':' orçamentos') + ' · ' + moeda(totalAbertos);
+  if(abertos.length===0){listaOrcamentos.innerHTML='<div class="os-vazio" style="grid-column:1/-1">Nenhum orçamento em aberto. Clique em "+ Novo orçamento rápido" para começar.</div>';return}
+  listaOrcamentos.innerHTML = abertos.map(q=>{
+    const itens = q.items||[];
+    const linhas = itens.slice(0,4).map(it=>`<div class="orc-item"><span>${Number(it.qtd||0)>1?`<em>${escapeHtml(String(it.qtd))}×</em> `:''}${escapeHtml(it.desc||'-')}</span><strong>${moeda(Number(it.qtd||0)*Number(it.valor||0))}</strong></div>`).join('');
+    const mais = itens.length>4 ? `<div class="orc-item-mais">+ ${itens.length-4} ${itens.length-4===1?'item':'itens'}</div>` : '';
+    const desc = Number(q.desconto||0)>0 ? `<div class="orc-item orc-desc"><span>Desconto</span><strong>− ${moeda(q.desconto)}</strong></div>` : '';
+    return `<div class="orc-card">
+      <div class="orc-card-cab">
+        <div><span class="orc-num">Orçamento #${escapeHtml(String(q.number||''))}</span><span class="orc-data">${dataBR(q.createdAt)}</span></div>
+        <div class="orc-total">${moeda(q.total)}</div>
+      </div>
+      <div class="orc-card-corpo">
+        <div class="orc-cliente">${escapeHtml(q.cliente||'-')}</div>
+        <div class="orc-veiculo">${escapeHtml(q.veiculo||'-')} <span class="orc-placa">${escapeHtml(q.placa||'sem placa')}</span>${q.km?` · ${escapeHtml(q.km)}`:''}</div>
+        <div class="orc-itens">${linhas||'<div class="orc-item"><span class="muted">Sem itens</span></div>'}${mais}${desc}</div>
+      </div>
+      <div class="orc-card-acoes">
+        <button class="orc-aprovar" onclick="abrirAprovacaoOrcamento(${q.id})">✓ Aprovar / virar OS</button>
+        <div class="orc-acoes-sec">
+          <button onclick="editarOrcamento(${q.id})">Editar</button>
+          <button onclick="gerarPDF(${q.id})">Gerar PDF</button>
+          <button onclick="gerarPDFMecanico(${q.id})">PDF mecânico</button>
+          <button class="orc-apagar" onclick="excluirOrcamento(${q.id})" title="Apagar orçamento">Apagar</button>
+        </div>
       </div>
     </div>`;
-  });
+  }).join('');
 }
 function excluirOrcamento(id){if(!confirm('Tem certeza de que deseja excluir este registro? Esta ação não poderá ser desfeita.'))return;quotes=quotes.filter(q=>q.id!==id);renderQuotes();atualizarDashboard();salvarAgora()}
-async function aprovarOrcamento(id){
+function abrirAprovacaoOrcamento(id){
+  const q=quotes.find(x=>x.id===id); if(!q)return;
+  window.__aprovarQuoteId=id;
+  document.getElementById('apResumo').innerHTML=`<strong>Orçamento #${escapeHtml(String(q.number||''))} — ${escapeHtml(q.cliente||'-')}</strong><br>${escapeHtml(q.veiculo||'-')} · Placa ${escapeHtml(q.placa||'-')} · Total <strong>${moeda(q.total)}</strong>`;
+  document.getElementById('apData').value=dataHojeISO();
+  document.getElementById('modalAprovacaoOverlay').classList.add('aberto');
+}
+function fecharAprovacaoOrcamento(){ document.getElementById('modalAprovacaoOverlay').classList.remove('aberto'); }
+async function confirmarAprovacaoOrcamento(){
+  const data=document.getElementById('apData').value;
+  if(!data){ alert('Informe a data da aprovação.'); return; }
+  fecharAprovacaoOrcamento();
+  await aprovarOrcamento(window.__aprovarQuoteId, data);
+}
+async function aprovarOrcamento(id, dataAprovacao){
   try{
     const q=quotes.find(x=>x.id===id); if(!q)return;
     q.status='OS';
+    q.dataAprovacao=dataAprovacao||dataHojeISO();
     if(!serviceOrders.find(o=>o.quoteId===id)){
       serviceOrders.push({
         quoteId:id,
@@ -2530,7 +2626,8 @@ async function aprovarOrcamento(id){
         items:JSON.parse(JSON.stringify(q.items||[])),
         funcionarioId:'',
         pagamentos:[],
-        createdAt:q.createdAt
+        createdAt:q.createdAt,
+        dataAprovacao:q.dataAprovacao
       });
     }
     renderQuotes(); renderOS(); atualizarDashboard();
@@ -3766,6 +3863,7 @@ function renderOS(){
         <div>
           <div class="os-cliente-nome">${escapeHtml(o.cliente)}</div>
           <div class="os-veiculo-linha">${escapeHtml(o.veiculo||'-')} · Placa ${escapeHtml(o.placa||'-')} · OS #${escapeHtml(String(o.quoteId||'-'))}</div>
+          ${o.dataAprovacao?`<div class="os-aprovada-em">✓ Aprovada em ${dataBR(o.dataAprovacao)}</div>`:''}
         </div>
         <span class="badge ${cor}">${statusFin}</span>
       </div>
@@ -3851,7 +3949,8 @@ function abrirLancarPagamentoPorQuoteId(quoteId){
   const saldo=Math.max(0, Number(os.total||0)-totalPago);
   document.getElementById('opResumo').innerHTML = `<strong>${escapeHtml(os.cliente||'-')}</strong> — ${escapeHtml(os.veiculo||'-')} ${escapeHtml(os.placa||'-')}<br>Total: ${moeda(os.total)} · Já pago: ${moeda(totalPago)} · Saldo: <strong>${moeda(saldo)}</strong>`;
   document.getElementById('opValor').value = saldo>0?saldo.toFixed(2):'';
-  document.getElementById('opData').value = dataHojeISO();
+  // Primeiro recebimento da OS: sugere a data em que foi aprovada (normalmente o dia em que o cliente pagou)
+  document.getElementById('opData').value = ((os.pagamentos||[]).length===0 && os.dataAprovacao) ? os.dataAprovacao : dataHojeISO();
   document.getElementById('opForma').value = 'Dinheiro';
   document.getElementById('opObs').value='';
   modalPagamentoOSOverlay.classList.add('aberto');
@@ -3957,7 +4056,8 @@ async function _finalizarOS(i){
       pagamentos:JSON.parse(JSON.stringify(o.pagamentos||[])),
       parcelasAcordo:JSON.parse(JSON.stringify(o.parcelasAcordo||[])),
       parcelasCombinadasQtd:o.parcelasCombinadasQtd||null,
-      enviadoParaFiados: o.enviadoParaFiados||false
+      enviadoParaFiados: o.enviadoParaFiados||false,
+      dataAprovacao:o.dataAprovacao||null
     });
 
     const q = quotes.find(x=>x.id===o.quoteId);
@@ -4111,7 +4211,8 @@ Esta ação não pode ser desfeita automaticamente.`)) return;
       items: JSON.parse(JSON.stringify(removido.items||[])),
       funcionarioId:"",
       pagamentos:[],
-      createdAt: removido.data
+      createdAt: removido.data,
+      dataAprovacao: removido.dataAprovacao||null
     });
 
     renderQuotes(); renderOS(); renderFiados(); renderEntradas(); renderConcluidos(); renderEstoque(); renderFuncionarios(); atualizarDashboard();
@@ -4500,9 +4601,7 @@ function gerarPDF(id){
     </tr>
   `).join('');
 
-  const linhasVazias = Array.from({length: Math.max(0, 10 - q.items.length)}).map(()=>`
-    <tr><td class="num">&nbsp;</td><td class="desc"></td><td class="qtd"></td><td class="money"></td><td class="money"></td></tr>
-  `).join('');
+  const linhasVazias = ''; // PDF mostra só as linhas dos itens lançados
 
   const pdf=`<html><head><title>Orçamento #${q.number}</title>
   <style>
@@ -4599,9 +4698,7 @@ function gerarPDFMecanico(id){
     </tr>
   `).join('');
 
-  const linhasVazias = Array.from({length: Math.max(0, 10 - q.items.length)}).map(()=>`
-    <tr><td class="num">&nbsp;</td><td class="desc"></td><td class="qtd"></td></tr>
-  `).join('');
+  const linhasVazias = ''; // PDF mostra só as linhas dos itens lançados
 
   const pdf=`<html><head><title>Ordem de Serviço #${q.number} - Mecânico</title>
   <style>
