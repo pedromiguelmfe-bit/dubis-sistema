@@ -338,6 +338,82 @@ header.topo .muted{margin-top:4px;font-size:14px}
 #modalAprovacaoOverlay button.green:hover{background:#15803d}
 .os-aprovada-em{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:999px;padding:2px 9px}
 @media(max-width:950px){.orc-grid{grid-template-columns:1fr}.orc-acoes-sec{grid-template-columns:1fr 1fr}}
+/* ===== Visual novo: Clientes e busca de cliente no orçamento (dez/2026) ===== */
+.cl-topo{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.cl-resumo{display:flex;gap:10px;flex-wrap:wrap}
+.cl-chip{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e6e8ec;border-radius:12px;padding:9px 14px;cursor:pointer;transition:border-color .15s,background .15s}
+.cl-chip strong{font-size:17px;font-weight:800;color:#111827;font-variant-numeric:tabular-nums}
+.cl-chip span{font-size:13px;font-weight:600;color:#6b7280}
+.cl-chip:hover{border-color:#f59e0b}
+.cl-chip.ativo{background:#111827;border-color:#111827}
+.cl-chip.ativo strong{color:#fbbf24}.cl-chip.ativo span{color:#e5e7eb}
+.cl-ferramentas{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cl-busca{width:340px;max-width:100%;margin:0;padding:11px 14px;border:1px solid #e2e5ea;border-radius:12px;font-size:14px}
+.cl-busca:focus{outline:none;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+.cl-tabela-wrap{background:#fff;border:1px solid #e6e8ec;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,.04)}
+.cl-tabela{margin:0}
+.cl-tabela th{background:#f9fafb;font-size:11px;letter-spacing:.05em;color:#9ca3af;font-weight:700;padding:12px 10px;white-space:nowrap;border-bottom:1px solid #eceef2}
+.cl-tabela td{padding:11px 10px;font-size:13.5px;color:#374151;border-bottom:1px solid #f3f4f6}
+.cl-tabela .cl-n{width:46px;text-align:right;color:#9ca3af;font-weight:700;font-variant-numeric:tabular-nums}
+.cl-linha{cursor:pointer;transition:background .12s}
+.cl-linha:hover td{background:#fffbeb}
+.cl-letra td{background:#f7f8fa;color:#c2660a;font-weight:800;font-size:11.5px;letter-spacing:.08em;padding:4px 14px 4px 56px;border-bottom:1px solid #eceef2}
+.cl-nome{font-weight:700;color:#111827;font-size:14px}
+.cl-tabela td:nth-child(2){min-width:180px}.cl-tabela td:nth-child(4){max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cl-tabela td:nth-child(3){white-space:nowrap}
+.cl-sub{display:block;color:#9ca3af;font-size:12px;margin-top:2px}
+.cl-incompleto{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:999px;padding:2px 8px;vertical-align:middle}
+.cl-falta{color:#c4c9d1}
+.cl-tel{color:#15803d;font-weight:600;text-decoration:none;white-space:nowrap}
+.cl-tel:hover{text-decoration:underline}
+.cl-email{color:#374151}
+.cl-veics{display:flex;flex-wrap:wrap;gap:5px}
+.cl-veic-tag{font-size:12px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:7px;padding:2px 7px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.cl-veic-tag b{font-family:ui-monospace,Menlo,Consolas,monospace;color:#111827;letter-spacing:.03em}
+.cl-nasc{white-space:nowrap}.cl-nasc small{color:#9ca3af}
+.cl-acoes{white-space:nowrap;text-align:right}
+.cl-acoes button{background:#f3f4f6;color:#374151;font-size:12.5px;padding:7px 10px}
+.cl-acoes button+button{margin-left:4px}
+.cl-acoes button:hover{background:#111827;color:#fff}
+.cl-acoes .cl-excluir{background:transparent;color:#b91c1c}
+.cl-acoes .cl-excluir:hover{background:#fee2e2;color:#991b1b}
+.cl-vazio{text-align:center;color:#9ca3af;padding:36px !important}
+.cl-modal{max-width:880px;padding:0 26px 24px;border-top:4px solid #f59e0b}
+.cl-modal-cab{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;padding:20px 0 10px;z-index:2}
+.cl-modal h3{margin:0;color:#111827;font-size:20px}
+.cl-fechar{background:#f3f4f6;color:#374151;font-size:20px;line-height:1;width:36px;height:36px;padding:0}
+.cl-secao{margin:20px 0 8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:#111827;padding-top:14px;border-top:1px solid #eceef2}
+.cl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cl-span2{grid-column:span 2}.cl-span3{grid-column:1/-1}
+.cl-modal label{font-size:12.5px;font-weight:600;color:#374151}
+.cl-modal input{border-color:#e2e5ea;padding:10px 12px;font-size:14px}
+.cl-modal input:focus{outline:none;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+.cl-veiculos{display:flex;flex-direction:column;gap:8px}
+.cl-veic{display:grid;grid-template-columns:28px 1fr 160px;gap:8px;align-items:center}
+.cl-veic span{width:28px;height:28px;border-radius:8px;background:#f3f4f6;color:#6b7280;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.cl-veic input{margin-top:0}
+.cl-placa-in{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
+.cl-modal .actions{justify-content:flex-end}
+.orc-cli-campo{position:relative}
+.orc-sugestoes{position:absolute;left:0;right:0;top:100%;z-index:60;margin-top:4px}
+.orc-sugestoes:empty{display:none}
+.orc-sugestoes>*{background:#fff}
+.orc-sugestoes{background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 14px 32px rgba(17,24,39,.14);overflow:hidden;max-height:360px;overflow-y:auto}
+.orc-sug{padding:10px 14px;border-bottom:1px solid #f3f4f6;cursor:pointer}
+.orc-sug:last-child{border-bottom:0}
+.orc-sug:hover{background:#fffbeb}
+.orc-sug-nome{font-weight:700;color:#111827;font-size:14px}
+.orc-sug-nome small{font-weight:500;color:#6b7280;margin-left:6px}
+.orc-sug-veics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.orc-sug-veic{background:#f3f4f6;color:#374151;font-size:12px;font-weight:600;padding:5px 9px;border:1px solid #e5e7eb}
+.orc-sug-veic b{font-family:ui-monospace,Menlo,Consolas,monospace;color:#111827}
+.orc-sug-veic:hover{background:#111827;color:#fff;border-color:#111827}.orc-sug-veic:hover b{color:#fbbf24}
+.orc-sug-dica{font-size:11px;color:#9ca3af}
+.orc-sug-vazio{padding:12px 14px;font-size:13px;color:#6b7280}
+.orc-cli-status{font-size:12.5px;margin-top:6px;min-height:18px}
+.orc-cli-ok{color:#15803d;font-weight:700}
+.orc-cli-novo{color:#c2660a;font-weight:700}
+.orc-cli-status a{color:#6b7280;margin-left:6px}
+@media(max-width:950px){.cl-grid{grid-template-columns:1fr}.cl-span2{grid-column:auto}.cl-veic{grid-template-columns:28px 1fr 110px}.cl-busca{width:100%}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -510,18 +586,19 @@ header.topo .muted{margin-top:4px;font-size:14px}
   <div id="formOrcamento" class="panel" style="display:none">
     <h3 id="formTitulo">Novo orçamento rápido</h3>
     <div id="orcamentoEditandoAviso"></div>
-    <p class="muted">Aqui é rápido: nome, placa, veículo e itens. Depois esse cliente pode ser completado na aba Clientes.</p>
+    <p class="muted">Comece digitando o nome ou a placa: se o cliente já tiver cadastro, é só clicar nele. Se for novo, preencha nome e telefone — ele é cadastrado sozinho ao finalizar e pode ser completado depois em Clientes.</p>
     <div class="grid" style="margin-top:14px">
-      <div><label>Nome do cliente</label><input id="qCliente" placeholder="Nome do cliente"></div>
-      <div><label>Placa</label><input id="qPlaca" placeholder="ABC1D23"></div>
+      <div class="orc-cli-campo" style="grid-column:span 2">
+        <label>Cliente</label>
+        <input id="qCliente" placeholder="Digite o nome ou a placa para buscar no cadastro..." autocomplete="off" oninput="orcClienteDigitado()" onfocus="buscarSugestoesOrcamento()" onblur="setTimeout(()=>{sugestoesOrcamento.innerHTML='';_orcAtualizarStatusCliente()},180)">
+        <div id="sugestoesOrcamento" class="orc-sugestoes"></div>
+        <div id="orcClienteStatus" class="orc-cli-status"></div>
+      </div>
+      <div><label>Telefone / WhatsApp</label><input id="qTel" placeholder="(41) 99999-9999" inputmode="tel" oninput="this.value=formatarTelefone(this.value)"></div>
+      <div><label>Placa</label><input id="qPlaca" placeholder="ABC1D23" autocomplete="off" oninput="this.value=this.value.toUpperCase();orcPlacaDigitada()" onblur="setTimeout(()=>{sugestoesOrcamento.innerHTML=''},180)"></div>
       <div><label>Veículo / modelo</label><input id="qVeiculo" placeholder="Ex: Gol, Onix, Corolla"></div>
       <div><label>Quilometragem (opcional)</label><input id="qKm" placeholder="Ex: 82.500 km"></div>
       <div style="grid-column:1/-1"><label>Observações do serviço (opcional)</label><input id="qObs" placeholder="Ex: cliente relatou barulho na suspensão dianteira"></div>
-      <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <button class="gray" onclick="buscarSugestoesOrcamento()">Buscar cliente cadastrado</button>
-        <small class="muted">A placa é só texto. O sistema não preenche nada sozinho — a busca só acontece quando você clica.</small>
-      </div>
-      <div style="grid-column:1/-1"><div id="sugestoesOrcamento" class="suggestions"></div></div>
     </div>
     <h4 class="orc-form-sub">Serviços e peças</h4>
     <div id="itensEditaveis"></div>
@@ -1471,56 +1548,70 @@ header.topo .muted{margin-top:4px;font-size:14px}
 </section>
 
 <section id="clientes" class="section">
-  <div class="panel">
-    <h3 id="clienteTitulo">Cadastro completo de clientes</h3>
-    <div id="clienteAviso"></div>
-    <p class="muted">Aqui você completa o cadastro que nasceu do orçamento rápido.</p>
-    <div class="grid">
-      <div><label>Nome</label><input id="cNome"></div>
-      <div><label>CPF</label><input id="cCpf"></div>
-      <div><label>Telefone / WhatsApp</label><input id="cTel"></div>
-      <div><label>E-mail</label><input id="cEmail"></div>
-      <div><label>Endereço / CEP</label><input id="cEnd"></div>
-      <div><label>Data de nascimento</label><input id="cNasc" type="date"></div>
-      <div style="grid-column:1/-1"><label>Observações</label><input id="cObs" placeholder="Outras informações"></div>
+  <div class="cl-topo">
+    <div class="cl-resumo">
+      <div class="cl-chip ativo" data-filtro="" onclick="clFiltrar(this)"><strong id="clQtdTodos">0</strong><span>Todos</span></div>
+      <div class="cl-chip" data-filtro="incompletos" onclick="clFiltrar(this)"><strong id="clQtdIncompletos">0</strong><span>Cadastro incompleto</span></div>
+      <div class="cl-chip" data-filtro="aniversario" onclick="clFiltrar(this)"><strong id="clQtdAniver">0</strong><span>Aniversariantes do mês</span></div>
     </div>
+    <div class="cl-ferramentas">
+      <input id="clBusca" class="cl-busca" placeholder="Buscar por nome, placa, telefone ou CPF..." oninput="renderClientes()">
+      <button class="orc-btn-novo" onclick="abrirNovoCliente()">+ Novo cliente</button>
+    </div>
+  </div>
 
-    <div class="panel" style="box-shadow:none;border:1px dashed #d1d5db">
-      <h4>Veículos do cliente</h4>
-      <div class="grid">
-        <div><label>Veículo 1</label><input id="cVeiculo" placeholder="Modelo"></div>
-        <div><label>Placa 1</label><input id="cPlaca" placeholder="Placa"></div>
-        <div><label>Veículo 2</label><input id="cVeiculo2" placeholder="Modelo"></div>
-        <div><label>Placa 2</label><input id="cPlaca2" placeholder="Placa"></div>
-        <div><label>Veículo 3</label><input id="cVeiculo3" placeholder="Modelo"></div>
-        <div><label>Placa 3</label><input id="cPlaca3" placeholder="Placa"></div>
+  <div class="cl-tabela-wrap">
+    <table class="cl-tabela">
+      <thead><tr><th class="cl-n">Nº</th><th>Cliente</th><th>WhatsApp</th><th>E-mail</th><th>Veículos</th><th>Nascimento</th><th></th></tr></thead>
+      <tbody id="listaClientes"></tbody>
+    </table>
+  </div>
+
+  <div class="cp-modal-overlay" id="modalClienteOverlay">
+    <div class="cp-modal wide cl-modal">
+      <div class="cl-modal-cab">
+        <h3 id="clienteTitulo">Novo cliente</h3>
+        <button class="cl-fechar" onclick="limparFormularioCliente()" title="Fechar">×</button>
+      </div>
+      <div id="clienteAviso"></div>
+
+      <div class="cl-secao">Dados pessoais</div>
+      <div class="cl-grid">
+        <div class="cl-span2"><label>Nome completo *</label><input id="cNome" placeholder="Nome do cliente"></div>
+        <div><label>CPF</label><input id="cCpf" placeholder="000.000.000-00" oninput="this.value=formatarCPF(this.value)"></div>
+        <div><label>Telefone / WhatsApp</label><input id="cTel" placeholder="(41) 99999-9999" inputmode="tel" oninput="this.value=formatarTelefone(this.value)"></div>
+        <div><label>E-mail</label><input id="cEmail" type="email" placeholder="nome@email.com"></div>
+        <div><label>Data de nascimento</label><input id="cNasc" type="date"></div>
+        <div class="cl-span3"><label>Endereço / CEP</label><input id="cEnd" placeholder="Rua, número, bairro, cidade — CEP"></div>
+      </div>
+
+      <div class="cl-secao">Veículos</div>
+      <div class="cl-veiculos">
+        <div class="cl-veic"><span>1</span><input id="cVeiculo" placeholder="Modelo (ex: Gol 1.6 2015)"><input id="cPlaca" class="cl-placa-in" placeholder="Placa" oninput="this.value=this.value.toUpperCase()"></div>
+        <div class="cl-veic"><span>2</span><input id="cVeiculo2" placeholder="Modelo"><input id="cPlaca2" class="cl-placa-in" placeholder="Placa" oninput="this.value=this.value.toUpperCase()"></div>
+        <div class="cl-veic"><span>3</span><input id="cVeiculo3" placeholder="Modelo"><input id="cPlaca3" class="cl-placa-in" placeholder="Placa" oninput="this.value=this.value.toUpperCase()"></div>
+      </div>
+
+      <div class="cl-secao">Observações</div>
+      <input id="cObs" placeholder="Outras informações sobre o cliente">
+
+      <div class="actions">
+        <button class="gray" onclick="limparFormularioCliente()">Cancelar</button>
+        <button class="dark" onclick="salvarCliente()" id="btnSalvarCliente">Salvar cliente</button>
+      </div>
+
+      <div id="historicoClientePanel" style="display:none">
+        <div class="cl-secao">Histórico de serviços</div>
+        <div class="cp-cards" style="grid-template-columns:repeat(5,1fr);margin-top:8px">
+          <div class="cp-card c-preto"><small>Total de OS</small><div class="cp-val" id="hcTotalOS">0</div></div>
+          <div class="cp-card c-verde"><small>Valor total gasto</small><div class="cp-val" id="hcValorTotal">R$ 0,00</div></div>
+          <div class="cp-card c-amar"><small>Última visita</small><div class="cp-val" id="hcUltimaVisita">-</div></div>
+          <div class="cp-card c-laranja"><small>Último veículo</small><div class="cp-val" id="hcUltimoVeiculo">-</div></div>
+          <div class="cp-card c-cinza"><small>Veículos</small><div class="cp-val" id="hcQtdVeiculos">0</div></div>
+        </div>
+        <div id="hcLista" style="margin-top:10px"></div>
       </div>
     </div>
-
-    <div class="actions">
-      <button class="dark" onclick="salvarCliente()" id="btnSalvarCliente">Salvar cliente</button>
-      <button class="gray" onclick="limparFormularioCliente()">Cancelar / Limpar</button>
-    </div>
-  </div>
-
-  <div class="panel" id="historicoClientePanel" style="display:none">
-    <h3>Histórico de Serviços</h3>
-    <div class="cp-cards" style="grid-template-columns:repeat(5,1fr)">
-      <div class="cp-card c-preto"><small>Total de OS</small><div class="cp-val" id="hcTotalOS">0</div></div>
-      <div class="cp-card c-verde"><small>Valor total gasto</small><div class="cp-val" id="hcValorTotal">R$ 0,00</div></div>
-      <div class="cp-card c-amar"><small>Última visita</small><div class="cp-val" id="hcUltimaVisita">-</div></div>
-      <div class="cp-card c-laranja"><small>Último veículo</small><div class="cp-val" id="hcUltimoVeiculo">-</div></div>
-      <div class="cp-card c-cinza"><small>Veículos cadastrados</small><div class="cp-val" id="hcQtdVeiculos">0</div></div>
-    </div>
-    <div id="hcLista" style="margin-top:14px"></div>
-  </div>
-
-  <div class="panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-      <h3>Clientes cadastrados</h3>
-      <input id="clBusca" class="inline-input" style="max-width:260px" placeholder="Buscar cliente por nome..." oninput="renderClientes()">
-    </div>
-    <div id="listaClientes"></div>
   </div>
 </section>
 
@@ -1947,54 +2038,69 @@ function todosVeiculosCliente(c){
   return lista;
 }
 
-function buscarSugestoesOrcamento(){
-  const nome = normalizarTextoBusca(qCliente.value);
-  const placa = normalizarTextoBusca(qPlaca.value);
-  const veiculo = normalizarTextoBusca(qVeiculo.value);
-
-  if(!nome && !placa && !veiculo){
-    sugestoesOrcamento.innerHTML='';
-    return;
-  }
-
-  const encontrados = [];
-  clients.forEach(c=>{
-    const nomeCliente = normalizarTextoBusca(c.nome);
-    todosVeiculosCliente(c).forEach(v=>{
-      const placaV = normalizarTextoBusca(v.placa);
-      const veiculoV = normalizarTextoBusca(v.veiculo);
-      const bateNome = nome && nomeCliente.includes(nome);
-      const batePlaca = placa && placaV.includes(placa);
-      const bateVeiculo = veiculo && veiculoV.includes(veiculo);
-      if(bateNome || batePlaca || bateVeiculo){
-        encontrados.push({cliente:c.nome||'', veiculo:v.veiculo||'', placa:v.placa||''});
-      }
-    });
-  });
-
-  if(encontrados.length===0){
-    sugestoesOrcamento.innerHTML='<p class="muted">Nenhum cadastro encontrado. Você pode continuar digitando manualmente.</p>';
-    return;
-  }
-
-  sugestoesOrcamento.innerHTML='<strong>Sugestões encontradas:</strong>';
-  encontrados.slice(0,5).forEach((item, idx)=>{
-    sugestoesOrcamento.innerHTML += `<div class="suggestion-card" onclick="selecionarSugestaoOrcamento(${idx})">
-      <strong>${escapeHtml(item.cliente)}</strong><br>
-      <small>Veículo: ${escapeHtml(item.veiculo||'-')} | Placa: ${escapeHtml(item.placa||'-')}</small>
-    </div>`;
-  });
-
-  window.sugestoesAtuaisOrcamento = encontrados.slice(0,5);
+// ===== Cliente no orçamento: busca no cadastro (só sugere; nada é preenchido sem clicar) =====
+window.orcClienteId=null;
+function _orcAtualizarStatusCliente(){
+  const st=document.getElementById('orcClienteStatus'); if(!st) return;
+  const c=window.orcClienteId ? clients.find(x=>String(x.id)===String(window.orcClienteId)) : null;
+  if(c){
+    st.innerHTML=`<span class="orc-cli-ok">✓ Cliente cadastrado${c.tel?' · '+escapeHtml(formatarTelefone(c.tel)):''}</span> <a href="#" onclick="orcDesvincularCliente();return false">trocar</a>`;
+  } else if(qCliente.value.trim()){
+    st.innerHTML = document.querySelector('#sugestoesOrcamento .orc-sug')
+      ? '<span class="muted">Clique no cliente da lista — ou continue digitando para cadastrar um cliente novo</span>'
+      : '<span class="orc-cli-novo">+ Cliente novo — será cadastrado ao finalizar o orçamento</span>';
+  } else st.innerHTML='';
 }
-
-function selecionarSugestaoOrcamento(index){
-  const item = (window.sugestoesAtuaisOrcamento||[])[index];
-  if(!item)return;
-  qCliente.value=item.cliente||'';
-  qPlaca.value=item.placa||'';
-  qVeiculo.value=item.veiculo||'';
-  sugestoesOrcamento.innerHTML='<p class="muted">Cliente e veículo preenchidos pelo cadastro.</p>';
+function orcDesvincularCliente(){ window.orcClienteId=null; qCliente.focus(); buscarSugestoesOrcamento(); _orcAtualizarStatusCliente(); }
+function orcClienteDigitado(){
+  const c=window.orcClienteId ? clients.find(x=>String(x.id)===String(window.orcClienteId)) : null;
+  if(c && _normalizarTexto(c.nome)!==_normalizarTexto(qCliente.value)) window.orcClienteId=null;
+  buscarSugestoesOrcamento(); _orcAtualizarStatusCliente();
+}
+function orcPlacaDigitada(){
+  if(window.orcClienteId) return;
+  buscarSugestoesOrcamento('placa');
+}
+function buscarSugestoesOrcamento(origem){
+  const termo = _normalizarTexto(origem==='placa' ? qPlaca.value : qCliente.value);
+  const termoPlaca = termo.replace(/[^a-z0-9]/g,'');
+  if(window.orcClienteId && origem!=='placa'){ sugestoesOrcamento.innerHTML=''; return; }
+  if(termo.length<2){ sugestoesOrcamento.innerHTML=''; return; }
+  const encontrados=[];
+  clients.forEach(c=>{
+    const veics=todosVeiculosCliente(c);
+    const bateNome = origem!=='placa' && _normalizarTexto(c.nome).includes(termo);
+    const placasBate = veics.filter(v=>termoPlaca.length>=2 && _normalizarTexto(v.placa).replace(/[^a-z0-9]/g,'').includes(termoPlaca));
+    if(bateNome || placasBate.length) encontrados.push({c, veics: placasBate.length && !bateNome ? placasBate : veics});
+  });
+  encontrados.sort((a,b)=>(a.c.nome||'').localeCompare(b.c.nome||'','pt',{sensitivity:'base'}));
+  window.sugestoesAtuaisOrcamento=encontrados.slice(0,6);
+  if(encontrados.length===0){
+    sugestoesOrcamento.innerHTML = origem==='placa' ? '' : '<div class="orc-sug-vazio">Nenhum cliente com esse nome. Continue digitando para cadastrar um cliente novo.</div>';
+    return;
+  }
+  sugestoesOrcamento.innerHTML = window.sugestoesAtuaisOrcamento.map((it,idx)=>{
+    const c=it.c;
+    const botoes = it.veics.length
+      ? it.veics.map((v,vi)=>`<button class="orc-sug-veic" onmousedown="event.preventDefault();selecionarSugestaoOrcamento(${idx},${vi})"><b>${escapeHtml(v.placa||'sem placa')}</b> ${escapeHtml(v.veiculo||'')}</button>`).join('')
+      : '';
+    return `<div class="orc-sug" onmousedown="event.preventDefault();selecionarSugestaoOrcamento(${idx},-1)">
+      <div class="orc-sug-nome">${escapeHtml(c.nome||'-')} ${c.tel?`<small>${escapeHtml(formatarTelefone(c.tel))}</small>`:''}</div>
+      ${botoes?`<div class="orc-sug-veics">${botoes}<span class="orc-sug-dica">clique no veículo deste orçamento</span></div>`:''}
+    </div>`;
+  }).join('');
+}
+function selecionarSugestaoOrcamento(index, veicIdx){
+  const it=(window.sugestoesAtuaisOrcamento||[])[index];
+  if(!it)return;
+  const c=it.c;
+  window.orcClienteId=c.id;
+  qCliente.value=c.nome||'';
+  if(document.getElementById('qTel')) qTel.value=c.tel?formatarTelefone(c.tel):'';
+  if(veicIdx>=0 && it.veics[veicIdx]){ qPlaca.value=it.veics[veicIdx].placa||''; qVeiculo.value=it.veics[veicIdx].veiculo||''; }
+  else if(it.veics.length===1){ qPlaca.value=it.veics[0].placa||''; qVeiculo.value=it.veics[0].veiculo||''; }
+  sugestoesOrcamento.innerHTML='';
+  _orcAtualizarStatusCliente();
 }
 
 function novoOrcamento(){
@@ -2004,6 +2110,7 @@ function novoOrcamento(){
   orcamentoEditandoAviso.innerHTML='';
   formOrcamento.style.display='block';
   qCliente.value=''; qPlaca.value=''; qVeiculo.value=''; qKm.value=''; qObs.value=''; qDesconto.value=''; if(document.getElementById('sugestoesOrcamento')) sugestoesOrcamento.innerHTML='';
+  if(document.getElementById('qTel')) qTel.value=''; window.orcClienteId=null; _orcAtualizarStatusCliente();
   currentItems=[]; addLinhaItem();
 }
 
@@ -2227,7 +2334,9 @@ function salvarClienteBasicoDoOrcamento(q){
   const nomeNorm = _normalizarTexto(q.cliente);
   const placaNorm = (q.placa||'').trim().toUpperCase();
 
-  let cliente = clients.find(c => _normalizarTexto(c.nome)===nomeNorm && nomeNorm);
+  // 1º: cliente escolhido na busca do orçamento
+  let cliente = q.clientIdEscolhido ? clients.find(c=>String(c.id)===String(q.clientIdEscolhido)) : null;
+  if(!cliente) cliente = clients.find(c => _normalizarTexto(c.nome)===nomeNorm && nomeNorm);
   if(!cliente && placaNorm){
     cliente = clients.find(c => [c.placa,c.placa2,c.placa3].some(p=>(p||'').trim().toUpperCase()===placaNorm));
   }
@@ -2235,13 +2344,16 @@ function salvarClienteBasicoDoOrcamento(q){
   if(!cliente){
     cliente = {
       id: Date.now()+Math.floor(Math.random()*1000),
-      nome: q.cliente || '', cpf:'', tel:'', email:'', end:'', nasc:'', obs:'',
+      nome: q.cliente || '', cpf:'', tel: q.tel || '', email:'', end:'', nasc:'', obs:'',
       veiculo: q.veiculo || '', placa: q.placa || '',
       veiculo2:'', placa2:'', veiculo3:'', placa3:'',
       cadastroBasico: true
     };
     clients.push(cliente);
-  } else if(placaNorm){
+  } else {
+    if(q.tel && !cliente.tel) cliente.tel=q.tel; // completa o telefone se o cadastro ainda não tinha
+  }
+  if(cliente && placaNorm){
     // cliente já existe: se esse veículo ainda não está cadastrado, guarda no próximo slot livre
     const jaTemPlaca = [cliente.placa,cliente.placa2,cliente.placa3].some(p=>(p||'').trim().toUpperCase()===placaNorm);
     if(!jaTemPlaca){
@@ -2253,8 +2365,26 @@ function salvarClienteBasicoDoOrcamento(q){
   return cliente.id;
 }
 
+function formatarTelefone(v){
+  const d=String(v||'').replace(/\D/g,'').slice(0,11);
+  if(d.length<=2) return d.length?'('+d:'';
+  if(d.length<=6) return '('+d.slice(0,2)+') '+d.slice(2);
+  if(d.length<=10) return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);
+  return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);
+}
+function formatarCPF(v){
+  const d=String(v||'').replace(/\D/g,'').slice(0,11);
+  return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+}
+function abrirNovoCliente(){
+  limparFormularioCliente();
+  document.getElementById('modalClienteOverlay').classList.add('aberto');
+  setTimeout(()=>cNome.focus(),50);
+}
 function salvarCliente(){
   if(!cNome.value.trim()){alert('Informe o nome do cliente.');return}
+  const emailTxt=cEmail.value.trim();
+  if(emailTxt && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTxt)){alert('O e-mail parece estar incompleto. Confira antes de salvar.');return}
   const dados={
     nome:cNome.value.trim(), cpf:cCpf.value.trim(), tel:cTel.value.trim(),
     email:cEmail.value.trim(), end:cEnd.value.trim(), nasc:cNasc.value, obs:cObs.value.trim(),
@@ -2275,10 +2405,11 @@ function salvarCliente(){
 function limparFormularioCliente(){
   editingClientId=null;
   ['cNome','cCpf','cTel','cEmail','cEnd','cNasc','cObs','cVeiculo','cPlaca','cVeiculo2','cPlaca2','cVeiculo3','cPlaca3'].forEach(id=>{const el=document.getElementById(id); if(el) el.value='';});
-  if(document.getElementById('clienteTitulo')) clienteTitulo.innerText='Cadastro completo de clientes';
+  if(document.getElementById('clienteTitulo')) clienteTitulo.innerText='Novo cliente';
   if(document.getElementById('btnSalvarCliente')) btnSalvarCliente.innerText='Salvar cliente';
   if(document.getElementById('clienteAviso')) clienteAviso.innerHTML='';
   if(document.getElementById('historicoClientePanel')) historicoClientePanel.style.display='none';
+  const ov=document.getElementById('modalClienteOverlay'); if(ov) ov.classList.remove('aberto');
 }
 function editarCliente(id){
   const c=clients.find(x=>String(x.id)===String(id)); if(!c)return;
@@ -2290,9 +2421,11 @@ function editarCliente(id){
   cVeiculo3.value=c.veiculo3||''; cPlaca3.value=c.placa3||'';
   if(document.getElementById('clienteTitulo')) clienteTitulo.innerText='Editando: '+(c.nome||'cliente');
   if(document.getElementById('btnSalvarCliente')) btnSalvarCliente.innerText='Salvar alterações';
-  if(document.getElementById('clienteAviso')) clienteAviso.innerHTML = c.cadastroBasico ? '<div class="editing">Cadastro incompleto — complete os dados abaixo e salve.</div>' : '';
+  if(document.getElementById('clienteAviso')) clienteAviso.innerHTML = c.cadastroBasico ? '<div class="editing">Cadastro rápido feito pelo orçamento — complete os dados e salve.</div>' : '';
   renderHistoricoCliente(c);
-  if(document.getElementById('clienteTitulo')) clienteTitulo.scrollIntoView({behavior:'smooth'});
+  if(cTel.value) cTel.value=formatarTelefone(cTel.value);
+  abrirPorId('clientes');
+  document.getElementById('modalClienteOverlay').classList.add('aberto');
 }
 function excluirCliente(id){
   if(!confirm('Tem certeza de que deseja excluir este registro? Esta ação não poderá ser desfeita.'))return;
@@ -2359,6 +2492,7 @@ function duplicarServicoParaOrcamento(sId){
   abrirPorId('orcamentos');
   novoOrcamento();
   qCliente.value=s.cliente||''; qPlaca.value=s.placa||''; qVeiculo.value=s.veiculo||'';
+  { const cv=clients.find(x=>String(x.id)===String(s.clientId)); window.orcClienteId=cv?cv.id:null; if(document.getElementById('qTel')) qTel.value=cv&&cv.tel?formatarTelefone(cv.tel):''; _orcAtualizarStatusCliente(); }
   currentItems = JSON.parse(JSON.stringify(s.items&&s.items.length ? s.items : [{desc:'',qtd:1,valorBruto:'',lucroPct:'',valor:0}]));
   renderItens(); atualizarTotalAtual();
   window.scrollTo({top:0,behavior:'smooth'});
@@ -2490,24 +2624,66 @@ function adicionarItemDoCatalogo(id){
   addLinhaItem({desc:it.nome, qtd:1, valorBruto: (it.custo!==''&&it.custo!=null)?it.custo:'', lucroPct:'', valor:Number(it.venda||0), estoqueId:it.id});
 }
 
+function _aniversarioNoMes(c){ return !!(c.nasc && String(c.nasc).slice(5,7)===dataHojeISO().slice(5,7)); }
+function _idade(nasc){
+  if(!nasc) return null;
+  const n=new Date(nasc+'T00:00:00'), h=new Date();
+  let a=h.getFullYear()-n.getFullYear();
+  if(h.getMonth()<n.getMonth() || (h.getMonth()===n.getMonth() && h.getDate()<n.getDate())) a--;
+  return a>=0 && a<130 ? a : null;
+}
+function _clienteIncompleto(c){ return !!c.cadastroBasico || !c.tel; }
+function clFiltrar(el){
+  document.querySelectorAll('.cl-chip').forEach(x=>x.classList.remove('ativo'));
+  el.classList.add('ativo');
+  window.clFiltroAtual=el.getAttribute('data-filtro')||'';
+  renderClientes();
+}
 function renderClientes(){
   if(!document.getElementById('listaClientes'))return;
   const busca=_normalizarTexto(document.getElementById('clBusca')?.value||'');
+  const buscaDig=busca.replace(/\D/g,'');
+  const filtro=window.clFiltroAtual||'';
+  const setTxt=(id,t)=>{const el=document.getElementById(id); if(el) el.innerText=t;};
+  setTxt('clQtdTodos', clients.length);
+  setTxt('clQtdIncompletos', clients.filter(_clienteIncompleto).length);
+  setTxt('clQtdAniver', clients.filter(_aniversarioNoMes).length);
   const ordenados=[...clients]
-    .filter(c=>!busca || _normalizarTexto(c.nome).includes(busca))
+    .filter(c=>{
+      if(filtro==='incompletos' && !_clienteIncompleto(c)) return false;
+      if(filtro==='aniversario' && !_aniversarioNoMes(c)) return false;
+      if(!busca) return true;
+      const placas=[c.placa,c.placa2,c.placa3].map(p=>_normalizarTexto(p).replace(/[^a-z0-9]/g,'')).join(' ');
+      return _normalizarTexto(c.nome).includes(busca)
+        || placas.includes(busca.replace(/[^a-z0-9]/g,''))
+        || _normalizarTexto(c.email).includes(busca)
+        || (buscaDig.length>=3 && (String(c.tel||'').replace(/\D/g,'').includes(buscaDig) || String(c.cpf||'').replace(/\D/g,'').includes(buscaDig)));
+    })
     .sort((a,b)=>(a.nome||'').localeCompare((b.nome||''),'pt',{sensitivity:'base'}));
-  if(ordenados.length===0){ listaClientes.innerHTML='<p class="muted">Nenhum cliente encontrado.</p>'; return; }
-  listaClientes.innerHTML = ordenados.map(c=>{
-    const veics=todosVeiculosCliente(c).map(v=>`${escapeHtml(v.veiculo||'-')} (${escapeHtml(v.placa||'-')})`).join(' · ') || '-';
-    const badge = c.cadastroBasico ? '<span class="badge" style="background:#fef3c7;color:#92400e">Cadastro incompleto</span>' : '<span class="badge green">Completo</span>';
-    return `<div class="client-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>${escapeHtml(c.nome||'(sem nome)')}</strong> ${badge}</div>
-      <small>Tel: ${escapeHtml(c.tel||'-')} | CPF: ${escapeHtml(c.cpf||'-')} | Veículos: ${veics}</small>
-      <div class="actions">
-        <button onclick="editarCliente('${c.id}')">Abrir / Editar</button>
-        <button class="red" onclick="excluirCliente('${c.id}')">Excluir</button>
-      </div>
-    </div>`;
+  if(ordenados.length===0){ listaClientes.innerHTML='<tr><td colspan="7" class="cl-vazio">Nenhum cliente encontrado.</td></tr>'; return; }
+  let letraAnterior='';
+  listaClientes.innerHTML = ordenados.map((c,idx)=>{
+    const letra=_normalizarTexto(c.nome).charAt(0).toUpperCase()||'#';
+    const sep = letra!==letraAnterior ? `<tr class="cl-letra"><td colspan="7">${escapeHtml(letra)}</td></tr>` : '';
+    letraAnterior=letra;
+    const veics=todosVeiculosCliente(c).map(v=>`<span class="cl-veic-tag" title="${escapeHtml(v.veiculo||'')}">${v.placa?`<b>${escapeHtml(v.placa)}</b> `:''}${escapeHtml(v.veiculo||'')}</span>`).join('') || '<span class="cl-falta">—</span>';
+    const tel=String(c.tel||'').replace(/\D/g,'');
+    const telHtml = c.tel ? `<a class="cl-tel" href="https://wa.me/55${tel.replace(/^55/,'')}" target="_blank" onclick="event.stopPropagation()" title="Abrir no WhatsApp">${escapeHtml(formatarTelefone(c.tel))}</a>` : '<span class="cl-falta">Sem telefone</span>';
+    const idade=_idade(c.nasc);
+    const nasc = c.nasc ? `${dataBR(c.nasc)}${idade!=null?` <small>(${idade} anos)</small>`:''}${_aniversarioNoMes(c)?' <span class="cl-bolo" title="Aniversário este mês">🎂</span>':''}` : '<span class="cl-falta">—</span>';
+    const badge = _clienteIncompleto(c) ? '<span class="cl-incompleto">Incompleto</span>' : '';
+    return `${sep}<tr class="cl-linha" onclick="editarCliente('${c.id}')">
+      <td class="cl-n">${idx+1}</td>
+      <td><div class="cl-nome">${escapeHtml(c.nome||'(sem nome)')} ${badge}</div>${c.cpf?`<small class="cl-sub">CPF ${escapeHtml(c.cpf)}</small>`:''}</td>
+      <td>${telHtml}</td>
+      <td>${c.email?`<span class="cl-email">${escapeHtml(c.email)}</span>`:'<span class="cl-falta">—</span>'}</td>
+      <td><div class="cl-veics">${veics}</div></td>
+      <td class="cl-nasc">${nasc}</td>
+      <td class="cl-acoes" onclick="event.stopPropagation()">
+        <button onclick="editarCliente('${c.id}')">Abrir</button>
+        <button class="cl-excluir" onclick="excluirCliente('${c.id}')" title="Excluir cliente">Excluir</button>
+      </td>
+    </tr>`;
   }).join('');
 }
 
@@ -2518,8 +2694,9 @@ async function finalizarOrcamento(){
     const subtotal=totalItens(currentItems);
     const desconto=Number(qDesconto.value||0);
     const total=Math.max(0, subtotal-desconto);
-    const data={cliente:qCliente.value, placa:qPlaca.value, veiculo:qVeiculo.value, km:qKm.value.trim(), obs:qObs.value.trim(), items:JSON.parse(JSON.stringify(currentItems)), subtotal:subtotal, desconto:desconto, total:total};
+    const data={cliente:qCliente.value.trim(), tel:(document.getElementById('qTel')?.value||'').trim(), clientIdEscolhido:window.orcClienteId||null, placa:qPlaca.value.trim(), veiculo:qVeiculo.value.trim(), km:qKm.value.trim(), obs:qObs.value.trim(), items:JSON.parse(JSON.stringify(currentItems)), subtotal:subtotal, desconto:desconto, total:total};
     data.clientId = salvarClienteBasicoDoOrcamento(data);
+    delete data.clientIdEscolhido;
     if(editingQuoteId){
       const q=quotes.find(x=>x.id===editingQuoteId);
       if(q) Object.assign(q,data);
@@ -2551,6 +2728,7 @@ function editarOrcamento(id){
   orcamentoEditandoAviso.innerHTML='<div class="editing">Você está editando esse orçamento. Altere os campos e salve.</div>';
   formOrcamento.style.display='block';
   qCliente.value=q.cliente; qPlaca.value=q.placa; qVeiculo.value=q.veiculo; qKm.value=q.km||''; qObs.value=q.obs||''; qDesconto.value=q.desconto||''; if(document.getElementById('sugestoesOrcamento')) sugestoesOrcamento.innerHTML='';
+  { const cv=clients.find(x=>String(x.id)===String(q.clientId)); window.orcClienteId=cv?cv.id:null; if(document.getElementById('qTel')) qTel.value=cv&&cv.tel?formatarTelefone(cv.tel):(q.tel||''); _orcAtualizarStatusCliente(); }
   currentItems=JSON.parse(JSON.stringify(q.items||[]));
   renderItens(); atualizarTotalAtual();
   window.scrollTo({top:0,behavior:'smooth'});
