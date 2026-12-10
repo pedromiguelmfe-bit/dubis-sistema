@@ -460,6 +460,43 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .os-equipe b{font-size:12px;color:#c2660a}
 .os-equipe:hover{border-color:#f59e0b;background:#fffbeb}
 
+.os-concluir{background:#111827 !important;color:#fbbf24 !important}
+.os-concluir:hover{background:#000 !important}
+
+/* ===== Listas de OS e Serviços Concluídos (dez/2026) ===== */
+.ls-wrap{background:#fff;border:1px solid #e6e8ec;border-radius:16px;box-shadow:0 1px 2px rgba(17,24,39,.04);overflow:visible}
+.ls-wrap .table-scroll{overflow:visible}
+.ls-tabela{margin:0}
+.ls-tabela th{background:#f9fafb;font-size:11px;letter-spacing:.05em;color:#9ca3af;font-weight:700;padding:12px;border-bottom:1px solid #eceef2;white-space:nowrap}
+.ls-tabela th:first-child{border-top-left-radius:16px}.ls-tabela th:last-child{border-top-right-radius:16px}
+.ls-tabela td{padding:12px;font-size:13.5px;color:#374151;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+.ls-tabela tbody tr:last-child td{border-bottom:0}
+.ls-tabela tbody tr:hover td{background:#fffdf5}
+.ls-num{font-weight:800;color:#111827;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ls-nome{font-weight:700;color:#111827}
+.ls-sub{display:block;color:#9ca3af;font-size:12px;margin-top:3px}
+.ls-placa{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;font-weight:700;color:#111827;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;padding:0 6px;letter-spacing:.04em}
+.ls-equipe{background:#fafafa;border:1px solid #e5e7eb;color:#111827;font-size:12.5px;font-weight:600;padding:6px 10px;text-align:left;max-width:220px}
+.ls-equipe em{color:#c2660a;font-style:normal}
+.ls-equipe:hover{border-color:#f59e0b;background:#fffbeb}
+.ls-valor{white-space:nowrap}.ls-valor strong{font-variant-numeric:tabular-nums;color:#111827}
+.ls-barra{height:5px;border-radius:999px;background:#f3f4f6;margin-top:5px;width:110px;overflow:hidden}
+.ls-barra div{height:100%;background:linear-gradient(90deg,#f59e0b,#16a34a);border-radius:999px}
+.ls-acoes{white-space:nowrap;text-align:right}
+.ls-acoes>button,.ls-mais>button{font-size:12.5px;padding:7px 11px;margin-left:4px}
+.ls-b-escuro{background:#111827;color:#fff}.ls-b-escuro:hover{background:#000}
+.ls-b-verde{background:#dcfce7;color:#166534}.ls-b-verde:hover{background:#bbf7d0}
+.ls-b-concluir{background:#f59e0b;color:#111827}.ls-b-concluir:hover{background:#ea8f05}
+.ls-b-cinza{background:#f3f4f6;color:#374151}.ls-b-cinza:hover{background:#e5e7eb}
+.ls-mais{position:relative;display:inline-block}
+.ls-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 12px 28px rgba(17,24,39,.14);padding:6px;z-index:40;min-width:190px;text-align:left}
+.ls-mais.aberto .ls-menu{display:block}
+.ls-menu button{display:block;width:100%;text-align:left;background:transparent;color:#374151;font-weight:600;font-size:13px;padding:9px 10px;margin:0}
+.ls-menu button:hover{background:#f3f4f6}
+.ls-menu .ls-perigo{color:#b91c1c}.ls-menu .ls-perigo:hover{background:#fee2e2}
+.ls-vazio{text-align:center;color:#9ca3af;padding:36px !important}
+#listaOS .os-vazio{border:0}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -645,7 +682,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div class="orc-cli-campo"><label>Placa</label><input id="qPlaca" placeholder="Clique para ver os veículos" autocomplete="off" oninput="this.value=this.value.toUpperCase();orcPlacaDigitada()" onfocus="orcPlacaSugestoes()" onclick="orcPlacaSugestoes()" onblur="setTimeout(()=>{const d=document.getElementById('sugestoesPlaca'); if(d) d.innerHTML=''},180)">
         <div id="sugestoesPlaca" class="orc-sugestoes"></div></div>
       <div><label>Veículo / modelo</label><input id="qVeiculo" placeholder="Ex: Gol, Onix, Corolla"></div>
-      <div><label>Quilometragem *</label><input id="qKm" placeholder="Ex: 82.500 km" inputmode="numeric" oninput="this.value=formatarKm(this.value)"><div id="orcUltimaKm" class="orc-ultima-km"></div></div>
+      <div><label>Quilometragem (opcional)</label><input id="qKm" placeholder="Ex: 82.500 km" inputmode="numeric" oninput="this.value=formatarKm(this.value)"><div id="orcUltimaKm" class="orc-ultima-km"></div></div>
       <div style="grid-column:1/-1"><label>Observações do serviço (opcional)</label><input id="qObs" placeholder="Ex: cliente relatou barulho na suspensão dianteira"></div>
     </div>
     <h4 class="orc-form-sub">Serviços e peças</h4>
@@ -697,9 +734,24 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <button class="os-tab" onclick="abrirPorId('fiados')">Fiados <span class="contagem" id="fiadosTabContagem">0</span></button>
   </div>
 
-  <div id="listaOS" class="os-grid"></div>
+  <div id="listaOS" class="ls-wrap"></div>
 </section>
 
+<div class="cp-modal-overlay" id="modalConcluirOverlay">
+  <div class="cp-modal">
+    <h3>Concluir serviço / entregue ao cliente</h3>
+    <p id="ccResumo" style="margin:6px 0 4px;line-height:1.5"></p>
+    <div id="ccAviso"></div>
+    <label style="display:block;margin-top:14px">Data em que o serviço foi concluído</label>
+    <input type="date" id="ccData">
+    <small class="muted" id="ccDataDica" style="display:block;margin-top:6px"></small>
+    <small class="muted" style="display:block;margin-top:6px">A OS vai para Serviços Concluídos e entra no histórico do mês dessa data. Nada novo é lançado no Financeiro.</small>
+    <div class="actions">
+      <button class="gray" onclick="fecharConcluirOS()">Cancelar</button>
+      <button class="green" style="background:#16a34a;color:#fff" onclick="confirmarConcluirOS()">Concluir</button>
+    </div>
+  </div>
+</div>
 <div class="cp-modal-overlay" id="modalAprovacaoOverlay">
   <div class="cp-modal">
     <h3>Aprovar orçamento e virar OS</h3>
@@ -748,18 +800,25 @@ header.topo .muted{margin-top:4px;font-size:14px}
 
 
 <section id="concluidos" class="section">
-  <div class="panel">
-    <h3>Serviços concluídos</h3>
-    <p class="muted">Mostra só os serviços concluídos deste mês, pra ficar sempre limpa. No fim do mês, eles saem daqui automaticamente — mas continuam salvos pra sempre no Financeiro › Movimentações e Resultados, com PDF disponível a qualquer momento.</p>
-    <div class="grid2">
-      <div><label>Buscar serviço concluído (neste mês)</label><input id="buscaConcluidos" placeholder="Nome, placa ou veículo" oninput="pesquisarConcluidos()"></div>
+  <div class="cl-topo">
+    <div class="cl-resumo">
+      <div class="cl-chip ativo" style="cursor:default"><strong id="scQtd">0</strong><span id="scMesLabel">Serviços no mês</span></div>
+      <div class="cl-chip" style="cursor:default"><strong id="scTotal">R$ 0,00</strong><span>Valor dos serviços</span></div>
+      <div class="cl-chip" style="cursor:default"><strong id="scRecebido" style="color:#15803d">R$ 0,00</strong><span>Recebido</span></div>
+      <div class="cl-chip" style="cursor:default"><strong id="scAReceber" style="color:#b91c1c">R$ 0,00</strong><span>A receber</span></div>
     </div>
-    <table>
-      <thead><tr><th>Data</th><th>Cliente</th><th>Valor</th><th>Status financeiro</th><th>Ações</th></tr></thead>
+    <div class="cl-ferramentas">
+      <input id="buscaConcluidos" class="cl-busca" placeholder="Buscar por nome, placa ou veículo (neste mês)..." oninput="pesquisarConcluidos()">
+      <button class="gray" onclick="irParaMovimentacoesFinanceiro()" title="Serviços de meses anteriores">Meses anteriores</button>
+    </div>
+  </div>
+  <div class="ls-wrap">
+    <table class="ls-tabela">
+      <thead><tr><th>Concluído</th><th>OS</th><th>Cliente / Veículo</th><th>Quem fez</th><th>Valor</th><th>Pagamento</th><th></th></tr></thead>
       <tbody id="listaConcluidos"></tbody>
     </table>
-    <p class="muted" style="margin-top:10px">Procurando um serviço de um mês anterior? <button class="gray" onclick="irParaMovimentacoesFinanceiro()">Ver no Financeiro</button></p>
   </div>
+  <p class="muted" style="margin-top:10px;font-size:13px">Aqui ficam só os serviços concluídos deste mês. Os meses anteriores continuam salvos e aparecem em Financeiro › Movimentações e Resultados.</p>
 </section>
 
 <section id="fiados" class="section">
@@ -1711,11 +1770,7 @@ ddaItauImportado.forEach(item => {
 });
 
 
-const usuariosSistema = [
-  {cpf:'admin', senha:'admin123', nome:'Administrador'},
-  {cpf:'pedro', senha:'dubis123', nome:'Pedro'},
-  {cpf:'marcelo', senha:'dubis123', nome:'Marcelo'}
-];
+// (removido: lista de usuários/senhas que ficava no código — o login é feito pelo Supabase)
 
 async function carregarDadosSalvos(){
   let supaDados=null, supaTs=0, supaOk=false;
@@ -2916,7 +2971,6 @@ function renderClientes(){
 
 async function finalizarOrcamento(){
   if(!qCliente.value){alert('Informe o nome do cliente.');return}
-  if(!String(qKm.value||'').replace(/\D/g,'')){alert('Informe a quilometragem atual do veículo.');qKm.focus();return}
   if(currentItems.length===0){alert('Adicione pelo menos um item.');return}
   try{
     const subtotal=totalItens(currentItems);
@@ -4326,42 +4380,36 @@ function renderOS(){
       : '<div class="os-vazio">Nenhuma ordem encontrada para essa busca.</div>';
     return;
   }
-  cont.innerHTML = lista.map(o=>{
+  const linhas = lista.map(o=>{
     const i = serviceOrders.indexOf(o);
-    const optionsFuncionarios = '<option value="">Funcionário responsável</option>' + funcionarios.map(f=>`<option value="${f.id}" ${String(o.funcionarioId||'')===String(f.id)?'selected':''}>${escapeHtml(f.nome)}</option>`).join('');
     const totalPago=_totalPagoOS(o);
     const saldo=Math.max(0, Number(o.total||0)-totalPago);
     const statusFin = _statusFinanceiroOS(o);
     const cor = statusFin==='Totalmente pago'?'green':statusFin==='Parcialmente pago'?'orange':'red';
     const pct = Number(o.total||0)>0 ? Math.min(100, Math.round((totalPago/Number(o.total))*100)) : 0;
-    return `<div class="os-card">
-      <div class="os-card-top">
-        <div>
-          <div class="os-cliente-nome">${escapeHtml(o.cliente)}</div>
-          <div class="os-veiculo-linha">${escapeHtml(o.veiculo||'-')} · Placa ${escapeHtml(o.placa||'-')} · OS #${escapeHtml(String(o.quoteId||'-'))}</div>
-          ${o.dataAprovacao?`<div class="os-aprovada-em">✓ Aprovada em ${dataBR(o.dataAprovacao)}</div>`:''}
+    const num = (quotes.find(x=>x.id===o.quoteId)||{}).number||o.quoteId||'-';
+    const eq = Array.isArray(o.equipe)&&o.equipe.length ? o.equipe : (o.funcionarioId?[{funcionarioId:o.funcionarioId,pct:100}]:[]);
+    return `<tr>
+      <td><div class="ls-num">OS #${escapeHtml(String(num))}</div><small class="ls-sub">${o.dataAprovacao?'Aprovada '+dataBR(o.dataAprovacao):(o.createdAt?'Orç. '+dataBR(o.createdAt):'')}</small></td>
+      <td><div class="ls-nome">${escapeHtml(o.cliente||'-')}</div><small class="ls-sub"><span class="ls-placa">${escapeHtml(o.placa||'sem placa')}</span> ${escapeHtml(o.veiculo||'')}${o.km?' · '+escapeHtml(o.km):''}</small></td>
+      <td><button class="ls-equipe" onclick="abrirEquipeOS(${i})" title="Alterar quem está fazendo">${eq.length?escapeHtml(_equipeTexto(eq)):'<em>Definir</em>'}</button></td>
+      <td class="ls-valor"><strong>${moeda(o.total)}</strong><div class="ls-barra"><div style="width:${pct}%"></div></div><small class="ls-sub">${saldo>0.009?'Falta '+moeda(saldo):'Pago ✓'}</small></td>
+      <td><span class="badge ${cor}">${statusFin}</span></td>
+      <td class="ls-acoes">
+        <button class="ls-b-escuro" onclick="gerarPDFOrdemServico(${i})" title="Imprimir guia da Ordem de Serviço">🖨 Imprimir</button>
+        <button class="ls-b-verde" onclick="abrirLancarPagamentoOS(${i})">Receber</button>
+        <button class="ls-b-concluir" onclick="abrirConcluirOS(${i})">✓ Concluir</button>
+        <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
+          <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
+            <button onclick="editarOrdemServico(${i})">Editar itens</button>
+            <button onclick="abrirEquipeOS(${i})">Alterar mecânicos</button>
+            <button class="ls-perigo" onclick="voltarOrdemParaOrcamento(${i})">Voltar p/ Orçamento</button>
+          </div>
         </div>
-        <span class="badge ${cor}">${statusFin}</span>
-      </div>
-      <div class="os-stats">
-        <div class="os-stat"><small>Total</small><strong>${moeda(o.total)}</strong></div>
-        <div class="os-stat"><small>Recebido</small><strong>${moeda(totalPago)}</strong></div>
-        <div class="os-stat"><small>Saldo</small><strong>${moeda(saldo)}</strong></div>
-      </div>
-      <div class="os-progress-bar"><div class="os-progress-fill" style="width:${pct}%"></div></div>
-      <div class="os-progress-label">${pct}% recebido</div>
-      <div class="os-equipe" onclick="abrirEquipeOS(${i})" title="Clique para alterar">
-        <span>🔧 ${(()=>{ const eq=Array.isArray(o.equipe)&&o.equipe.length?o.equipe:(o.funcionarioId?[{funcionarioId:o.funcionarioId,pct:100}]:[]); return eq.length?escapeHtml(_equipeTexto(eq)):'<em>Definir quem está fazendo</em>'; })()}</span>
-        <b>Alterar</b>
-      </div>
-      <div class="os-card-acoes">
-        <button class="green" onclick="abrirLancarPagamentoOS(${i})">Receber Pagamento</button>
-        <button class="gray" onclick="abrirDetalheOS('${o.quoteId}')">Detalhes</button>
-        <button class="gray" onclick="editarOrdemServico(${i})">Editar</button>
-        <button class="red" onclick="voltarOrdemParaOrcamento(${i})">Voltar p/ Orçamento</button>
-      </div>
-    </div>`;
+      </td>
+    </tr>`;
   }).join('');
+  cont.innerHTML = `<table class="ls-tabela"><thead><tr><th>OS</th><th>Cliente / Veículo</th><th>Quem está fazendo</th><th>Valor</th><th>Pagamento</th><th></th></tr></thead><tbody>${linhas}</tbody></table>`;
 }
 
 function vincularFuncionarioOS(i, funcionarioId){
@@ -4467,10 +4515,8 @@ async function confirmarPagamentoOS(){
 
     // se essa OS ainda está ativa (não veio de Fiados/Concluídos) e agora está totalmente
     // paga, ela já vai sozinha pra Serviços Concluídos — sem precisar de um botão à parte.
-    if(achado.tipo==='os' && _totalPagoOS(os) >= Number(os.total||0) - 0.009){
-      await _finalizarOS(achado.index);
-      return;
-    }
+    // (antes: OS totalmente paga ia sozinha para Concluídos. Agora ela fica na OS até você
+    // imprimir a guia e clicar em "Concluir / Entregue".)
 
     renderOS(); renderConcluidos(); renderFiados(); renderEntradas(); atualizarDashboard();
     const ok = await salvarAgora();
@@ -4510,7 +4556,7 @@ async function enviarParaFiadosComParcelas(){
   fecharModalPagamentoOS();
   await _finalizarOS(i);
 }
-async function _finalizarOS(i){
+async function _finalizarOS(i, dataConclusao){
   const o=serviceOrders[i]; if(!o)return;
   try{
     const func = funcionarios.find(f=>String(f.id)===String(o.funcionarioId));
@@ -4518,7 +4564,7 @@ async function _finalizarOS(i){
     servicosConcluidos.push({
       id:Date.now()+1,
       quoteId:o.quoteId,
-      data:dataHojeISO(),
+      data:dataConclusao||dataHojeISO(),
       cliente:o.cliente,
       veiculo:o.veiculo,
       placa:o.placa,
@@ -4551,6 +4597,7 @@ async function _finalizarOS(i){
     });
 
     serviceOrders.splice(i,1);
+    if(window.__lote) return;
     renderEntradas();
     renderOS();
     renderQuotes();
@@ -4621,21 +4668,37 @@ function renderConcluidos(){
     if(!termo) return true;
     return normalizarTextoBusca(s.cliente).includes(termo) || normalizarTextoBusca(s.placa).includes(termo) || normalizarTextoBusca(s.veiculo).includes(termo);
   });
+  const doMes = servicosConcluidos.filter(s=>String(s.data||'').slice(0,7)===mesAtual);
+  const setTxt=(id,t)=>{const el=document.getElementById(id); if(el) el.innerText=t;};
+  const tot=doMes.reduce((a,s)=>a+Number(s.total||0),0), rec=doMes.reduce((a,s)=>a+_totalPagoOS(s),0);
+  setTxt('scQtd', doMes.length); setTxt('scTotal', moeda(tot)); setTxt('scRecebido', moeda(rec)); setTxt('scAReceber', moeda(Math.max(0,tot-rec)));
+  const lbl=_mesLabelPt(mesAtual); setTxt('scMesLabel', 'Serviços em '+lbl);
   if(lista.length===0){
-    cont.innerHTML='<tr><td colspan="5" class="muted">Nenhum serviço concluído neste mês ainda.</td></tr>';
+    cont.innerHTML='<tr><td colspan="7" class="ls-vazio">Nenhum serviço concluído neste mês ainda.</td></tr>';
     return;
   }
-  cont.innerHTML = lista.map(s=>`<tr>
-      <td>${dataBR(s.data)}</td>
-      <td>${escapeHtml(s.cliente)}</td>
-      <td>${moeda(s.total)}</td>
+  cont.innerHTML = [...lista].sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))).map(s=>{
+    const num=(quotes.find(x=>x.id===s.quoteId)||{}).number||s.quoteId||'-';
+    const saldo=Math.max(0, Number(s.total||0)-_totalPagoOS(s));
+    return `<tr>
+      <td><div class="ls-num">${dataBR(s.data)}</div>${s.dataAprovacao?`<small class="ls-sub">Aprovada ${dataBR(s.dataAprovacao)}</small>`:''}</td>
+      <td><div class="ls-num">#${escapeHtml(String(num))}</div></td>
+      <td><div class="ls-nome">${escapeHtml(s.cliente||'-')}</div><small class="ls-sub"><span class="ls-placa">${escapeHtml(s.placa||'sem placa')}</span> ${escapeHtml(s.veiculo||'')}${s.km?' · '+escapeHtml(s.km):''}</small></td>
+      <td style="font-size:13px;color:#374151">${escapeHtml(s.funcionario||'-')}</td>
+      <td class="ls-valor"><strong>${moeda(s.total)}</strong>${saldo>0.009?`<small class="ls-sub" style="color:#b91c1c">Falta ${moeda(saldo)}</small>`:''}</td>
       <td>${_badgeStatusFinanceiro(_statusFinanceiroOS(s))}</td>
-      <td>
-        <button class="dark" onclick="gerarPDFConcluido(${s.id})">PDF</button>
-        <button class="gray" onclick="reabrirParaOS(${s.id})">Reabrir p/ OS</button>
-        <button class="red" onclick="reabrirParaOrcamento(${s.id})">Voltar p/ Orçamento</button>
+      <td class="ls-acoes">
+        <button class="ls-b-escuro" onclick="gerarPDFConcluido(${s.id})">🖨 PDF</button>
+        <button class="ls-b-cinza" onclick="abrirDetalheOS('${s.quoteId}')">Detalhes</button>
+        <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
+          <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
+            <button onclick="reabrirParaOS(${s.id})">Reabrir p/ OS</button>
+            <button class="ls-perigo" onclick="reabrirParaOrcamento(${s.id})">Voltar p/ Orçamento</button>
+          </div>
+        </div>
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 }
 
 /* ===== Reverter status da OS (corrigir lançamento por engano) ===== */
@@ -4730,13 +4793,46 @@ Esta ação não pode ser desfeita automaticamente.`)) return;
   }
 }
 
+// Guia da Ordem de Serviço (para o cliente levar)
+function gerarPDFOrdemServico(i){
+  const o=serviceOrders[i]; if(!o) return;
+  const q=quotes.find(x=>x.id===o.quoteId);
+  const qFake={id:'os_'+o.quoteId, quoteIdOrigem:o.quoteId, number:q?q.number:String(o.quoteId).slice(-4), cliente:o.cliente, placa:o.placa, veiculo:o.veiculo, km:o.km||'',
+    subtotal:o.subtotal, desconto:o.desconto||0, total:o.total, items:o.items||[], createdAt:o.createdAt, dataAprovacao:o.dataAprovacao||null, pagamentos:o.pagamentos||[]};
+  const bkp=quotes.slice(); quotes.push(qFake); gerarPDF(qFake.id,'os'); quotes=bkp;
+}
+// Data "histórica" de uma OS antiga: aprovação → último pagamento → data do orçamento
+function _dataHistoricaOS(o){
+  if(o.dataAprovacao) return o.dataAprovacao;
+  const pags=(o.pagamentos||[]).map(p=>String(p.data||'').slice(0,10)).filter(Boolean).sort();
+  if(pags.length) return pags[pags.length-1];
+  return String(o.createdAt||'').slice(0,10) || dataHojeISO();
+}
+function abrirConcluirOS(i){
+  const o=serviceOrders[i]; if(!o) return;
+  window.__concluirIdx=i;
+  const saldo=Math.max(0, Number(o.total||0)-_totalPagoOS(o));
+  document.getElementById('ccResumo').innerHTML=`<strong>${escapeHtml(o.cliente||'-')}</strong> — ${escapeHtml(o.veiculo||'-')} · Placa ${escapeHtml(o.placa||'-')}<br>Total ${moeda(o.total)} · Pago ${moeda(_totalPagoOS(o))}`;
+  document.getElementById('ccAviso').innerHTML = saldo>0.009 ? `<div class="editing" style="margin:10px 0 0">Esta OS ainda tem <b>${moeda(saldo)}</b> em aberto. Ela vai para Concluídos com esse saldo pendente (dá para receber depois por lá).</div>` : '';
+  document.getElementById('ccData').value=dataHojeISO();
+  document.getElementById('ccDataDica').innerHTML = `Data do serviço pelo registro: <a href="#" onclick="ccData.value='${_dataHistoricaOS(o)}';return false">${dataBR(_dataHistoricaOS(o))}</a> (clique para usar)`;
+  document.getElementById('modalConcluirOverlay').classList.add('aberto');
+}
+function fecharConcluirOS(){ document.getElementById('modalConcluirOverlay').classList.remove('aberto'); }
+async function confirmarConcluirOS(){
+  const d=document.getElementById('ccData').value;
+  if(!d){ alert('Informe a data.'); return; }
+  fecharConcluirOS();
+  await _finalizarOS(window.__concluirIdx, d);
+}
+
 function gerarPDFConcluido(id){
   const s = servicosConcluidos.find(x=>x.id===id);
   if(!s)return;
-  const qFake = {id:'concluido_'+s.id, quoteIdOrigem:s.quoteId, number:String(s.quoteId||s.id).slice(-4), cliente:s.cliente, placa:s.placa, veiculo:s.veiculo, km:s.km||'', subtotal:s.subtotal, desconto:s.desconto||0, total:s.total, items:s.items||[], createdAt:s.data};
+  const qFake = {id:'concluido_'+s.id, quoteIdOrigem:s.quoteId, dataAprovacao:s.dataAprovacao||null, dataConclusao:s.data, pagamentos:s.pagamentos||[], number:(quotes.find(x=>x.id===s.quoteId)||{}).number||String(s.quoteId||s.id).slice(-4), cliente:s.cliente, placa:s.placa, veiculo:s.veiculo, km:s.km||'', subtotal:s.subtotal, desconto:s.desconto||0, total:s.total, items:s.items||[], createdAt:s.data};
   const pdfQuotesBackup = quotes.slice();
   quotes.push(qFake);
-  gerarPDF(qFake.id);
+  gerarPDF(qFake.id, 'concluido');
   quotes = pdfQuotesBackup;
 }
 
@@ -5072,8 +5168,11 @@ function renderFuncionarios(){
   }).join('');
 }
 
-function gerarPDF(id){
+function gerarPDF(id, modo){
   const q=quotes.find(x=>x.id===id); if(!q)return;
+  const ehOS = modo==='os' || modo==='concluido';
+  const tituloDoc = modo==='concluido' ? 'ORDEM DE SERVIÇO #'+q.number+' — SERVIÇO CONCLUÍDO' : (ehOS ? 'ORDEM DE SERVIÇO #'+q.number : 'ORÇAMENTO #'+q.number);
+  const pagoOS = ehOS ? (q.pagamentos||[]).reduce((s,p)=>s+Number(p.valor||0),0) : 0;
 
   const itens=q.items.map((it, idx)=>`
     <tr>
@@ -5087,7 +5186,7 @@ function gerarPDF(id){
 
   const linhasVazias = ''; // PDF mostra só as linhas dos itens lançados
 
-  const pdf=`<html><head><title>Orçamento #${q.number}</title>
+  const pdf=`<html><head><title>${ehOS?'Ordem de Serviço':'Orçamento'} #${q.number}</title>
   <style>
     @page{ size:auto; margin:0; }
     *{box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact}
@@ -5129,14 +5228,14 @@ function gerarPDF(id){
       <div class="brand">
         <h1>DUBIS SERVIÇOS AUTOMOTIVOS</h1>
         <p>Mecânica • Elétrica • Diagnóstico • Manutenção preventiva</p>
-        <p>Orçamento profissional para aprovação do cliente</p>
+        <p>${ehOS?'Comprovante de serviço — guia do cliente':'Orçamento profissional para aprovação do cliente'}</p>
       </div>
       ${LOGO_SRC?`<img class="logo" src="${LOGO_SRC}">`:''}
     </div>
 
     <div class="title">
-      <h2>ORÇAMENTO #${q.number}</h2>
-      <span>Data: ${dataBR(q.createdAt)}</span>
+      <h2>${tituloDoc}</h2>
+      <span>${ehOS?'Aprovado em':'Data'}: ${dataBR(ehOS?(q.dataAprovacao||q.createdAt):q.createdAt)}${modo==='concluido'&&q.dataConclusao?' · Concluído em: '+dataBR(q.dataConclusao):''}</span>
     </div>
 
     <div class="info info4">
@@ -5163,8 +5262,9 @@ function gerarPDF(id){
     <div class="total">
       <div class="totalBox">
         ${Number(q.desconto||0)>0 ? `<div class="sublinha">Subtotal: ${moeda(q.subtotal!=null?q.subtotal:totalItens(q.items))}</div><div class="sublinha">Desconto: -${moeda(q.desconto)}</div>` : ''}
-        <small>Valor total do orçamento</small>
+        <small>${ehOS?'Valor total do serviço':'Valor total do orçamento'}</small>
         <strong>${moeda(q.total)}</strong>
+        ${ehOS && pagoOS>0 ? `<div class="sublinha" style="margin-top:6px">Pago: ${moeda(pagoOS)}${Number(q.total||0)-pagoOS>0.009?' · Saldo: '+moeda(Number(q.total||0)-pagoOS):' ✓'}</div>` : ''}
       </div>
     </div>
 
