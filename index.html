@@ -497,6 +497,26 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .ls-vazio{text-align:center;color:#9ca3af;padding:36px !important}
 #listaOS .os-vazio{border:0}
 
+/* ===== Nota Fiscal (dez/2026) ===== */
+.nf-aviso-integ{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;padding:11px 14px;font-size:13px;line-height:1.5;margin-bottom:16px}
+.nf-tipos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.nf-tipo{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:2px solid #e6e8ec;border-radius:16px;padding:18px 20px;color:#111827;transition:border-color .15s,box-shadow .15s}
+.nf-tipo b{display:block;font-size:16px}
+.nf-tipo small{display:block;font-size:12.5px;color:#6b7280;font-weight:500;margin-top:3px}
+.nf-tipo-ico{font-size:26px;width:48px;height:48px;border-radius:12px;background:#f3f4f6;display:flex;align-items:center;justify-content:center}
+.nf-tipo:hover{border-color:#f59e0b}
+.nf-tipo.ativo{border-color:#111827;background:#111827;color:#fff;box-shadow:0 10px 24px rgba(17,24,39,.18)}
+.nf-tipo.ativo small{color:#9ca3af}.nf-tipo.ativo .nf-tipo-ico{background:rgba(245,158,11,.18)}
+.nf-off td{opacity:.55}
+.nf-pend{font-size:12px;font-weight:700;color:#b45309}
+.nf-ok{font-size:12px;font-weight:700;color:#15803d}
+.nf-barra{position:sticky;bottom:12px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;background:#111827;color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 12px 28px rgba(17,24,39,.25)}
+.nf-barra b{color:#fbbf24}
+.nf-bloco{border:1px solid #eceef2;border-radius:12px;padding:12px 14px;margin-top:10px}
+.nf-bloco-cab{font-size:14px;color:#111827}
+.nf-tomador{font-size:12.5px;color:#4b5563;margin-top:6px}
+@media(max-width:950px){.nf-tipos{grid-template-columns:1fr}}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -527,14 +547,15 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <button onclick="abrir('orcamentos',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span class="nav-num">2.</span><span class="nav-txt">Orçamentos</span></button>
     <button onclick="abrir('os',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span class="nav-num">3.</span><span class="nav-txt">Ordens de Serviço</span></button>
     <button onclick="abrir('concluidos',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 10"/></svg><span class="nav-num">4.</span><span class="nav-txt">Serviços Concluídos</span></button>
+    <button onclick="abrir('notas',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l5 5v15l-2.5-1.5L15 22l-2.5-1.5L10 22l-2.5-1.5L5 22V3a1 1 0 0 1 1-1z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span class="nav-num">5.</span><span class="nav-txt">Nota Fiscal</span></button>
     <div class="nav-grupo">Financeiro</div>
-    <button onclick="abrir('fiados',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17h2a2 2 0 0 0 0-4h-2a2 2 0 0 1 0-4h2"/><path d="M12 7v2M12 17v2"/><circle cx="12" cy="12" r="9"/></svg><span class="nav-num">5.</span><span class="nav-txt">Fiados e Acordos</span></button>
-    <button onclick="abrir('financeiro',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span class="nav-num">6.</span><span class="nav-txt">Financeiro</span></button>
+    <button onclick="abrir('fiados',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17h2a2 2 0 0 0 0-4h-2a2 2 0 0 1 0-4h2"/><path d="M12 7v2M12 17v2"/><circle cx="12" cy="12" r="9"/></svg><span class="nav-num">6.</span><span class="nav-txt">Fiados e Acordos</span></button>
+    <button onclick="abrir('financeiro',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span class="nav-num">7.</span><span class="nav-txt">Financeiro</span></button>
     <div class="nav-grupo">Cadastros</div>
-    <button onclick="abrir('estoque',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span class="nav-num">7.</span><span class="nav-txt">Estoque</span></button>
-    <button onclick="abrir('fornecedores',this);renderFornecedores()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span class="nav-num">8.</span><span class="nav-txt">Fornecedores</span></button>
-    <button onclick="abrir('funcionarios',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span class="nav-num">9.</span><span class="nav-txt">Funcionários</span></button>
-    <button onclick="abrir('clientes',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h-.5A1.5 1.5 0 0 1 3 15.5V12l2-5h11l3 5h1a1 1 0 0 1 1 1v2.5a1.5 1.5 0 0 1-1.5 1.5H19"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></svg><span class="nav-num">10.</span><span class="nav-txt">Clientes</span></button>
+    <button onclick="abrir('estoque',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span class="nav-num">8.</span><span class="nav-txt">Estoque</span></button>
+    <button onclick="abrir('fornecedores',this);renderFornecedores()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><span class="nav-num">9.</span><span class="nav-txt">Fornecedores</span></button>
+    <button onclick="abrir('funcionarios',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span class="nav-num">10.</span><span class="nav-txt">Funcionários</span></button>
+    <button onclick="abrir('clientes',this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h-.5A1.5 1.5 0 0 1 3 15.5V12l2-5h11l3 5h1a1 1 0 0 1 1 1v2.5a1.5 1.5 0 0 1-1.5 1.5H19"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></svg><span class="nav-num">11.</span><span class="nav-txt">Clientes</span></button>
   </nav>
 </aside>
 
@@ -820,6 +841,49 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
   <p class="muted" style="margin-top:10px;font-size:13px">Aqui ficam só os serviços concluídos deste mês. Os meses anteriores continuam salvos e aparecem em Financeiro › Movimentações e Resultados.</p>
 </section>
+
+<section id="notas" class="section">
+  <div class="nf-aviso-integ">
+    <b>Em preparação:</b> a emissão ainda não está ligada à Receita/Prefeitura. Por enquanto você seleciona os serviços, confere os dados e pode registrar notas emitidas por fora. O certificado digital e a chave da empresa emissora <u>não ficam no código</u> — vão ficar guardados no Supabase.
+  </div>
+  <div class="nf-tipos">
+    <button class="nf-tipo ativo" data-tipo="servico" onclick="nfTrocarTipo('servico')">
+      <span class="nf-tipo-ico">🔧</span><span><b>Nota Fiscal de Serviço</b><small>NFS-e · mão de obra · Emissor Nacional</small></span>
+    </button>
+    <button class="nf-tipo" data-tipo="material" onclick="nfTrocarTipo('material')">
+      <span class="nf-tipo-ico">📦</span><span><b>Nota Fiscal de Material</b><small>NF-e · peças · SEFAZ-PR</small></span>
+    </button>
+  </div>
+  <div class="cl-topo" style="margin-top:16px">
+    <div class="cl-resumo" id="nfMeses"></div>
+    <div class="cl-ferramentas">
+      <input id="nfBusca" class="cl-busca" placeholder="Buscar cliente ou placa..." oninput="renderNotas()">
+    </div>
+  </div>
+  <div class="ls-wrap">
+    <table class="ls-tabela">
+      <thead><tr><th style="width:36px"><input type="checkbox" id="nfTodos" onchange="nfMarcarTodos(this.checked)"></th><th>Concluído</th><th>OS</th><th>Cliente</th><th>Dados p/ nota</th><th id="nfColValor">Valor de serviço</th><th>Nota</th><th></th></tr></thead>
+      <tbody id="listaNotas"></tbody>
+    </table>
+  </div>
+  <div class="nf-barra" id="nfBarra" style="display:none">
+    <span id="nfSelInfo"></span>
+    <button class="ls-b-concluir" onclick="nfPreparar()">Preparar nota →</button>
+  </div>
+  <p class="muted" style="margin-top:10px;font-size:13px">Mostra os serviços concluídos dos últimos 3 meses, do mais antigo para o mais novo. Serviço: itens de mão de obra. Material: peças (itens do estoque do tipo Peça ou com custo de compra informado).</p>
+</section>
+
+<div class="cp-modal-overlay" id="modalNotaOverlay">
+  <div class="cp-modal wide">
+    <h3 id="nfModalTitulo">Conferir nota</h3>
+    <div id="nfModalCorpo"></div>
+    <div class="actions">
+      <button class="gray" onclick="nfFecharModal()">Fechar</button>
+      <button class="gray" onclick="nfRegistrarManual()">Já emiti por fora — registrar nº</button>
+      <button class="dark" disabled title="A integração com o emissor ainda não foi configurada" style="opacity:.45;cursor:not-allowed">Emitir nota (em breve)</button>
+    </div>
+  </div>
+</div>
 
 <section id="fiados" class="section">
   <div class="os-topo">
@@ -2035,7 +2099,7 @@ function renderTudo(){
   if(typeof renderCadastroRapido==='function') renderCadastroRapido();
   atualizarDashboard();
 }
-function abrir(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');titulo.innerText={dashboard:'Dashboard',orcamentos:'Orçamentos',os:'Ordens de Serviço',concluidos:'Serviços Concluídos',fiados:'Fiados e Acordos',financeiro:'Financeiro',estoque:'Estoque',fornecedores:'Fornecedores',funcionarios:'Funcionários',clientes:'Clientes'}[id]}
+function abrir(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='notas'){try{renderNotas()}catch(e){}};titulo.innerText={dashboard:'Dashboard',orcamentos:'Orçamentos',os:'Ordens de Serviço',concluidos:'Serviços Concluídos',notas:'Nota Fiscal',fiados:'Fiados e Acordos',financeiro:'Financeiro',estoque:'Estoque',fornecedores:'Fornecedores',funcionarios:'Funcionários',clientes:'Clientes'}[id]}
 function abrirPorId(id){const btn=[...document.querySelectorAll('nav button')].find(b=>b.getAttribute('onclick')?.includes("'" + id + "'"));abrir(id,btn)}
 
 function abrirFinanceiroHoje(){
@@ -2292,7 +2356,7 @@ function buscarSugestoesOrcamento(origem){
   sugestoesOrcamento.innerHTML = window.sugestoesAtuaisOrcamento.map((it,idx)=>{
     const c=it.c;
     const botoes = it.veics.length
-      ? it.veics.slice(0,8).map((v,vi)=>`<button class="orc-sug-veic" onmousedown="event.preventDefault();selecionarSugestaoOrcamento(${idx},${vi})"><b>${escapeHtml(v.placa||'sem placa')}</b> ${escapeHtml(v.veiculo||'')}</button>`).join('')
+      ? it.veics.slice(0,8).map((v,vi)=>`<button class="orc-sug-veic" onmousedown="event.preventDefault();event.stopPropagation();selecionarSugestaoOrcamento(${idx},${vi})"><b>${escapeHtml(v.placa||'sem placa')}</b> ${escapeHtml(v.veiculo||'')}</button>`).join('')
       : '';
     return `<div class="orc-sug" onmousedown="event.preventDefault();selecionarSugestaoOrcamento(${idx},-1)">
       <div class="orc-sug-nome">${escapeHtml(c.nome||'-')} ${c.tel?`<small>${escapeHtml(formatarTelefone(c.tel))}</small>`:''}</div>
@@ -4658,7 +4722,120 @@ function irParaMovimentacoesFinanceiro(){
   const btn=[...document.querySelectorAll('.finance-tabs button')].find(b=>b.getAttribute('onclick')?.includes("'finMovimentacoes'"));
   abrirFinanceiro('finMovimentacoes', btn);
 }
+
+/* ===== Nota Fiscal (estrutura — emissão ainda não integrada) ===== */
+window.nfTipo='servico'; window.nfMes=null; window.nfSel=new Set();
+function _nfEhPeca(it){
+  if(it.estoqueId){ const e=estoque.find(x=>String(x.id)===String(it.estoqueId)); if(e) return e.tipo==='Peça'; }
+  return Number(it.valorBruto||0)>0;
+}
+function _nfItensDoTipo(s, tipo){ return (s.items||[]).filter(it=>tipo==='material' ? _nfEhPeca(it) : !_nfEhPeca(it)); }
+function _nfValor(s, tipo){ return _nfItensDoTipo(s,tipo).reduce((a,it)=>a+Number(it.qtd||0)*Number(it.valor||0),0); }
+function _nfMesesPermitidos(){
+  const h=new Date(); const out=[];
+  for(let k=2;k>=0;k--){ const d=new Date(h.getFullYear(), h.getMonth()-k, 1); out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
+  return out; // do mais antigo ao atual
+}
+function _nfCliente(s){ return clients.find(c=>String(c.id)===String(s.clientId)) || null; }
+function _nfPendencias(s){
+  const c=_nfCliente(s); const p=[];
+  if(!c) p.push('cliente sem cadastro');
+  else { if(!String(c.cpf||'').replace(/\D/g,'')) p.push('falta CPF/CNPJ'); if(!c.end) p.push('falta endereço'); }
+  return p;
+}
+function nfTrocarTipo(t){
+  window.nfTipo=t; window.nfSel.clear();
+  document.querySelectorAll('.nf-tipo').forEach(b=>b.classList.toggle('ativo', b.dataset.tipo===t));
+  renderNotas();
+}
+function nfEscolherMes(m){ window.nfMes=m; window.nfSel.clear(); renderNotas(); }
+function nfMarcarTodos(v){ document.querySelectorAll('#listaNotas input[type=checkbox]:not(:disabled)').forEach(cb=>{ cb.checked=v; v?window.nfSel.add(cb.value):window.nfSel.delete(cb.value); }); _nfBarra(); }
+function nfToggle(id, v){ v?window.nfSel.add(String(id)):window.nfSel.delete(String(id)); _nfBarra(); }
+function _nfBarra(){
+  const ids=[...window.nfSel]; const bar=document.getElementById('nfBarra'); if(!bar) return;
+  bar.style.display=ids.length?'':'none';
+  const tot=ids.map(id=>servicosConcluidos.find(s=>String(s.id)===id)).filter(Boolean).reduce((a,s)=>a+_nfValor(s,window.nfTipo),0);
+  document.getElementById('nfSelInfo').innerHTML=`<b>${ids.length}</b> ${ids.length===1?'serviço selecionado':'serviços selecionados'} · ${moeda(tot)}`;
+}
+function renderNotas(){
+  const tb=document.getElementById('listaNotas'); if(!tb) return;
+  const meses=_nfMesesPermitidos();
+  if(!window.nfMes || !meses.includes(window.nfMes)) window.nfMes=meses[meses.length-1];
+  const tipo=window.nfTipo, campoNota = tipo==='material'?'notaMaterial':'notaServico';
+  document.getElementById('nfColValor').innerText = tipo==='material' ? 'Valor de peças' : 'Valor de serviço';
+  document.getElementById('nfMeses').innerHTML = meses.map(m=>{
+    const n=servicosConcluidos.filter(s=>String(s.data||'').slice(0,7)===m && _nfValor(s,tipo)>0 && !s[campoNota]).length;
+    const l=_mesLabelPt(m); return `<div class="cl-chip ${m===window.nfMes?'ativo':''}" onclick="nfEscolherMes('${m}')"><strong>${n}</strong><span>${l.charAt(0).toUpperCase()+l.slice(1)} · sem nota</span></div>`;
+  }).join('');
+  const busca=_normalizarTexto(document.getElementById('nfBusca')?.value||'');
+  const lista=servicosConcluidos
+    .filter(s=>String(s.data||'').slice(0,7)===window.nfMes)
+    .filter(s=>!busca || _normalizarTexto(s.cliente).includes(busca) || _normalizarTexto(s.placa).includes(busca))
+    .sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))); // do primeiro ao último
+  document.getElementById('nfTodos').checked=false;
+  if(!lista.length){ tb.innerHTML='<tr><td colspan="8" class="ls-vazio">Nenhum serviço concluído neste mês.</td></tr>'; _nfBarra(); return; }
+  tb.innerHTML=lista.map(s=>{
+    const valor=_nfValor(s,tipo); const nota=s[campoNota]; const pend=_nfPendencias(s);
+    const num=(quotes.find(x=>x.id===s.quoteId)||{}).number||s.quoteId||'-';
+    const semItens = valor<=0.009;
+    const desabilita = semItens || !!nota;
+    return `<tr class="${desabilita?'nf-off':''}">
+      <td><input type="checkbox" value="${s.id}" ${window.nfSel.has(String(s.id))?'checked':''} ${desabilita?'disabled':''} onchange="nfToggle('${s.id}',this.checked)"></td>
+      <td><div class="ls-num">${dataBR(s.data)}</div></td>
+      <td><div class="ls-num">#${escapeHtml(String(num))}</div></td>
+      <td><div class="ls-nome">${escapeHtml(s.cliente||'-')}</div><small class="ls-sub"><span class="ls-placa">${escapeHtml(s.placa||'sem placa')}</span> ${escapeHtml(s.veiculo||'')}</small></td>
+      <td>${pend.length?`<span class="nf-pend" title="Complete o cadastro do cliente antes de emitir">⚠ ${pend.join(', ')}</span>`:'<span class="nf-ok">✓ Completo</span>'}</td>
+      <td class="ls-valor">${semItens?'<span class="ls-sub">Sem itens deste tipo</span>':`<strong>${moeda(valor)}</strong>`}</td>
+      <td>${nota?`<span class="badge green">Nº ${escapeHtml(nota.numero||'-')}</span><small class="ls-sub">${dataBR(nota.data)}</small>`:(semItens?'—':'<span class="badge gray">Sem nota</span>')}</td>
+      <td class="ls-acoes">${nota?`<button class="ls-b-cinza" onclick="nfDesfazerRegistro('${s.id}')">Desfazer</button>`:(!semItens?`<button class="ls-b-cinza" onclick="nfSel.clear();nfSel.add('${s.id}');nfPreparar()">Preparar</button>`:'')}
+        ${pend.length && _nfCliente(s)?`<button class="ls-b-cinza" onclick="editarCliente('${_nfCliente(s).id}')">Completar cliente</button>`:''}</td>
+    </tr>`;
+  }).join('');
+  _nfBarra();
+}
+function nfPreparar(){
+  const ids=[...window.nfSel]; if(!ids.length) return;
+  const tipo=window.nfTipo;
+  const servs=ids.map(id=>servicosConcluidos.find(s=>String(s.id)===id)).filter(Boolean);
+  const clientesIds=[...new Set(servs.map(s=>String(s.clientId||s.cliente)))];
+  const tot=servs.reduce((a,s)=>a+_nfValor(s,tipo),0);
+  const blocos=servs.map(s=>{
+    const c=_nfCliente(s); const pend=_nfPendencias(s);
+    const itens=_nfItensDoTipo(s,tipo).map(it=>`<tr><td>${escapeHtml(it.desc||'-')}</td><td>${escapeHtml(String(it.qtd||0))}</td><td>${moeda(it.valor)}</td><td>${moeda(Number(it.qtd||0)*Number(it.valor||0))}</td></tr>`).join('');
+    return `<div class="nf-bloco">
+      <div class="nf-bloco-cab"><b>${escapeHtml(s.cliente||'-')}</b> · ${escapeHtml(s.placa||'')} ${escapeHtml(s.veiculo||'')} · concluído ${dataBR(s.data)}</div>
+      <div class="nf-tomador">${c?`CPF/CNPJ: <b>${escapeHtml(c.cpf||'—')}</b> · Endereço: <b>${escapeHtml(c.end||'—')}</b> · E-mail: <b>${escapeHtml(c.email||'—')}</b>`:'Cliente sem cadastro vinculado'}
+        ${pend.length?`<div class="nf-pend" style="margin-top:6px">⚠ ${pend.join(', ')} — necessário para emitir</div>`:''}</div>
+      <table class="rec-table"><thead><tr><th>Descrição</th><th>Qtd</th><th>Valor un.</th><th>Total</th></tr></thead><tbody>${itens}</tbody></table>
+    </div>`;
+  }).join('');
+  document.getElementById('nfModalTitulo').innerText = (tipo==='material'?'Nota Fiscal de Material (NF-e)':'Nota Fiscal de Serviço (NFS-e)')+' — conferência';
+  document.getElementById('nfModalCorpo').innerHTML = `
+    ${clientesIds.length>1?'<div class="editing" style="margin:8px 0">Você selecionou serviços de clientes diferentes — cada cliente terá a sua própria nota.</div>':''}
+    ${blocos}
+    <div class="total-box" style="margin-top:12px"><span>Total ${tipo==='material'?'de peças':'de serviços'}</span><span>${moeda(tot)}</span></div>`;
+  document.getElementById('modalNotaOverlay').classList.add('aberto');
+}
+function nfFecharModal(){ document.getElementById('modalNotaOverlay').classList.remove('aberto'); }
+function nfRegistrarManual(){
+  const _cl=new Set([...window.nfSel].map(id=>{const x=servicosConcluidos.find(y=>String(y.id)===id); return x?String(x.clientId||x.cliente):''}));
+  if(_cl.size>1){ alert('Cada cliente tem a sua própria nota. Selecione os serviços de um cliente por vez para registrar o número.'); return; }
+  const numero=prompt('Número da nota emitida (no Emissor Nacional / SEFAZ):'); if(!numero) return;
+  const data=prompt('Data de emissão (dd/mm/aaaa):', dataBR(dataHojeISO())); if(!data) return;
+  const m=String(data).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if(!m){ alert('Data inválida. Use dd/mm/aaaa.'); return; }
+  const iso=`${m[3]}-${m[2]}-${m[1]}`;
+  const campo = window.nfTipo==='material'?'notaMaterial':'notaServico';
+  [...window.nfSel].forEach(id=>{ const s=servicosConcluidos.find(x=>String(x.id)===id); if(s) s[campo]={numero:String(numero).trim(), data:iso, origem:'manual'}; });
+  window.nfSel.clear(); nfFecharModal(); renderNotas(); salvarAgora();
+}
+function nfDesfazerRegistro(id){
+  const campo = window.nfTipo==='material'?'notaMaterial':'notaServico';
+  const s=servicosConcluidos.find(x=>String(x.id)===String(id)); if(!s||!s[campo]) return;
+  if(!confirm('Remover o registro da nota nº '+s[campo].numero+' deste serviço? (isso não cancela a nota na Receita)')) return;
+  delete s[campo]; renderNotas(); salvarAgora();
+}
 function renderConcluidos(){
+  try{ renderNotas(); }catch(e){}
   const cont=document.getElementById('listaConcluidos');
   if(!cont)return;
   const termo = normalizarTextoBusca(document.getElementById('buscaConcluidos')?.value || '');
