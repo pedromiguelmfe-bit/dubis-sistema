@@ -435,6 +435,31 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .orc-ultima-km b{color:#111827}
 @media(max-width:950px){.cl-veic{grid-template-columns:28px 1fr 100px 30px !important}.cl-veic-info{display:none}}
 
+#sugestoesPlaca{top:auto}
+.orc-veic-escolha{margin-top:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
+.orc-veic-escolha label{font-size:12px;font-weight:700;color:#92400e}
+.orc-veic-escolha select{margin-top:5px;font-weight:600;border-color:#f3d28a;background:#fff;padding:10px 12px}
+
+/* ===== Equipe do serviço (dez/2026) ===== */
+.eq-box{margin-top:16px;padding-top:14px;border-top:1px solid #eceef2}
+.eq-cab{display:flex;justify-content:space-between;align-items:center}
+.eq-total{font-size:12.5px;font-weight:700;color:#15803d}
+.eq-total.erro{color:#b91c1c}
+.eq-linha{display:grid;grid-template-columns:1fr 96px 32px;gap:8px;align-items:center;margin-top:8px}
+.eq-linha select{margin-top:0}
+.eq-pct{display:flex;align-items:center;gap:4px}
+.eq-pct input{margin-top:0;text-align:right;padding:10px 8px}
+.eq-pct input[readonly]{background:#f3f4f6;color:#6b7280}
+.eq-pct span{font-weight:700;color:#6b7280}
+.eq-rem{background:transparent;color:#b91c1c;font-size:18px;padding:4px}
+.eq-rem:hover{background:#fee2e2}
+.eq-add{margin-top:10px;background:#fff;border:1px dashed #d1d5db;color:#374151;width:100%;padding:9px}
+.eq-add:hover{border-color:#f59e0b;color:#c2660a;background:#fffbeb}
+.os-equipe{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:13px;color:#111827;font-weight:600;cursor:pointer;background:#fafafa}
+.os-equipe em{color:#c2660a;font-style:normal}
+.os-equipe b{font-size:12px;color:#c2660a}
+.os-equipe:hover{border-color:#f59e0b;background:#fffbeb}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -614,9 +639,11 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <input id="qCliente" placeholder="Digite o nome ou a placa para buscar no cadastro..." autocomplete="off" oninput="orcClienteDigitado()" onfocus="buscarSugestoesOrcamento()" onblur="setTimeout(()=>{sugestoesOrcamento.innerHTML='';_orcAtualizarStatusCliente()},180)">
         <div id="sugestoesOrcamento" class="orc-sugestoes"></div>
         <div id="orcClienteStatus" class="orc-cli-status"></div>
+
       </div>
       <div><label>Telefone / WhatsApp</label><input id="qTel" placeholder="(41) 99999-9999" inputmode="tel" oninput="this.value=formatarTelefone(this.value)"></div>
-      <div><label>Placa</label><input id="qPlaca" placeholder="ABC1D23" autocomplete="off" oninput="this.value=this.value.toUpperCase();orcPlacaDigitada()" onblur="setTimeout(()=>{sugestoesOrcamento.innerHTML=''},180)"></div>
+      <div class="orc-cli-campo"><label>Placa</label><input id="qPlaca" placeholder="Clique para ver os veículos" autocomplete="off" oninput="this.value=this.value.toUpperCase();orcPlacaDigitada()" onfocus="orcPlacaSugestoes()" onclick="orcPlacaSugestoes()" onblur="setTimeout(()=>{const d=document.getElementById('sugestoesPlaca'); if(d) d.innerHTML=''},180)">
+        <div id="sugestoesPlaca" class="orc-sugestoes"></div></div>
       <div><label>Veículo / modelo</label><input id="qVeiculo" placeholder="Ex: Gol, Onix, Corolla"></div>
       <div><label>Quilometragem *</label><input id="qKm" placeholder="Ex: 82.500 km" inputmode="numeric" oninput="this.value=formatarKm(this.value)"><div id="orcUltimaKm" class="orc-ultima-km"></div></div>
       <div style="grid-column:1/-1"><label>Observações do serviço (opcional)</label><input id="qObs" placeholder="Ex: cliente relatou barulho na suspensão dianteira"></div>
@@ -677,12 +704,18 @@ header.topo .muted{margin-top:4px;font-size:14px}
   <div class="cp-modal">
     <h3>Aprovar orçamento e virar OS</h3>
     <p id="apResumo" style="margin:6px 0 14px;line-height:1.5"></p>
-    <label>Data da aprovação</label>
-    <input type="date" id="apData">
-    <small class="muted" style="display:block;margin-top:6px">Essa data fica registrada na OS e já vem sugerida quando você for lançar o recebimento no Financeiro.</small>
+    <div class="ap-so-aprovar"><label>Data da aprovação</label>
+    <input type="date" id="apData"></div>
+    <small class="muted ap-so-aprovar" style="display:block;margin-top:6px">Essa data fica registrada na OS e já vem sugerida quando você for lançar o recebimento no Financeiro.</small>
+    <div class="eq-box">
+      <div class="eq-cab"><label>Quem vai fazer o serviço</label><span id="eqTotal" class="eq-total"></span></div>
+      <div id="eqLista"></div>
+      <button class="eq-add" onclick="eqAdicionar()">+ Adicionar outro mecânico</button>
+      <small class="muted" style="display:block;margin-top:6px">Com mais de um mecânico, a porcentagem divide a produção (mão de obra) entre eles. Ao adicionar, o sistema divide igual — ajuste se precisar.</small>
+    </div>
     <div class="actions">
       <button class="gray" onclick="fecharAprovacaoOrcamento()">Cancelar</button>
-      <button class="green" onclick="confirmarAprovacaoOrcamento()">Aprovar e virar OS</button>
+      <button class="green" onclick="confirmarAprovacaoOrcamento()" id="apBtnConfirmar">Aprovar e virar OS</button>
     </div>
   </div>
 </div>
@@ -2091,6 +2124,7 @@ function formatarKm(v){
 // ===== Cliente no orçamento: busca no cadastro (só sugere; nada é preenchido sem clicar) =====
 window.orcClienteId=null;
 function _orcAtualizarStatusCliente(){
+  _orcRenderEscolhaVeiculo();
   const st=document.getElementById('orcClienteStatus'); if(!st) return;
   const c=window.orcClienteId ? clients.find(x=>String(x.id)===String(window.orcClienteId)) : null;
   if(c){
@@ -2100,6 +2134,35 @@ function _orcAtualizarStatusCliente(){
       ? '<span class="muted">Clique no cliente da lista — ou continue digitando para cadastrar um cliente novo</span>'
       : '<span class="orc-cli-novo">+ Cliente novo — será cadastrado ao finalizar o orçamento</span>';
   } else st.innerHTML='';
+}
+// Lista de veículos do cliente escolhido, para selecionar qual vai no orçamento
+function _orcRenderEscolhaVeiculo(){ return; // substituído pela lista que abre no campo Placa
+
+  const box=document.getElementById('orcVeicEscolha'), sel=document.getElementById('qVeicSel');
+  if(!box||!sel) return;
+  const c=window.orcClienteId ? clients.find(x=>String(x.id)===String(window.orcClienteId)) : null;
+  const veics=c?todosVeiculosCliente(c):[];
+  if(!c){ box.style.display='none'; sel.innerHTML=''; return; }
+  box.style.display='';
+  const atual=_placaNorm(qPlaca.value);
+  let marcado=false;
+  const opts=veics.map((v,i)=>{
+    const sim = atual && _placaNorm(v.placa)===atual; if(sim) marcado=true;
+    const ult=_ultimoServicoPlaca(v.placa);
+    return `<option value="${i}" ${sim?'selected':''}>${escapeHtml(v.placa||'sem placa')} — ${escapeHtml(v.veiculo||'-')}${ult&&ult.km?'  (último: '+escapeHtml(ult.km)+')':''}</option>`;
+  }).join('');
+  const novoSel = !marcado && (qPlaca.value||qVeiculo.value);
+  sel.innerHTML = `<option value="" ${!marcado&&!novoSel?'selected':''}>${veics.length?'Escolha o veículo ('+veics.length+')...':'Nenhum veículo cadastrado'}</option>${opts}<option value="novo" ${novoSel?'selected':''}>+ Outro veículo (novo — será adicionado ao cadastro)</option>`;
+}
+function orcEscolherVeiculo(val){
+  const c=window.orcClienteId ? clients.find(x=>String(x.id)===String(window.orcClienteId)) : null;
+  if(!c) return;
+  if(val==='novo'){ qPlaca.value=''; qVeiculo.value=''; _orcMostrarUltimaKm(); qPlaca.focus(); return; }
+  if(val===''){ return; }
+  const v=todosVeiculosCliente(c)[Number(val)]; if(!v) return;
+  qPlaca.value=v.placa||''; qVeiculo.value=v.veiculo||'';
+  _orcMostrarUltimaKm();
+  if(!qKm.value) setTimeout(()=>qKm.focus(),30);
 }
 function orcDesvincularCliente(){ window.orcClienteId=null; qCliente.focus(); buscarSugestoesOrcamento(); _orcAtualizarStatusCliente(); }
 function orcClienteDigitado(){
@@ -2114,8 +2177,44 @@ function _orcMostrarUltimaKm(){
 }
 function orcPlacaDigitada(){
   _orcMostrarUltimaKm();
-  if(window.orcClienteId) return;
-  buscarSugestoesOrcamento('placa');
+  orcPlacaSugestoes();
+}
+// Lista que abre ao clicar na Placa:
+// - com cliente escolhido: os veículos dele (filtra conforme digita)
+// - sem cliente: procura a placa em todos os clientes
+function orcPlacaSugestoes(){
+  const box=document.getElementById('sugestoesPlaca'); if(!box) return;
+  const termo=_placaNorm(qPlaca.value);
+  const c=window.orcClienteId ? clients.find(x=>String(x.id)===String(window.orcClienteId)) : null;
+  let itens=[];
+  if(c){
+    itens=todosVeiculosCliente(c).filter(v=>!termo || _placaNorm(v.placa).includes(termo) || _normalizarTexto(v.veiculo).replace(/[^a-z0-9]/g,'').includes(termo.toLowerCase())).map(v=>({c, v}));
+  } else if(termo.length>=2){
+    clients.forEach(cl=>todosVeiculosCliente(cl).forEach(v=>{ if(_placaNorm(v.placa).includes(termo)) itens.push({c:cl, v}); }));
+  }
+  window.__sugPlaca=itens.slice(0,30);
+  if(!itens.length){
+    box.innerHTML = c && termo ? '<div class="orc-sug-vazio">Placa nova — será adicionada ao cadastro deste cliente ao finalizar.</div>' : '';
+    return;
+  }
+  box.innerHTML = window.__sugPlaca.map((it,i)=>{
+    const ult=_ultimoServicoPlaca(it.v.placa);
+    return `<div class="orc-sug" onmousedown="event.preventDefault();orcEscolherPlaca(${i})">
+      <div class="orc-sug-nome"><span class="orc-placa">${escapeHtml(it.v.placa||'sem placa')}</span> ${escapeHtml(it.v.veiculo||'-')}${c?'':` <small>${escapeHtml(it.c.nome||'')}</small>`}</div>
+      ${ult&&ult.km?`<div class="orc-sug-dica" style="margin-top:3px">Último serviço: ${escapeHtml(ult.km)} em ${dataBR(ult.data)}</div>`:''}
+    </div>`;
+  }).join('') + (itens.length>30?`<div class="orc-sug-vazio">+${itens.length-30} — continue digitando a placa</div>`:'') + (c?'<div class="orc-sug-vazio">Outro veículo? Digite a placa nova — ela é adicionada ao cadastro.</div>':'');
+}
+function orcEscolherPlaca(i){
+  const it=(window.__sugPlaca||[])[i]; if(!it) return;
+  if(!window.orcClienteId || String(window.orcClienteId)!==String(it.c.id)){
+    window.orcClienteId=it.c.id; qCliente.value=it.c.nome||'';
+    if(document.getElementById('qTel')) qTel.value=it.c.tel?formatarTelefone(it.c.tel):'';
+  }
+  qPlaca.value=it.v.placa||''; qVeiculo.value=it.v.veiculo||'';
+  document.getElementById('sugestoesPlaca').innerHTML='';
+  _orcAtualizarStatusCliente(); _orcMostrarUltimaKm();
+  setTimeout(()=>qKm.focus(),30);
 }
 function buscarSugestoesOrcamento(origem){
   const termo = _normalizarTexto(origem==='placa' ? qPlaca.value : qCliente.value);
@@ -2154,10 +2253,12 @@ function selecionarSugestaoOrcamento(index, veicIdx){
   qCliente.value=c.nome||'';
   if(document.getElementById('qTel')) qTel.value=c.tel?formatarTelefone(c.tel):'';
   if(veicIdx>=0 && it.veics[veicIdx]){ qPlaca.value=it.veics[veicIdx].placa||''; qVeiculo.value=it.veics[veicIdx].veiculo||''; }
-  else if(it.veics.length===1){ qPlaca.value=it.veics[0].placa||''; qVeiculo.value=it.veics[0].veiculo||''; }
+  else if(todosVeiculosCliente(c).length===1){ const v1=todosVeiculosCliente(c)[0]; qPlaca.value=v1.placa||''; qVeiculo.value=v1.veiculo||''; }
+  else if(todosVeiculosCliente(c).length>1){ qPlaca.value=''; qVeiculo.value=''; }
   sugestoesOrcamento.innerHTML='';
   _orcAtualizarStatusCliente(); _orcMostrarUltimaKm();
-  if(!qKm.value) setTimeout(()=>qKm.focus(),30);
+  const multi = todosVeiculosCliente(c).length>1 && !qPlaca.value;
+  setTimeout(()=>{ if(multi){ qPlaca.focus(); orcPlacaSugestoes(); } else if(!qKm.value) qKm.focus(); },30);
 }
 
 function novoOrcamento(){
@@ -2188,6 +2289,19 @@ function _ehItemProdutividade(desc){
   const d=normalizarTextoBusca(desc||'');
   return d==='lavagem de veículo' || d==='mão de obra mecânica';
 }
+// Quanto de um item de produtividade vai para um funcionário (0 a 1).
+// Itens antigos com funcionário marcado no próprio item: 100% para ele.
+// Novos: divididos conforme a equipe definida na aprovação da OS (os.equipe = [{funcionarioId, pct}]).
+function _fracaoItemFuncionario(s, it, funcId){
+  if(it && it.funcionarioId) return String(it.funcionarioId)===String(funcId) ? 1 : 0;
+  const eq=(s && Array.isArray(s.equipe)) ? s.equipe : [];
+  const m=eq.find(e=>String(e.funcionarioId)===String(funcId));
+  return m ? Math.max(0, Number(m.pct||0))/100 : 0;
+}
+function _equipeTexto(eq){
+  return (eq||[]).map(e=>{ const f=funcionarios.find(x=>String(x.id)===String(e.funcionarioId)); return (f?f.nome:'?')+((eq.length>1)?' ('+_pctFmt(e.pct)+'%)':''); }).join(' + ');
+}
+function _pctFmt(v){ return Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2}); }
 function _pagamentosSemanaisDoFuncionario(funcId){
   return finance.filter(c=>c.origem==='FuncionarioSemanal' && String(c.funcId)===String(funcId));
 }
@@ -2201,8 +2315,10 @@ function _producaoTotalFuncionario(funcId){
   let valor=0, qtd=0;
   servicosConcluidos.forEach(s=>{
     (s.items||[]).forEach(it=>{
-      if(_ehItemProdutividade(it.desc) && String(it.funcionarioId||'')===String(funcId)){
-        valor += Number(it.qtd||0)*Number(it.valor||0);
+      if(!_ehItemProdutividade(it.desc)) return;
+      const fr=_fracaoItemFuncionario(s, it, funcId);
+      if(fr>0){
+        valor += Number(it.qtd||0)*Number(it.valor||0)*fr;
         qtd += Number(it.qtd||0);
       }
     });
@@ -2213,8 +2329,10 @@ function _servicosExecutadosPorFuncionario(funcId){
   const linhas=[];
   servicosConcluidos.forEach(s=>{
     (s.items||[]).forEach(it=>{
-      if(_ehItemProdutividade(it.desc) && String(it.funcionarioId||'')===String(funcId)){
-        linhas.push({data:s.data, quoteId:s.quoteId, cliente:s.cliente, veiculo:s.veiculo, placa:s.placa, item:it.desc, valor:Number(it.qtd||0)*Number(it.valor||0)});
+      if(!_ehItemProdutividade(it.desc)) return;
+      const fr=_fracaoItemFuncionario(s, it, funcId);
+      if(fr>0){
+        linhas.push({data:s.data, quoteId:s.quoteId, cliente:s.cliente, veiculo:s.veiculo, placa:s.placa, item:it.desc+(fr<1?' ('+_pctFmt(fr*100)+'%)':''), valor:Number(it.qtd||0)*Number(it.valor||0)*fr});
       }
     });
   });
@@ -2237,8 +2355,10 @@ function _producaoFuncionarioPeriodo(funcId, inicioISO, fimISO){
     const d=String(s.data||'').slice(0,10);
     if(d<inicioISO || d>fimISO) return;
     (s.items||[]).forEach(it=>{
-      if(_ehItemProdutividade(it.desc) && String(it.funcionarioId||'')===String(funcId)){
-        valor += Number(it.qtd||0)*Number(it.valor||0);
+      if(!_ehItemProdutividade(it.desc)) return;
+      const fr=_fracaoItemFuncionario(s, it, funcId);
+      if(fr>0){
+        valor += Number(it.qtd||0)*Number(it.valor||0)*fr;
         qtd += Number(it.qtd||0);
       }
     });
@@ -2344,7 +2464,7 @@ function renderItens(){
       <span class="item-total">${moeda(total)}</span>
       <button class="red" onclick="removerItem(${i})">×</button>
     </div>`;
-    if(_ehItemProdutividade(it.desc)){
+    if(false && _ehItemProdutividade(it.desc)){ // funcionário agora é definido ao aprovar a OS
       const opcoes = '<option value="">Selecione o funcionário responsável</option>' + funcionarios.map(f=>`<option value="${f.id}" ${String(it.funcionarioId||'')===String(f.id)?'selected':''}>${escapeHtml(f.nome)}</option>`).join('');
       itensEditaveis.innerHTML += `<div style="margin:-4px 0 8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:13px">
         <label style="font-weight:800;color:#92400e">Funcionário responsável (produtividade)</label>
@@ -2881,16 +3001,84 @@ function abrirAprovacaoOrcamento(id){
   window.__aprovarQuoteId=id;
   document.getElementById('apResumo').innerHTML=`<strong>Orçamento #${escapeHtml(String(q.number||''))} — ${escapeHtml(q.cliente||'-')}</strong><br>${escapeHtml(q.veiculo||'-')} · Placa ${escapeHtml(q.placa||'-')} · Total <strong>${moeda(q.total)}</strong>`;
   document.getElementById('apData').value=dataHojeISO();
+  window.__eqModo='aprovar';
+  document.getElementById('apBtnConfirmar').innerText='Aprovar e virar OS';
+  document.querySelector('#modalAprovacaoOverlay h3').innerText='Aprovar orçamento e virar OS';
+  document.getElementById('apData').closest('.cp-modal').querySelectorAll('.ap-so-aprovar').forEach(e=>e.style.display='');
+  window.eqForm=[{funcionarioId:'',pct:100}]; eqRender();
+  document.getElementById('modalAprovacaoOverlay').classList.add('aberto');
+}
+// ===== Equipe do serviço (um ou mais mecânicos, com % da produção) =====
+window.eqForm=[];
+function eqRender(){
+  const box=document.getElementById('eqLista'); if(!box) return;
+  const opts=(sel)=>'<option value="">Selecione o funcionário...</option>'+funcionarios.map(f=>`<option value="${f.id}" ${String(sel)===String(f.id)?'selected':''}>${escapeHtml(f.nome)}${f.cargo?' — '+escapeHtml(f.cargo):''}</option>`).join('');
+  box.innerHTML = funcionarios.length ? window.eqForm.map((e,i)=>`<div class="eq-linha">
+      <select onchange="eqForm[${i}].funcionarioId=this.value">${opts(e.funcionarioId)}</select>
+      <div class="eq-pct"><input type="number" min="0" max="100" step="1" value="${e.pct}" oninput="eqForm[${i}].pct=Number(this.value);eqTotal()" ${window.eqForm.length===1?'readonly':''}><span>%</span></div>
+      ${window.eqForm.length>1?`<button class="eq-rem" onclick="eqRemover(${i})" title="Remover">×</button>`:'<span></span>'}
+    </div>`).join('') : '<div class="muted" style="font-size:13px">Nenhum funcionário cadastrado ainda (aba Funcionários).</div>';
+  eqTotal();
+}
+function _eqDividirIgual(){
+  const n=window.eqForm.length; if(!n) return;
+  const base=Math.floor(10000/n)/100; let resto=+(100-base*n).toFixed(2);
+  window.eqForm.forEach((e,i)=>{ e.pct = i===0 ? +(base+resto).toFixed(2) : base; });
+}
+function eqAdicionar(){ window.eqForm.push({funcionarioId:'',pct:0}); _eqDividirIgual(); eqRender(); }
+function eqRemover(i){ window.eqForm.splice(i,1); _eqDividirIgual(); eqRender(); }
+function eqTotal(){
+  const t=window.eqForm.reduce((s,e)=>s+Number(e.pct||0),0);
+  const el=document.getElementById('eqTotal'); if(!el) return t;
+  el.innerText = window.eqForm.length>1 ? 'Total: '+_pctFmt(t)+'%' : '';
+  el.classList.toggle('erro', window.eqForm.length>1 && Math.abs(t-100)>0.01);
+  return t;
+}
+function _eqValidar(){
+  const eq=window.eqForm.filter(e=>e.funcionarioId);
+  if(!eq.length){
+    if(funcionarios.length && !confirm('Nenhum funcionário escolhido para este serviço. Continuar mesmo assim? (dá para definir depois na OS)')) return null;
+    return [];
+  }
+  const ids=eq.map(e=>String(e.funcionarioId));
+  if(new Set(ids).size!==ids.length){ alert('O mesmo funcionário foi escolhido duas vezes.'); return null; }
+  if(window.eqForm.some(e=>!e.funcionarioId) && eq.length<window.eqForm.length){ alert('Escolha o funcionário em todas as linhas ou remova a linha vazia.'); return null; }
+  if(eq.length===1) return [{funcionarioId:eq[0].funcionarioId, pct:100}];
+  const t=eq.reduce((s,e)=>s+Number(e.pct||0),0);
+  if(Math.abs(t-100)>0.01){ alert('A soma das porcentagens precisa dar 100% (está em '+_pctFmt(t)+'%).'); return null; }
+  return eq.map(e=>({funcionarioId:e.funcionarioId, pct:Number(e.pct)}));
+}
+function _aplicarEquipeOS(os, eq){
+  os.equipe=eq;
+  const principal=[...eq].sort((a,b)=>b.pct-a.pct)[0];
+  os.funcionarioId = principal ? principal.funcionarioId : '';
+}
+// Alterar a equipe de uma OS já aprovada
+function abrirEquipeOS(i){
+  const os=serviceOrders[i]; if(!os) return;
+  window.__eqModo='editar'; window.__eqOsIndex=i;
+  document.getElementById('apBtnConfirmar').innerText='Salvar equipe';
+  document.querySelector('#modalAprovacaoOverlay h3').innerText='Quem está fazendo o serviço';
+  document.getElementById('apResumo').innerHTML=`<strong>${escapeHtml(os.cliente||'-')}</strong> — ${escapeHtml(os.veiculo||'-')} · Placa ${escapeHtml(os.placa||'-')}`;
+  document.getElementById('apData').closest('.cp-modal').querySelectorAll('.ap-so-aprovar').forEach(e=>e.style.display='none');
+  const eq = Array.isArray(os.equipe)&&os.equipe.length ? os.equipe : (os.funcionarioId?[{funcionarioId:os.funcionarioId,pct:100}]:[{funcionarioId:'',pct:100}]);
+  window.eqForm=eq.map(e=>({...e})); eqRender();
   document.getElementById('modalAprovacaoOverlay').classList.add('aberto');
 }
 function fecharAprovacaoOrcamento(){ document.getElementById('modalAprovacaoOverlay').classList.remove('aberto'); }
 async function confirmarAprovacaoOrcamento(){
+  const eq=_eqValidar(); if(eq===null) return;
+  if(window.__eqModo==='editar'){
+    const os=serviceOrders[window.__eqOsIndex]; if(!os) return;
+    _aplicarEquipeOS(os, eq);
+    fecharAprovacaoOrcamento(); renderOS(); salvarAgora(); return;
+  }
   const data=document.getElementById('apData').value;
   if(!data){ alert('Informe a data da aprovação.'); return; }
   fecharAprovacaoOrcamento();
-  await aprovarOrcamento(window.__aprovarQuoteId, data);
+  await aprovarOrcamento(window.__aprovarQuoteId, data, eq);
 }
-async function aprovarOrcamento(id, dataAprovacao){
+async function aprovarOrcamento(id, dataAprovacao, equipe){
   try{
     const q=quotes.find(x=>x.id===id); if(!q)return;
     q.status='OS';
@@ -2915,6 +3103,8 @@ async function aprovarOrcamento(id, dataAprovacao){
         createdAt:q.createdAt,
         dataAprovacao:q.dataAprovacao
       });
+      const novaOS=serviceOrders[serviceOrders.length-1];
+      if(Array.isArray(equipe)) _aplicarEquipeOS(novaOS, equipe);
     }
     renderQuotes(); renderOS(); atualizarDashboard();
     const ok = await salvarAgora();
@@ -4160,7 +4350,10 @@ function renderOS(){
       </div>
       <div class="os-progress-bar"><div class="os-progress-fill" style="width:${pct}%"></div></div>
       <div class="os-progress-label">${pct}% recebido</div>
-      <select onchange="vincularFuncionarioOS(${i},this.value)">${optionsFuncionarios}</select>
+      <div class="os-equipe" onclick="abrirEquipeOS(${i})" title="Clique para alterar">
+        <span>🔧 ${(()=>{ const eq=Array.isArray(o.equipe)&&o.equipe.length?o.equipe:(o.funcionarioId?[{funcionarioId:o.funcionarioId,pct:100}]:[]); return eq.length?escapeHtml(_equipeTexto(eq)):'<em>Definir quem está fazendo</em>'; })()}</span>
+        <b>Alterar</b>
+      </div>
       <div class="os-card-acoes">
         <button class="green" onclick="abrirLancarPagamentoOS(${i})">Receber Pagamento</button>
         <button class="gray" onclick="abrirDetalheOS('${o.quoteId}')">Detalhes</button>
@@ -4337,7 +4530,8 @@ async function _finalizarOS(i){
       total:o.total,
       statusServico:'Concluído',
       forma: formasUsadas.length===1 ? formasUsadas[0] : 'Múltiplas formas',
-      funcionario: func ? func.nome : '',
+      funcionario: (Array.isArray(o.equipe)&&o.equipe.length) ? _equipeTexto(o.equipe) : (func ? func.nome : ''),
+      equipe: Array.isArray(o.equipe) ? JSON.parse(JSON.stringify(o.equipe)) : (o.funcionarioId?[{funcionarioId:o.funcionarioId,pct:100}]:[]),
       items:JSON.parse(JSON.stringify(o.items||[])),
       pagamentos:JSON.parse(JSON.stringify(o.pagamentos||[])),
       parcelasAcordo:JSON.parse(JSON.stringify(o.parcelasAcordo||[])),
@@ -4498,7 +4692,8 @@ Esta ação não pode ser desfeita automaticamente.`)) return;
       funcionarioId:"",
       pagamentos:[],
       createdAt: removido.data,
-      dataAprovacao: removido.dataAprovacao||null
+      dataAprovacao: removido.dataAprovacao||null,
+      equipe: Array.isArray(removido.equipe) ? JSON.parse(JSON.stringify(removido.equipe)) : []
     });
 
     renderQuotes(); renderOS(); renderFiados(); renderEntradas(); renderConcluidos(); renderEstoque(); renderFuncionarios(); atualizarDashboard();
@@ -4593,7 +4788,10 @@ function editarFuncionario(id){
 function excluirFuncionario(id){
   if(!confirm('Tem certeza de que deseja excluir este registro? Esta ação não poderá ser desfeita.')) return;
   funcionarios = funcionarios.filter(f=>String(f.id)!==String(id));
-  serviceOrders.forEach(o=>{ if(String(o.funcionarioId)===String(id)) o.funcionarioId=''; });
+  serviceOrders.forEach(o=>{
+    if(Array.isArray(o.equipe) && o.equipe.length){ const resto=o.equipe.filter(e=>String(e.funcionarioId)!==String(id)); if(resto.length!==o.equipe.length){ const t=resto.reduce((s,e)=>s+Number(e.pct||0),0)||1; _aplicarEquipeOS(o, resto.map(e=>({...e, pct:+(e.pct*100/t).toFixed(2)}))); } }
+    if(String(o.funcionarioId)===String(id)) o.funcionarioId='';
+  });
   renderFuncionarios(); renderOS(); atualizarDashboard(); salvarAgora();
 }
 
