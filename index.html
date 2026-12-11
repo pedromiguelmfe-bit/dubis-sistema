@@ -627,6 +627,14 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .mv-ent td:first-child{border-left-color:#16a34a}
 .mv-sai td:first-child{border-left-color:#dc2626}
 
+/* ===== Regras do extrato (dez/2026) ===== */
+.ext-contagem{font-size:13px;color:#374151;margin:-2px 0 10px}
+.ext-criar-regra{display:block;margin-top:4px;background:transparent;color:#6b7280;font-size:11.5px;padding:2px 0;font-weight:700}
+.ext-criar-regra:hover{color:#c2660a}
+.ext-regra{display:block;margin-top:4px;font-size:11.5px;color:#15803d;font-weight:700}
+.rg-item{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;border:1px solid #eceef2;border-radius:10px;padding:9px 12px;margin-top:6px;font-size:13.5px}
+.calfin-item.cor-saida{background:#b91c1c}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1066,6 +1074,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
           <button onclick="abrirFinanceiro('finCalendario', this);this.closest('.fin-mais').classList.remove('aberto')">Calendário</button>
           <button onclick="abrirFinanceiro('finCategorias', this);this.closest('.fin-mais').classList.remove('aberto')">Categorias</button>
           <button onclick="abrirFinanceiro('finRelatorios', this);this.closest('.fin-mais').classList.remove('aberto')">Relatórios</button>
+          <button onclick="abrirRegrasExtrato();this.closest('.fin-mais').classList.remove('aberto')">📌 Regras do extrato</button>
           <button onclick="gerarRelatorioMensal();this.closest('.fin-mais').classList.remove('aberto')">📄 Relatório mensal (PDF)</button>
         </div>
       </div>
@@ -1326,6 +1335,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       </div>
       <div id="extPasso2" style="display:none">
         <div id="extResumo" class="ext-resumo"></div>
+        <div id="extContagem" class="ext-contagem"></div>
         <div class="ext-tabela-wrap">
           <table class="ls-tabela ext-tabela">
             <thead><tr><th style="width:34px"><input type="checkbox" id="extTodos" onchange="extMarcarTodos(this.checked)"></th><th>Data</th><th>Descrição no banco</th><th>Valor</th><th>O que fazer</th></tr></thead>
@@ -1340,6 +1350,27 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
   </div>
 
+  <div class="cp-modal-overlay" id="modalRegraOverlay" style="z-index:10000">
+    <div class="cp-modal">
+      <h3>📌 Nova regra do extrato</h3>
+      <p class="muted" style="margin-top:4px">Nas próximas importações, todo movimento cuja descrição tiver este texto já vem com esta ação escolhida.</p>
+      <label style="display:block;margin-top:12px">Quando a descrição do extrato tiver o texto</label>
+      <input id="rgTexto" placeholder="Ex: JESUS, COPEL, ALUGUEL, DUBIS">
+      <input type="hidden" id="rgSentido">
+      <label style="display:block;margin-top:10px">Fazer</label>
+      <select id="rgAcao" onchange="rgMostrarCampos()"></select>
+      <div id="rgCampoConta"><label style="display:block;margin-top:10px">Nome da conta cadastrada</label><input id="rgConta" placeholder="Ex: Salário Jesus, Aluguel"><small class="muted">O sistema procura a conta pendente com esse nome mais perto da data do movimento.</small></div>
+      <div id="rgCampoCat"><label style="display:block;margin-top:10px">Categoria</label><select id="rgCategoria"></select></div>
+      <div class="actions"><button class="gray" onclick="modalRegraOverlay.classList.remove('aberto')">Cancelar</button><button class="dark" onclick="salvarRegra()">Salvar regra</button></div>
+    </div>
+  </div>
+  <div class="cp-modal-overlay" id="modalRegrasListaOverlay">
+    <div class="cp-modal wide">
+      <h3>📌 Regras do extrato</h3>
+      <div id="rgLista" style="margin-top:10px"></div>
+      <div class="actions"><button class="gray" onclick="modalRegrasListaOverlay.classList.remove('aberto')">Fechar</button></div>
+    </div>
+  </div>
   <div class="cp-modal-overlay" id="modalContaOverlay">
     <div class="cp-modal">
       <h3 id="mcTitulo">Nova conta</h3>
@@ -1924,6 +1955,8 @@ let estoque=[];
 let saidas=[];
 let entradas=[];
 let dividasFornecedores=[];
+let regrasExtrato=[];      // regras do importador de extrato (ficam salvas online)
+let extratoIgnorados=[];   // movimentos do extrato marcados como transferência/ignorados (não voltam a aparecer)
 let categoriasFin=[];
 let centrosCusto=[];
 let contasReceber=[];
@@ -1996,6 +2029,8 @@ async function carregarDadosSalvos(){
     if(usar.categoriasFin) categoriasFin = usar.categoriasFin;
     if(usar.centrosCusto) centrosCusto = usar.centrosCusto;
     if(usar.contasReceber) contasReceber = usar.contasReceber;
+    if(usar.regrasExtrato) regrasExtrato = usar.regrasExtrato;
+    if(usar.extratoIgnorados) extratoIgnorados = usar.extratoIgnorados;
     // Primeira vez que o sistema roda com o módulo de categorias: semeia as categorias
     // padrão da spec pra loja não começar do zero (pode editar/desativar depois).
     if(!categoriasFin || categoriasFin.length===0){ categoriasFin = JSON.parse(JSON.stringify(CATEGORIAS_PADRAO)); }
@@ -2022,7 +2057,7 @@ async function carregarDadosSalvos(){
 
 /* ===== Salvamento com aviso visível + cópia de segurança local ===== */
 function _coletarDados(){
-  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber};
+  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados};
 }
 function _salvarBackupLocal(dados, ts){
   try{ localStorage.setItem('dubis_backup', JSON.stringify({dados, ts})); }catch(e){}
@@ -6714,6 +6749,43 @@ function lerCSV(txt){
   });
   return {itens, banco:'', conta:''};
 }
+function abrirNovaRegra(i){
+  const t=extItens[i]; if(!t) return;
+  window.__regraDe=i;
+  const sugestao=String(t.descricao||'').replace(/\d{2}\/\d{2}(\/\d{2,4})?/g,'').replace(/\s+/g,' ').trim().split(' — ')[0].slice(0,40);
+  rgTexto.value=sugestao;
+  rgSentido.value = t.valor>0?'entrada':'saida';
+  rgAcao.innerHTML = (t.valor>0
+      ? '<option value="entrada">Lançar como entrada</option>'
+      : '<option value="baixa">Dar baixa na conta cadastrada que tem o nome…</option><option value="saida">Lançar como saída da categoria…</option>')
+    + '<option value="transferencia">Transferência entre contas (não lança)</option><option value="ignorar">Não lançar</option>';
+  if(t.acao==='transferencia') rgAcao.value='transferencia'; else if(t.acao==='naolancar') rgAcao.value='ignorar'; else if(t.acao==='baixa') rgAcao.value='baixa'; else if(t.valor<0) rgAcao.value='saida';
+  const c = t.contaId ? finance.find(x=>x.id===t.contaId) : null;
+  rgConta.value = c ? (c.descricao||'') : '';
+  rgCategoria.innerHTML = (typeof optionsCategorias==='function') ? optionsCategorias('') : '<option value=""></option>';
+  rgMostrarCampos();
+  modalRegraOverlay.classList.add('aberto'); setTimeout(()=>rgTexto.focus(),50);
+}
+function rgMostrarCampos(){ rgCampoConta.style.display = rgAcao.value==='baixa'?'':'none'; rgCampoCat.style.display = rgAcao.value==='saida'?'':'none'; }
+async function salvarRegra(){
+  const texto=rgTexto.value.trim(); if(!texto){ alert('Informe o texto que aparece no extrato.'); return; }
+  if(rgAcao.value==='baixa' && !rgConta.value.trim()){ alert('Informe o nome da conta cadastrada (ex: Aluguel, Jesus, Copel).'); return; }
+  regrasExtrato=regrasExtrato.filter(r=>_normTxt(r.texto)!==_normTxt(texto)||r.sentido!==rgSentido.value);
+  regrasExtrato.push({id:Date.now(), texto, sentido:rgSentido.value, acao:rgAcao.value, conta:rgConta.value.trim(), categoria:rgCategoria.value||''});
+  modalRegraOverlay.classList.remove('aberto');
+  // reaplica as regras nos movimentos que ainda não foram mexidos à mão
+  (window.extItens||[]).forEach(t=>{ if(t.acao==='ignorar'&&!t.marcado) return; const sg=_extSugestao(t); if(sg.regra){ Object.assign(t,{acao:sg.acao, contaId:sg.contaId||null, categoria:sg.categoria||'', regra:sg.regra, motivo:sg.motivo}); t.marcado = true; } });
+  extRender();
+  const ok=await salvarAgora(); if(!ok) alert('ATENÇÃO: a regra NÃO foi salva no servidor. Verifique a internet.');
+}
+function abrirRegrasExtrato(){
+  const box=document.getElementById('rgLista');
+  const nome={transferencia:'↔ Transferência (não lança)', ignorar:'Não lançar', baixa:'Dar baixa na conta', saida:'Saída', entrada:'Entrada'};
+  box.innerHTML = regrasExtrato.length ? regrasExtrato.map((r,i)=>`<div class="rg-item"><span><b>"${escapeHtml(r.texto)}"</b> <small class="ls-sub" style="display:inline">(${r.sentido==='entrada'?'entrada':'saída'})</small></span><span>${nome[r.acao]||r.acao}${r.conta?': '+escapeHtml(r.conta):''}${r.categoria?' · '+escapeHtml(r.categoria):''}</span><button class="dup-excluir" onclick="excluirRegra(${i})">Excluir</button></div>`).join('')
+    : '<div class="muted">Nenhuma regra ainda. Ao importar um extrato, use "📌 Sempre fazer isso" numa linha para criar.</div>';
+  modalRegrasListaOverlay.classList.add('aberto');
+}
+async function excluirRegra(i){ if(!confirm('Excluir esta regra?')) return; regrasExtrato.splice(i,1); abrirRegrasExtrato(); await salvarAgora(); }
 function abrirExtrato(){ extPasso1.style.display=''; extPasso2.style.display='none'; extBtnLancar.style.display='none'; extArquivo.value=''; modalExtratoOverlay.classList.add('aberto'); }
 function fecharExtrato(){ modalExtratoOverlay.classList.remove('aberto'); }
 function _ofxTag(bloco, tag){ const m=bloco.match(new RegExp('<'+tag+'>([^<\\r\\n]*)','i')); return m?m[1].trim():''; }
@@ -6732,10 +6804,30 @@ function lerOFX(txt){
   return {itens, banco, conta};
 }
 function _diasEntre(a,b){ return Math.abs((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/86400000); }
+function _normTxt(x){ return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+function _regraPara(t){
+  const d=_normTxt(t.descricao);
+  return (regrasExtrato||[]).find(r=>r.texto && d.includes(_normTxt(r.texto)) && (!r.sentido || r.sentido===(t.valor>0?'entrada':'saida')));
+}
+function _contaParaRegra(r, t){
+  const alvo=_normTxt(r.conta);
+  const cands=finance.filter(c=>c.status!=='Pago' && c.status!=='Cancelada' && _normTxt(c.descricao+' '+(c.fornecedor||'')).includes(alvo) && _diasEntre(c.data,t.data)<=20);
+  cands.sort((a,b)=>Math.abs(Number(a.valor||0)-Math.abs(t.valor))-Math.abs(Number(b.valor||0)-Math.abs(t.valor)) || _diasEntre(a.data,t.data)-_diasEntre(b.data,t.data));
+  return cands[0]||null;
+}
 function _extSugestao(t){
   const v=Math.abs(t.valor);
   const jaFit = entradas.some(e=>e.fitid===t.fitid) || saidas.some(s=>s.fitid===t.fitid);
   if(jaFit) return {acao:'ignorar', motivo:'Já importado antes'};
+  if((extratoIgnorados||[]).includes(t.fitid)) return {acao:'ignorar', motivo:'Marcado antes como transferência/ignorado'};
+  const r=_regraPara(t);
+  if(r){
+    if(r.acao==='transferencia') return {acao:'transferencia', motivo:'Regra: transferência entre contas', regra:r.texto};
+    if(r.acao==='ignorar') return {acao:'naolancar', motivo:'Regra: não lançar', regra:r.texto};
+    if(r.acao==='baixa' && t.valor<0){ const c=_contaParaRegra(r,t); if(c) return {acao:'baixa', contaId:c.id, motivo:c.descricao, regra:r.texto}; }
+    if(r.acao==='saida' && t.valor<0) return {acao:'saida', categoria:r.categoria||'', regra:r.texto};
+    if(r.acao==='entrada' && t.valor>0) return {acao:'entrada', regra:r.texto};
+  }
   if(t.valor>0){
     const e=entradas.find(e=>Math.abs(Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0)-v)<0.01 && _diasEntre(e.data,t.data)<=2);
     if(e) return {acao:'ignorar', motivo:'Parece já lançado: '+(e.descricao||'')};
@@ -6767,41 +6859,54 @@ function extLerArquivo(file){
 function extRender(){
   const pend=finance.filter(c=>c.status!=='Pago'&&c.status!=='Cancelada').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
   extLinhas.innerHTML=window.extItens.map((t,i)=>{
-    const opts = t.valor>0
+    const proximas=pend.filter(c=>c.id===t.contaId || Math.abs(Number(c.valor||0)-Math.abs(t.valor))<0.01 || _diasEntre(c.data,t.data)<=10);
+    const opts = (t.valor>0
       ? `<option value="entrada" ${t.acao==='entrada'?'selected':''}>Lançar como entrada</option>`
-      : `<option value="saida" ${t.acao==='saida'?'selected':''}>Lançar como saída</option>`+pend.filter(c=>Math.abs(Number(c.valor||0)-Math.abs(t.valor))<0.01 || c.id===t.contaId).map(c=>`<option value="baixa:${c.id}" ${t.acao==='baixa'&&t.contaId===c.id?'selected':''}>Dar baixa: ${escapeHtml(c.descricao||'')} (${dataBR(c.data)})</option>`).join('');
+      : `<option value="saida" ${t.acao==='saida'?'selected':''}>Lançar como saída${t.categoria?' ('+escapeHtml(t.categoria)+')':''}</option>`+proximas.map(c=>`<option value="baixa:${c.id}" ${t.acao==='baixa'&&t.contaId===c.id?'selected':''}>Dar baixa: ${escapeHtml(c.descricao||'')} (${dataBR(c.data)} · ${moeda(c.valor)})</option>`).join(''))
+      + `<option value="transferencia" ${t.acao==='transferencia'?'selected':''}>↔ Transferência entre contas (não lança)</option>`
+      + `<option value="naolancar" ${t.acao==='naolancar'?'selected':''}>Não lançar</option>`;
     const marcado = t.acao!=='ignorar';
     return `<tr class="${marcado?'':'ext-off'}">
-      <td><input type="checkbox" ${marcado?'checked':''} onchange="extItens[${i}].marcado=this.checked;this.closest('tr').classList.toggle('ext-off',!this.checked)"></td>
+      <td><input type="checkbox" ${marcado?'checked':''} onchange="extItens[${i}].marcado=this.checked;this.closest('tr').classList.toggle('ext-off',!this.checked);_extAtualizarContagem()"></td>
       <td class="ls-num">${dataBR(t.data)}</td>
       <td>${escapeHtml(t.descricao)}${t.motivo&&t.acao==='ignorar'?`<small class="ls-sub" style="color:#b45309">${escapeHtml(t.motivo)}</small>`:''}</td>
       <td class="cp-valor" style="color:${t.valor>0?'#15803d':'#b91c1c'}">${t.valor>0?'+':'−'} ${moeda(Math.abs(t.valor))}</td>
-      <td><select class="ext-acao" onchange="extAcao(${i},this.value)">${opts}</select></td>
+      <td><select class="ext-acao" onchange="extAcao(${i},this.value)">${opts}</select>
+        ${t.regra?`<small class="ext-regra">📌 regra "${escapeHtml(t.regra)}"</small>`:`<button class="ext-criar-regra" onclick="abrirNovaRegra(${i})" title="Fazer isso sempre que aparecer um movimento parecido">📌 Sempre fazer isso</button>`}</td>
     </tr>`;
   }).join('');
   window.extItens.forEach(t=>{ if(t.marcado===undefined) t.marcado = t.acao!=='ignorar'; if(t.acao==='ignorar') t.acao = t.valor>0?'entrada':'saida'; });
+  _extAtualizarContagem();
 }
-function extAcao(i,v){ const t=extItens[i]; if(v.startsWith('baixa:')){ t.acao='baixa'; t.contaId=Number(v.slice(6)); } else { t.acao=v; t.contaId=null; } }
+function extAcao(i,v){ const t=extItens[i]; if(v.startsWith('baixa:')){ t.acao='baixa'; t.contaId=Number(v.slice(6)); } else { t.acao=v; t.contaId=null; } _extAtualizarContagem(); }
+function _extAtualizarContagem(){
+  const el=document.getElementById('extContagem'); if(!el) return;
+  const sel=(window.extItens||[]).filter(t=>t.marcado);
+  const c=k=>sel.filter(t=>t.acao===k).length;
+  el.innerHTML=`Vai fazer: <b>${c('entrada')}</b> entradas · <b>${c('saida')}</b> saídas · <b>${c('baixa')}</b> baixas de contas · <b>${c('transferencia')}</b> transferências · <b>${c('naolancar')}</b> não lançar`;
+}
 function extMarcarTodos(v){ extItens.forEach(t=>t.marcado=v); document.querySelectorAll('#extLinhas input[type=checkbox]').forEach(cb=>{cb.checked=v; cb.closest('tr').classList.toggle('ext-off',!v);}); }
 async function extLancar(){
   const sel=extItens.filter(t=>t.marcado);
   if(!sel.length){ alert('Nenhum movimento marcado.'); return; }
   if(!confirm('Lançar '+sel.length+' movimentos no Financeiro?')) return;
   let ne=0, ns=0, nb=0;
+  let nt=0;
   sel.forEach(t=>{
     const v=Math.abs(t.valor), id=Date.now()+Math.floor(Math.random()*1000000);
-    if(t.valor>0){ entradas.push({id, data:t.data, descricao:t.descricao, valor:v, forma:'EXTRATO', origem:'Extrato', fitid:t.fitid, contaCaixa:window.extBancoSel||''}); ne++; return; }
+    if(t.acao==='transferencia' || t.acao==='naolancar'){ if(!extratoIgnorados.includes(t.fitid)) extratoIgnorados.push(t.fitid); nt++; return; }
+    if(t.valor>0 && t.acao==='entrada'){ entradas.push({id, data:t.data, descricao:t.descricao, valor:v, forma:'EXTRATO', origem:'Extrato', fitid:t.fitid, contaCaixa:window.extBancoSel||''}); ne++; return; }
     const c = t.acao==='baixa' ? finance.find(x=>x.id===t.contaId) : null;
     if(c){
       saidas.push({id, data:t.data, descricao:'Pagamento: '+(c.descricao||''), categoria:c.categoria||'Contas a Pagar', valor:v, formaPagamento:c.formaPagamento||'', origem:'ContaPaga', contaId:c.id, fitid:t.fitid, contaCaixa:window.extBancoSel||''});
       c.pagamento={saidaId:id, data:t.data, valor:v, forma:c.formaPagamento||'', conta:'', obs:'Baixa pelo extrato'};
       c.status = v >= Number(c.valor||0)-0.009 ? 'Pago' : 'Parcialmente pago'; nb++;
-    } else { saidas.push({id, data:t.data, descricao:t.descricao, categoria:'', valor:v, formaPagamento:'', origem:'Extrato', fitid:t.fitid, contaCaixa:window.extBancoSel||''}); ns++; }
+    } else if(t.valor<0) { saidas.push({id, data:t.data, descricao:t.descricao, categoria:t.categoria||'', valor:v, formaPagamento:'', origem:'Extrato', fitid:t.fitid, contaCaixa:window.extBancoSel||''}); ns++; }
   });
   fecharExtrato();
   renderFinanceiro(); atualizarDashboard(); try{ _finRenderAbaAtiva(); }catch(e){}
   const ok=await salvarAgora();
-  alert(ok ? `Pronto! ${ne} entradas, ${ns} saídas e ${nb} contas baixadas.` : 'ATENÇÃO: os lançamentos NÃO foram salvos no servidor. Verifique a internet e tente de novo.');
+  alert(ok ? `Pronto! ${ne} entradas, ${ns} saídas, ${nb} contas baixadas e ${nt} transferências/ignorados.` : 'ATENÇÃO: os lançamentos NÃO foram salvos no servidor. Verifique a internet e tente de novo.');
 }
 
 /* ===================== Possíveis duplicados ===================== */
@@ -7452,11 +7557,19 @@ function renderCalendarioFinanceiro(){
   };
   if(modo==='contas'||modo==='completa'){
     finance.forEach(c=>{
-      const d=String(c.data||'');
-      if(d.slice(0,7)!==mesRef)return;
       const st=statusAutomaticoConta(c);
+      // conta paga aparece no dia em que foi PAGA; pendente, no dia do vencimento
+      const d=String((st==='Pago'||st==='Parcialmente pago') && c.pagamento && c.pagamento.data ? c.pagamento.data : (c.data||'')).slice(0,10);
+      if(d.slice(0,7)!==mesRef)return;
       const cor = st==='Pago'?'verde':st==='Vencido'?'vermelho':st==='Vence hoje'?'laranja':st==='Aguardando valor'?'cinza':'amar';
-      addItem(d,{desc:c.descricao,valor:c.valor,cor});
+      addItem(d,{desc:(st==='Pago'?'✓ ':'')+c.descricao,valor:(c.pagamento&&c.pagamento.valor)||c.valor,cor});
+    });
+    // saídas que não vieram de contas cadastradas (extrato, lançadas à mão)
+    saidas.forEach(sx=>{
+      if(sx.origem==='ContaPaga') return;
+      const d=String(sx.data||'').slice(0,10);
+      if(d.slice(0,7)!==mesRef)return;
+      addItem(d,{desc:sx.descricao,valor:sx.valor,cor:'saida'});
     });
   }
   if(modo==='entradas'||modo==='completa'){
