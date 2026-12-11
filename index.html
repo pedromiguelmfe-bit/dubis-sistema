@@ -595,6 +595,22 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .ext-off td{opacity:.45}
 .ext-acao{margin:0;padding:7px 8px;font-size:13px;min-width:230px}
 
+/* ===== Possíveis duplicados (dez/2026) ===== */
+.dup-panel{border-left:4px solid #f59e0b}
+.dup-panel.dup-ok{border-left-color:#16a34a}
+.dup-nada{color:#15803d;font-weight:700;font-size:14px;padding:6px 0}
+.dup-grupo{border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:10px 12px;margin-top:10px}
+.dup-cab{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:6px}
+.dup-item{display:grid;grid-template-columns:100px 1fr auto auto;gap:10px;align-items:center;background:#fff;border:1px solid #f3f4f6;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13.5px}
+.dup-desc{color:#111827;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dup-excluir{background:transparent;color:#b91c1c;font-size:12.5px;padding:6px 10px}
+.dup-excluir:hover{background:#fee2e2}
+.dup-aviso{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:11px 14px;margin-bottom:14px;cursor:pointer;font-size:14px}
+.dup-aviso:hover{border-color:#f59e0b}
+
+.cc-receb{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:4px 12px 12px;margin-top:10px}
+.cc-receb .cl-check{background:transparent;border:0;padding:8px 0 0}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -846,7 +862,14 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <label style="display:block;margin-top:14px">Data em que o serviço foi concluído</label>
     <input type="date" id="ccData">
     <small class="muted" id="ccDataDica" style="display:block;margin-top:6px"></small>
-    <small class="muted" style="display:block;margin-top:6px">A OS vai para Serviços Concluídos e entra no histórico do mês dessa data. Nada novo é lançado no Financeiro.</small>
+    <div id="ccRecebWrap" class="cc-receb" style="display:none">
+      <label class="cl-check" style="margin-top:12px"><input type="checkbox" id="ccLancar" checked onchange="document.getElementById('ccRecebCampos').style.display=this.checked?'':'none'"> <span><b>Lançar no Financeiro o recebimento de <span id="ccSaldoTxt"></span></b> — desmarque só se você já lançou esse valor à mão no Financeiro</span></label>
+      <div class="grid2" id="ccRecebCampos" style="margin-top:8px">
+        <div><label>Data do recebimento</label><input type="date" id="ccRecebData"></div>
+        <div><label>Forma</label><select id="ccRecebForma"><option>Pix</option><option>Dinheiro</option><option>Cartão débito</option><option>Cartão crédito</option><option>Transferência</option><option>Boleto</option></select></div>
+      </div>
+    </div>
+    <small class="muted" style="display:block;margin-top:8px">A OS vai para Serviços Concluídos e entra no histórico do mês dessa data.</small>
     <div class="actions">
       <button class="gray" onclick="fecharConcluirOS()">Cancelar</button>
       <button class="green" style="background:#16a34a;color:#fff" onclick="confirmarConcluirOS()">Concluir</button>
@@ -1017,6 +1040,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 
   <div id="finPainel" class="finance-subsection active">
+    <div id="dupAvisoResumo" class="dup-aviso" style="display:none" onclick="abrirFinanceiro('finMovimentacoes',[...document.querySelectorAll('.finance-tabs button')].find(b=>(b.getAttribute('onclick')||'').includes(&quot;'finMovimentacoes'&quot;)))"></div>
     <div class="fin-kpis">
       <div class="fin-kpi" onclick="pgAbrirContasAPagar('mes')"><small>A pagar no mês</small><strong id="pgCapMes">R$ 0,00</strong><span>Contas pendentes do mês</span></div>
       <div class="fin-kpi vermelho" onclick="pgAbrirControle('vencidas')"><small>Vencidas</small><strong id="pgCcVencidas">R$ 0,00</strong><span>Pendentes com data passada</span></div>
@@ -1455,6 +1479,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 
   <div id="finMovimentacoes" class="finance-subsection">
+    <div class="panel dup-panel" id="dupPanel">
+      <div class="cp-topo">
+        <div><h3>⚠ Possíveis duplicados</h3><p class="muted">Lançamentos com o <b>mesmo valor</b> em datas iguais ou próximas (até 2 dias). Confira antes de fechar o mês.</p></div>
+        <select id="dupMes" class="inline-input" style="max-width:200px" onchange="renderDuplicados()"></select>
+      </div>
+      <div id="dupLista"></div>
+    </div>
     <div class="panel">
       <div class="cp-topo">
         <div>
@@ -2197,9 +2228,9 @@ function _finRenderAbaAtiva(){
   const id=ativa.id;
   try{
     if(id==='finPagamentos'){ renderFinanceiro(window.filtroAtual||'todos'); renderCadastroRapido(); }
-    else if(id==='finPainel') renderPainelGeral();
+    else if(id==='finPainel'){ renderPainelGeral(); _dupAtualizarAviso(); }
     else if(id==='finReceber') renderContasReceber();
-    else if(id==='finMovimentacoes'){ renderEntradas(); renderSaidas(); renderMovimentacoes(); }
+    else if(id==='finMovimentacoes'){ renderDuplicados(); renderEntradas(); renderSaidas(); renderMovimentacoes(); }
     else if(id==='finFluxo') renderFluxoCaixa();
     else if(id==='finCalendario') renderCalendarioFinanceiro();
     else if(id==='finCategorias') renderCategorias();
@@ -4994,6 +5025,7 @@ function renderConcluidos(){
       <td class="ls-valor"><strong>${moeda(s.total)}</strong>${saldo>0.009?`<small class="ls-sub" style="color:#b91c1c">Falta ${moeda(saldo)}</small>`:''}</td>
       <td>${_badgeStatusFinanceiro(_statusFinanceiroOS(s))}</td>
       <td class="ls-acoes">
+        ${saldo>0.009?`<button class="ls-b-verde" onclick="abrirLancarPagamentoPorQuoteId(${JSON.stringify(s.quoteId).replace(/"/g,'&quot;')})">Receber</button>`:''}
         <button class="ls-b-escuro" onclick="gerarPDFConcluido(${s.id})">🖨 PDF</button>
         <button class="ls-b-cinza" onclick="abrirDetalheOS('${s.quoteId}')">Detalhes</button>
         <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
@@ -5135,7 +5167,11 @@ function abrirConcluirOS(i){
   window.__concluirIdx=i;
   const saldo=Math.max(0, Number(o.total||0)-_totalPagoOS(o));
   document.getElementById('ccResumo').innerHTML=`<strong>${escapeHtml(o.cliente||'-')}</strong> — ${escapeHtml(o.veiculo||'-')} · Placa ${escapeHtml(o.placa||'-')}<br>Total ${moeda(o.total)} · Pago ${moeda(_totalPagoOS(o))}`;
-  document.getElementById('ccAviso').innerHTML = saldo>0.009 ? `<div class="editing" style="margin:10px 0 0">Esta OS ainda tem <b>${moeda(saldo)}</b> em aberto. Ela vai para Concluídos com esse saldo pendente (dá para receber depois por lá).</div>` : '';
+  document.getElementById('ccAviso').innerHTML = saldo>0.009 ? `<div class="editing" style="margin:10px 0 0">Esta OS ainda tem <b>${moeda(saldo)}</b> sem recebimento lançado no sistema.</div>` : '';
+  document.getElementById('ccRecebWrap').style.display = saldo>0.009 ? '' : 'none';
+  document.getElementById('ccSaldoTxt').innerText = moeda(saldo);
+  document.getElementById('ccLancar').checked = true; document.getElementById('ccRecebCampos').style.display='';
+  document.getElementById('ccRecebData').value = o.dataAprovacao || dataHojeISO();
   document.getElementById('ccData').value=dataHojeISO();
   document.getElementById('ccDataDica').innerHTML = `Data do serviço pelo registro: <a href="#" onclick="ccData.value='${_dataHistoricaOS(o)}';return false">${dataBR(_dataHistoricaOS(o))}</a> (clique para usar)`;
   document.getElementById('modalConcluirOverlay').classList.add('aberto');
@@ -5144,6 +5180,15 @@ function fecharConcluirOS(){ document.getElementById('modalConcluirOverlay').cla
 async function confirmarConcluirOS(){
   const d=document.getElementById('ccData').value;
   if(!d){ alert('Informe a data.'); return; }
+  const o=serviceOrders[window.__concluirIdx]; if(!o) return;
+  const saldo=Math.max(0, Number(o.total||0)-_totalPagoOS(o));
+  if(saldo>0.009 && document.getElementById('ccLancar').checked){
+    const dr=document.getElementById('ccRecebData').value||d, forma=document.getElementById('ccRecebForma').value;
+    if(!o.pagamentos) o.pagamentos=[];
+    const pid=Date.now()+Math.floor(Math.random()*100000), eid=pid+1;
+    o.pagamentos.push({id:pid, valor:saldo, data:dr, forma, obs:'Lançado ao concluir', entradaId:eid});
+    entradas.push({id:eid, data:dr, descricao:'OS - '+o.cliente+' - '+(o.veiculo||'')+' '+(o.placa||''), valor:saldo, forma:forma.toUpperCase(), origem:'Ordem de Serviço', osRef:o.quoteId});
+  }
   fecharConcluirOS();
   await _finalizarOS(window.__concluirIdx, d);
 }
@@ -6616,6 +6661,81 @@ async function extLancar(){
   renderFinanceiro(); atualizarDashboard(); try{ _finRenderAbaAtiva(); }catch(e){}
   const ok=await salvarAgora();
   alert(ok ? `Pronto! ${ne} entradas, ${ns} saídas e ${nb} contas baixadas.` : 'ATENÇÃO: os lançamentos NÃO foram salvos no servidor. Verifique a internet e tente de novo.');
+}
+
+/* ===================== Possíveis duplicados ===================== */
+function _dupOrigemTxt(x, tipo){
+  if(tipo==='entrada'){
+    if(x.origem==='Extrato') return 'Extrato'+(x.contaCaixa?' '+x.contaCaixa:'');
+    if(x.osRef) return 'Recebimento de OS';
+    if(x.origem==='ContaReceber') return 'Conta a receber';
+    return 'Lançado à mão';
+  }
+  if(x.origem==='Extrato') return 'Extrato'+(x.contaCaixa?' '+x.contaCaixa:'');
+  if(x.origem==='ContaPaga') return 'Pagamento de conta'+(x.fitid?' (via extrato)':'');
+  if(x.origem==='DividaFornecedor') return 'Pagamento a fornecedor';
+  return 'Lançado à mão';
+}
+function _dupPodeExcluir(x, tipo){
+  // só exclui por aqui o que não está ligado a OS, conta ou fornecedor (para não desmontar nada)
+  if(tipo==='entrada') return !x.osRef && x.origem!=='ContaReceber';
+  return x.origem!=='ContaPaga' && x.origem!=='DividaFornecedor';
+}
+function encontrarDuplicados(mes){
+  const grupos=[];
+  [['entrada',entradas],['saida',saidas]].forEach(([tipo,lista])=>{
+    const doMes=lista.filter(x=>String(x.data||'').slice(0,7)===mes);
+    const vistos=new Set();
+    doMes.forEach((a,ia)=>{
+      if(vistos.has(a)) return;
+      const va=Number(tipo==='entrada'&&a.valorLiquido!=null?a.valorLiquido:a.valor||0);
+      const iguais=doMes.filter((b,ib)=>ib!==ia && !vistos.has(b) &&
+        Math.abs(Number(tipo==='entrada'&&b.valorLiquido!=null?b.valorLiquido:b.valor||0)-va)<0.01 &&
+        _diasEntre(a.data,b.data)<=2 &&
+        !((a.naoDuplicado||[]).includes(b.id) || (b.naoDuplicado||[]).includes(a.id)));
+      if(iguais.length){ const g=[a,...iguais]; g.forEach(x=>vistos.add(x)); grupos.push({tipo, valor:va, itens:g}); }
+    });
+  });
+  return grupos;
+}
+function renderDuplicados(){
+  const sel=document.getElementById('dupMes'); if(!sel) return;
+  if(!sel.options.length){
+    const h=new Date(); let html='';
+    for(let k=0;k<6;k++){ const d=new Date(h.getFullYear(),h.getMonth()-k,1); const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); const l=_mesLabelPt(m); html+=`<option value="${m}">${l.charAt(0).toUpperCase()+l.slice(1)}</option>`; }
+    sel.innerHTML=html;
+  }
+  const grupos=encontrarDuplicados(sel.value);
+  const box=document.getElementById('dupLista');
+  document.getElementById('dupPanel').classList.toggle('dup-ok', !grupos.length);
+  if(!grupos.length){ box.innerHTML='<div class="dup-nada">✓ Nenhum possível duplicado neste mês.</div>'; return; }
+  box.innerHTML=grupos.map((g,gi)=>`<div class="dup-grupo">
+      <div class="dup-cab"><span class="badge ${g.tipo==='entrada'?'green':'red'}">${g.tipo==='entrada'?'Entrada':'Saída'}</span> <b>${moeda(g.valor)}</b> · ${g.itens.length} lançamentos parecidos
+        <button class="ls-b-cinza" style="margin-left:auto" onclick="dupNaoE(${gi})">Não são duplicados</button></div>
+      ${g.itens.map(x=>{ const lista=g.tipo==='entrada'?entradas:saidas; const idx=lista.indexOf(x);
+        return `<div class="dup-item"><span class="ls-num">${dataBR(x.data)}</span><span class="dup-desc">${escapeHtml(x.descricao||'-')}</span><span class="cp-tag">${escapeHtml(_dupOrigemTxt(x,g.tipo))}</span>
+          ${_dupPodeExcluir(x,g.tipo)?`<button class="dup-excluir" onclick="dupExcluir('${g.tipo}',${idx})">Excluir este</button>`:'<small class="ls-sub" title="Este lançamento está ligado a uma OS, conta ou fornecedor">vinculado — corrija pela origem</small>'}</div>`; }).join('')}
+    </div>`).join('');
+  window.__dupGrupos=grupos;
+}
+async function dupNaoE(gi){
+  const g=(window.__dupGrupos||[])[gi]; if(!g) return;
+  g.itens.forEach(a=>{ a.naoDuplicado=[...new Set([...(a.naoDuplicado||[]), ...g.itens.filter(b=>b!==a).map(b=>b.id)])]; });
+  renderDuplicados(); _dupAtualizarAviso();
+  const ok=await salvarAgora(); if(!ok) alert('ATENÇÃO: não salvou no servidor. Tente de novo.');
+}
+async function dupExcluir(tipo, idx){
+  const lista=tipo==='entrada'?entradas:saidas; const x=lista[idx]; if(!x) return;
+  if(!confirm('Excluir este lançamento?\n\n'+dataBR(x.data)+' — '+(x.descricao||'')+' — '+moeda(x.valor))) return;
+  lista.splice(idx,1);
+  renderDuplicados(); _dupAtualizarAviso(); try{ renderEntradas(); renderSaidas(); renderMovimentacoes(); }catch(e){} atualizarDashboard();
+  const ok=await salvarAgora(); if(!ok) alert('ATENÇÃO: não salvou no servidor. Tente de novo.');
+}
+function _dupAtualizarAviso(){
+  const el=document.getElementById('dupAvisoResumo'); if(!el) return;
+  const n=encontrarDuplicados(mesAtualISO()).length;
+  el.style.display = n ? '' : 'none';
+  el.innerHTML = `⚠ <b>${n} ${n===1?'possível duplicado':'possíveis duplicados'}</b> neste mês — clique para conferir`;
 }
 function abrirNovaConta(){
   document.getElementById('mcTitulo').innerText='Nova conta';
