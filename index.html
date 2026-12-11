@@ -1326,12 +1326,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div class="cp-modal wide" style="max-width:1100px">
       <h3>Importar extrato do banco</h3>
       <div id="extPasso1">
-        <p class="muted" style="margin-top:4px">No app ou internet banking, exporte o extrato em <b>OFX</b> (às vezes aparece como "Money" ou "Quicken") ou em <b>CSV/planilha</b>, e escolha o arquivo aqui. O sistema mostra cada movimento antes de lançar — nada entra sem você confirmar.</p>
+        <p class="muted" style="margin-top:4px">No app ou internet banking, exporte o extrato (<b>OFX</b>, <b>CSV</b>, <b>Excel</b>, <b>PDF</b> ou <b>Word</b>) e escolha o arquivo aqui. O sistema mostra cada movimento antes de lançar — nada entra sem você confirmar.</p>
         <label style="display:block;margin-top:12px">De qual conta é esse extrato?</label>
         <div class="ext-bancos" id="extBancos">
           <button class="ativo" onclick="extBanco(this)">Itaú</button><button onclick="extBanco(this)">Nubank</button><button onclick="extBanco(this)">Mercado Pago</button><button onclick="extBanco(this)">PagBank</button><button onclick="extBanco(this)">Outro</button>
         </div>
-        <label class="ext-arquivo"><input type="file" id="extArquivo" accept=".ofx,.OFX,.qfx,.csv,.CSV,.txt" onchange="extLerArquivo(this.files[0])"><span>📂 Escolher arquivo do extrato (OFX ou CSV)</span></label>
+        <label class="ext-arquivo"><input type="file" id="extArquivo" accept=".ofx,.OFX,.qfx,.csv,.CSV,.txt,.pdf,.PDF,.xlsx,.xls,.XLSX,.XLS,.docx,.DOCX" onchange="extLerArquivo(this.files[0])"><span>📂 Escolher arquivo do extrato<br><small style="font-weight:600;color:#6b7280">OFX · CSV · Excel · PDF · Word</small></span></label>
+        <p class="muted" style="font-size:12.5px;margin-top:8px">Dica: OFX é o mais preciso. PDF e Word também funcionam, mas confira os valores na lista antes de lançar.</p>
       </div>
       <div id="extPasso2" style="display:none">
         <div id="extResumo" class="ext-resumo"></div>
@@ -6710,6 +6711,67 @@ function copiarCodigoBoleto(i){
 
 /* ===================== EXTRATO (OFX) ===================== */
 window.extItens=[];
+
+/* ===== Extrato em PDF, Excel e Word ===== */
+function _carregarScript(url){
+  return new Promise((ok,erro)=>{ if(document.querySelector(`script[src="${url}"]`)) return ok(); const sc=document.createElement('script'); sc.src=url; sc.onload=ok; sc.onerror=()=>erro(new Error('Não foi possível carregar '+url)); document.head.appendChild(sc); });
+}
+// Lê texto "corrido" de extrato (PDF/Word): uma linha por movimento, com data e valor
+function lerLinhasExtrato(linhas){
+  const txt=linhas.join('\n');
+  const anos=(txt.match(/20\d{2}/g)||[]).reduce((m,a)=>(m[a]=(m[a]||0)+1,m),{});
+  const anoPadrao=Object.keys(anos).sort((a,b)=>anos[b]-anos[a])[0]||String(new Date().getFullYear());
+  const meses={jan:'01',fev:'02',mar:'03',abr:'04',mai:'05',jun:'06',jul:'07',ago:'08',set:'09',out:'10',nov:'11',dez:'12'};
+  const reValor=/(-|−)?\s?(R\$\s?)?(\d{1,3}(?:\.\d{3})*,\d{2})\s?(-|D|C)?(?![\d,])/g;
+  const saida=/(enviad|pagament|pagto|compra|debito|débito|saque|tarifa|transf.*enviad|pix env|boleto pago|aplicac)/i;
+  const entrada=/(recebid|credito|crédito|deposito|depósito|estorno|resgate|pix rec|transf.*receb)/i;
+  const itens=[]; let dataAtual='';
+  linhas.forEach((l,k)=>{
+    let linha=String(l||'').replace(/\s+/g,' ').trim(); if(!linha) return;
+    let m=linha.match(/^(\d{2})[\/.-](\d{2})(?:[\/.-](\d{2,4}))?\b/);
+    let m2=!m && linha.match(/^(\d{1,2})\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*(\d{4})?/i);
+    if(m){ const a=m[3]?(m[3].length===2?'20'+m[3]:m[3]):anoPadrao; dataAtual=`${a}-${m[2]}-${m[1]}`; linha=linha.slice(m[0].length).trim(); }
+    else if(m2){ const a=m2[3]||anoPadrao; dataAtual=`${a}-${meses[m2[2].toLowerCase()]}-${String(m2[1]).padStart(2,'0')}`; linha=linha.slice(m2[0].length).trim(); }
+    if(!dataAtual || /saldo|total de (entradas|saídas|saidas)|resumo/i.test(linha)) return;
+    const vals=[...linha.matchAll(reValor)]; if(!vals.length) return;
+    const v=vals[0]; // 1º valor da linha = movimento (o 2º costuma ser o saldo)
+    let valor=Number(v[3].replace(/\./g,'').replace(',','.')); if(!valor) return;
+    const desc=linha.slice(0, v.index).replace(/R\$\s*$/,'').trim() || linha.replace(reValor,'').trim() || '(sem descrição)';
+    let neg = !!v[1] || v[4]==='-' || v[4]==='D';
+    if(!v[1] && !v[4]){ if(saida.test(desc)) neg=true; else if(entrada.test(desc)) neg=false; else neg=true; }
+    if(v[4]==='C') neg=false;
+    itens.push({fitid:'txt|'+dataAtual+'|'+(neg?-valor:valor)+'|'+desc+'|'+k, data:dataAtual, valor:neg?-valor:valor, descricao:desc});
+  });
+  return {itens, banco:'', conta:''};
+}
+async function _extTextoPDF(file){
+  await _carregarScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const linhas=[];
+  for(let n=1;n<=pdf.numPages;n++){
+    const pg=await pdf.getPage(n); const tc=await pg.getTextContent();
+    const porY={};
+    tc.items.forEach(it=>{ const y=Math.round(it.transform[5]/3)*3; (porY[y]=porY[y]||[]).push(it); });
+    Object.keys(porY).map(Number).sort((a,b)=>b-a).forEach(y=>{ linhas.push(porY[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')); });
+  }
+  return linhas;
+}
+async function _extTextoWord(file){
+  await _carregarScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+  const r=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
+  const div=document.createElement('div'); div.innerHTML=r.value;
+  const linhas=[];
+  div.querySelectorAll('tr').forEach(tr=>linhas.push([...tr.children].map(td=>td.innerText.trim()).join(' ')));
+  div.querySelectorAll('p').forEach(p=>{ if(!p.closest('table')) linhas.push(p.innerText.trim()); });
+  return linhas;
+}
+async function _extCSVdoExcel(file){
+  await _carregarScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const wb=XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_csv(ws, {FS:';', dateNF:'dd/mm/yyyy', rawNumbers:true});
+}
 window.extBancoSel='Itaú';
 function extBanco(b){ document.querySelectorAll('#extBancos button').forEach(x=>x.classList.remove('ativo')); b.classList.add('ativo'); window.extBancoSel=b.innerText.trim(); }
 function _numBR(v){
@@ -6839,22 +6901,37 @@ function _extSugestao(t){
   if(s) return {acao:'ignorar', motivo:'Parece já lançado: '+(s.descricao||'')};
   return {acao:'saida'};
 }
-function extLerArquivo(file){
+async function extLerArquivo(file){
   if(!file) return;
+  const ext=String(file.name||'').split('.').pop().toLowerCase();
+  if(['pdf','docx','xlsx','xls'].includes(ext)){
+    try{
+      extResumo.innerHTML='Lendo o arquivo…';
+      let r;
+      if(ext==='pdf') r=lerLinhasExtrato(await _extTextoPDF(file));
+      else if(ext==='docx') r=lerLinhasExtrato(await _extTextoWord(file));
+      else { const csv=await _extCSVdoExcel(file); r=lerCSV(csv); if(!r.itens.length) r=lerLinhasExtrato(csv.split(/\r?\n/).map(l=>l.replace(/;/g,' '))); }
+      _extMostrar(r, ext.toUpperCase());
+    }catch(e){ console.error(e); alert('Não consegui ler esse arquivo ('+ext.toUpperCase()+'). Verifique a internet e tente de novo, ou exporte o extrato em OFX/CSV.'); }
+    return;
+  }
   const ler=(enc)=>new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsText(file, enc); });
   ler('utf-8').then(async t=>{
     if(t.includes('\uFFFD')) t=await ler('ISO-8859-1');
     const r = /<STMTTRN>/i.test(t) ? lerOFX(t) : lerCSV(t);
-    if(!r.itens.length){ alert('Não consegui ler os movimentos desse arquivo. Confira se é o extrato em OFX ou CSV. Se o banco só der outro formato, me avise.'); return; }
+    _extMostrar(r, /<STMTTRN>/i.test(t)?'OFX':'CSV');
+  });
+}
+function _extMostrar(r, formato){
+    if(!r.itens.length){ alert('Não consegui encontrar movimentos nesse arquivo ('+formato+'). Se for um PDF escaneado (foto), ele não tem texto para ler — exporte em OFX, CSV ou Excel.'); return; }
     r.banco = window.extBancoSel || r.banco;
     r.itens.sort((a,b)=>a.data.localeCompare(b.data));
     window.extItens=r.itens.map(t=>({...t, ..._extSugestao(t)}));
     const ent=r.itens.filter(t=>t.valor>0).reduce((a,t)=>a+t.valor,0), sai=r.itens.filter(t=>t.valor<0).reduce((a,t)=>a-t.valor,0);
-    extResumo.innerHTML=`<b>${escapeHtml(r.banco||'Extrato')}</b>${r.conta?' · conta '+escapeHtml(r.conta):''} · ${r.itens.length} movimentos de ${dataBR(r.itens[0].data)} a ${dataBR(r.itens[r.itens.length-1].data)} · <span style="color:#15803d">entradas ${moeda(ent)}</span> · <span style="color:#b91c1c">saídas ${moeda(sai)}</span>
+    extResumo.innerHTML=`<b>${escapeHtml(r.banco||'Extrato')}</b> <span class="cp-tag">${formato}</span>${r.conta?' · conta '+escapeHtml(r.conta):''} · ${r.itens.length} movimentos de ${dataBR(r.itens[0].data)} a ${dataBR(r.itens[r.itens.length-1].data)} · <span style="color:#15803d">entradas ${moeda(ent)}</span> · <span style="color:#b91c1c">saídas ${moeda(sai)}</span>
       <div class="muted" style="margin-top:4px;font-size:12.5px">Marcados = vão ser lançados. O sistema já desmarcou o que parece estar lançado. Confira a coluna "O que fazer".</div>`;
     extRender();
     extPasso1.style.display='none'; extPasso2.style.display=''; extBtnLancar.style.display='';
-  });
 }
 function extRender(){
   const pend=finance.filter(c=>c.status!=='Pago'&&c.status!=='Cancelada').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
