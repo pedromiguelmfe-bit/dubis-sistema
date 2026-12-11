@@ -555,6 +555,46 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .fin-det[open] summary{margin-bottom:8px}
 @media(max-width:1100px){.fin-kpis{grid-template-columns:1fr 1fr}}
 
+/* ===== Lista de Contas a Pagar (dez/2026) ===== */
+.cp-tabela{border:1px solid #e6e8ec;border-radius:14px;overflow:visible;background:#fff}
+.cp-tabela td{vertical-align:middle}
+.cp-linha td:first-child{border-left:4px solid transparent}
+.cp-l-vencido td:first-child{border-left-color:#dc2626}
+.cp-l-hoje td:first-child{border-left-color:#f59e0b}
+.cp-l-pago td{opacity:.75}
+.cp-l-pago td:first-child{border-left-color:#16a34a}
+.cp-l-cancelada td{opacity:.5;text-decoration:line-through}
+.cp-l-cancelada td.ls-acoes{text-decoration:none}
+.cp-tabela tr.status-vencido td,.cp-tabela tr.status-pago td,.cp-tabela tr.status-vencehoje td,.cp-tabela tr.status-avencer td{background:transparent}
+.cp-venc{white-space:nowrap}
+.cp-venc b{display:block;color:#111827;font-variant-numeric:tabular-nums}
+.cp-rel{display:block;font-size:11.5px;font-weight:700;margin-top:2px}
+.cp-rel.atraso{color:#b91c1c}.cp-rel.hoje{color:#c2660a}.cp-rel.breve{color:#6b7280}
+.cp-valor{white-space:nowrap;font-weight:800;color:#111827;font-variant-numeric:tabular-nums}
+.cp-tag{display:inline-block;font-size:10.5px;font-weight:700;color:#4b5563;background:#f3f4f6;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:middle}
+.cp-tabela .mes-sep{background:#f7f8fa;color:#c2660a;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+
+/* ===== Boleto e extrato (dez/2026) ===== */
+.fin-extrato-btn{background:#f59e0b !important;border:1px solid #f59e0b !important;color:#111827 !important;font-weight:800;padding:10px 16px;border-radius:12px;font-size:14px;margin-left:auto}
+.fin-extrato-btn:hover{background:#ea8f05 !important}
+.bol-codigo{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;letter-spacing:.03em}
+.bol-info{margin-top:8px;font-size:13px;min-height:18px}
+.bol-ok{color:#15803d;font-weight:700}
+.bol-aviso{color:#b45309;font-weight:700}
+.cp-tag-bol{cursor:pointer;background:#111827;color:#fbbf24}
+.ext-bancos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ext-bancos button{background:#fff;border:1px solid #e5e7eb;color:#374151;font-weight:700;padding:8px 14px;border-radius:10px}
+.ext-bancos button.ativo{background:#111827;color:#fff;border-color:#111827}
+.ext-arquivo{display:flex;align-items:center;justify-content:center;margin-top:14px;border:2px dashed #d1d5db;border-radius:14px;padding:34px;cursor:pointer;background:#fafafa}
+.ext-arquivo:hover{border-color:#f59e0b;background:#fffbeb}
+.ext-arquivo input{display:none}
+.ext-arquivo span{font-size:15px;font-weight:800;color:#111827}
+.ext-resumo{background:#f9fafb;border:1px solid #eceef2;border-radius:12px;padding:12px 14px;font-size:13.5px;margin-bottom:10px}
+.ext-tabela-wrap{max-height:55vh;overflow:auto;border:1px solid #eceef2;border-radius:12px}
+.ext-tabela th{position:sticky;top:0;z-index:1}
+.ext-off td{opacity:.45}
+.ext-acao{margin:0;padding:7px 8px;font-size:13px;min-width:230px}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -963,6 +1003,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <button onclick="abrirFinanceiro('finPagamentos', this)">Contas a Pagar</button>
       <button onclick="abrirFinanceiro('finReceber', this)">Contas a Receber</button>
       <button onclick="abrirFinanceiro('finMovimentacoes', this)">Entradas e Saídas</button>
+      <button class="fin-extrato-btn" onclick="abrirExtrato()">📥 Importar extrato</button>
       <div class="fin-mais"><button class="fin-mais-btn" onclick="this.parentElement.classList.toggle('aberto')">Mais ▾</button>
         <div class="fin-mais-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
           <button onclick="abrirFinanceiro('finFluxo', this);this.closest('.fin-mais').classList.remove('aberto')">Fluxo de Caixa projetado</button>
@@ -1121,6 +1162,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         </div>
         <div class="cp-acoes">
           <button class="btn-nova" onclick="finToggleCadastro(true)">+ Nova Conta</button>
+          <button class="btn-soon" onclick="abrirBoleto()" style="background:#111827;color:#fff">🧾 Lançar boleto</button>
           <button class="btn-soon" onclick="abrirRecorrentes()" style="background:#fff;color:#374151;border:1px solid #d1d5db">Contas Recorrentes</button>
         </div>
       </div>
@@ -1165,8 +1207,8 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <label style="display:none"><input type="checkbox" id="cpMostrarEntradas" style="width:auto" onchange="renderFinanceiro()"> Mostrar entradas</label>
       </div>
 
-      <table class="finance-table">
-        <thead><tr><th>Vencimento</th><th style="min-width:280px">Descrição</th><th>Tipo</th><th>Valor</th><th>Status</th><th>Parcela</th><th>Ação</th></tr></thead>
+      <table class="finance-table ls-tabela cp-tabela">
+        <thead><tr><th>Vencimento</th><th>Conta</th><th>Valor</th><th>Status</th><th></th></tr></thead>
         <tbody id="listaContasPagar"></tbody>
       </table>
 
@@ -1189,6 +1231,54 @@ header.topo .muted{margin-top:4px;font-size:14px}
           <div><small>Saídas do período</small><div id="cpResumoSaidasMov">R$ 0,00</div></div>
           <div><small>Saldo final</small><div id="cpResumoSaldoMov">R$ 0,00</div></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cp-modal-overlay" id="modalBoletoOverlay">
+    <div class="cp-modal">
+      <h3>Lançar boleto</h3>
+      <p class="muted" style="margin-top:4px">Digite ou cole o código do boleto (a linha digitável, com ou sem pontos e espaços). O valor e o vencimento são lidos do próprio código.</p>
+      <label style="display:block;margin-top:12px">Código do boleto</label>
+      <input id="bolCodigo" class="bol-codigo" placeholder="00190.00009 01234.567891 23456.789012 3 12340000012345" oninput="bolLer()" autocomplete="off">
+      <div id="bolInfo" class="bol-info"></div>
+      <div class="grid2" style="margin-top:10px">
+        <div style="grid-column:1/-1"><label>Descrição</label><input id="bolDescricao" placeholder="Ex: Peças, Energia, Fornecedor X..."></div>
+        <div><label>Fornecedor (opcional)</label><input id="bolFornecedor" list="dtFornecedoresConhecidos" placeholder="Quem emitiu o boleto"></div>
+        <div><label>Categoria (opcional)</label><select id="bolCategoria"></select></div>
+        <div><label>Valor (R$)</label><input id="bolValor" type="number" step="0.01"></div>
+        <div><label>Vencimento</label><input id="bolVenc" type="date"></div>
+      </div>
+      <div class="actions">
+        <button class="gray" onclick="fecharBoleto()">Cancelar</button>
+        <button class="dark" onclick="salvarBoleto()">Salvar em Contas a Pagar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cp-modal-overlay" id="modalExtratoOverlay">
+    <div class="cp-modal wide" style="max-width:1100px">
+      <h3>Importar extrato do banco</h3>
+      <div id="extPasso1">
+        <p class="muted" style="margin-top:4px">No app ou internet banking, exporte o extrato em <b>OFX</b> (às vezes aparece como "Money" ou "Quicken") ou em <b>CSV/planilha</b>, e escolha o arquivo aqui. O sistema mostra cada movimento antes de lançar — nada entra sem você confirmar.</p>
+        <label style="display:block;margin-top:12px">De qual conta é esse extrato?</label>
+        <div class="ext-bancos" id="extBancos">
+          <button class="ativo" onclick="extBanco(this)">Itaú</button><button onclick="extBanco(this)">Nubank</button><button onclick="extBanco(this)">Mercado Pago</button><button onclick="extBanco(this)">PagBank</button><button onclick="extBanco(this)">Outro</button>
+        </div>
+        <label class="ext-arquivo"><input type="file" id="extArquivo" accept=".ofx,.OFX,.qfx,.csv,.CSV,.txt" onchange="extLerArquivo(this.files[0])"><span>📂 Escolher arquivo do extrato (OFX ou CSV)</span></label>
+      </div>
+      <div id="extPasso2" style="display:none">
+        <div id="extResumo" class="ext-resumo"></div>
+        <div class="ext-tabela-wrap">
+          <table class="ls-tabela ext-tabela">
+            <thead><tr><th style="width:34px"><input type="checkbox" id="extTodos" onchange="extMarcarTodos(this.checked)"></th><th>Data</th><th>Descrição no banco</th><th>Valor</th><th>O que fazer</th></tr></thead>
+            <tbody id="extLinhas"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="gray" onclick="fecharExtrato()">Fechar</button>
+        <button class="dark" id="extBtnLancar" style="display:none" onclick="extLancar()">Lançar selecionados</button>
       </div>
     </div>
   </div>
@@ -6104,38 +6194,53 @@ function cpLimparFiltroData(){
 }
 function _linhaFornecedorResumoHtml(l){
   const st = _statusLancamento(l);
-  const classe = st==='Vencido'?'status-vencido' : st==='Quitado'?'status-pago' : st==='Vence hoje'?'status-vencehoje' : 'status-avencer';
-  const badgeCor = st==='Quitado'?'green' : st==='Vencido'?'red' : st==='Vence hoje'?'orange' : '';
-  const desc = 'Fornecedor: '+l.fornecedor+(l.descricao?(' - '+l.descricao):'');
-  return `<tr class="${classe}">
-      <td>${dataBR(l.data)}</td>
-      <td>${escapeHtml(desc)}</td>
-      <td><span class="badge gray">Fornecedor</span></td>
-      <td>${moeda(l.valor)}</td>
-      <td>
-        <span class="badge ${badgeCor}">${st}</span><br>
-        ${!l.pago ? `<button class="green" style="margin-top:5px;padding:6px 8px" onclick="marcarParcelaFornecedorPaga('${l.id}')">Marcar pago</button>` : ''}
-      </td>
-      <td>-</td>
-      <td class="muted">Editar em Fornecedores</td>
+  const cor = st==='Quitado'?'green' : st==='Vencido'?'red' : st==='Vence hoje'?'orange' : '';
+  const classe = st==='Vencido'?'cp-l-vencido' : st==='Vence hoje'?'cp-l-hoje' : st==='Quitado'?'cp-l-pago' : '';
+  return `<tr class="cp-linha ${classe}">
+      <td class="cp-venc"><b>${dataBR(l.data)}</b>${_cpVencTexto(l.data, l.pago)}</td>
+      <td><div class="ls-nome">${escapeHtml(l.fornecedor||'-')} <span class="cp-tag">Fornecedor</span></div>${l.descricao?`<small class="ls-sub">${escapeHtml(l.descricao)}</small>`:''}</td>
+      <td class="cp-valor">${moeda(l.valor)}</td>
+      <td><span class="badge ${cor}">${st}</span></td>
+      <td class="ls-acoes">${!l.pago?`<button class="ls-b-verde" onclick="marcarParcelaFornecedorPaga('${l.id}')">✓ Pagar</button>`:''}
+        <button class="ls-b-cinza" onclick="abrirPorId('fornecedores')">Ver fornecedor</button></td>
     </tr>`;
+}
+function _cpVencTexto(d, pago){
+  if(!d) return '';
+  if(pago) return '';
+  const dias=Math.round((new Date(d+'T00:00:00') - new Date(dataHojeISO()+'T00:00:00'))/86400000);
+  if(dias===0) return '<small class="cp-rel hoje">vence hoje</small>';
+  if(dias<0) return `<small class="cp-rel atraso">venceu há ${-dias} ${-dias===1?'dia':'dias'}</small>`;
+  if(dias<=7) return `<small class="cp-rel breve">em ${dias} ${dias===1?'dia':'dias'}</small>`;
+  return '';
 }
 function _linhaContaHtml(c,i){
   const parcela=(c.parcelaAtual||c.totalParcelas)?`${c.parcelaAtual||'-'}${c.totalParcelas?'/'+c.totalParcelas:''}`:'';
-  const statusTexto = statusAutomaticoConta(c);
-  const classe = statusTexto==='Vencido'?'status-vencido' : (statusTexto==='Pago'||statusTexto==='Parcialmente pago')?'status-pago' : statusTexto==='Vence hoje'?'status-vencehoje' : statusTexto==='Aguardando valor'?'status-aguardando' : 'status-avencer';
-  const badgeCor = statusTexto==='Pago'?'green' : statusTexto==='Parcialmente pago'?'blue' : statusTexto==='Vencido'?'red' : statusTexto==='Vence hoje'?'orange' : statusTexto==='Aguardando valor'?'gray' : '';
-  return `<tr class="${classe}">
-      <td><input class="inline-input" type="date" value="${c.data||''}" onchange="alterarCampoConta(${i},'data',this.value)"></td>
-      <td><input class="inline-input desc-input" value="${escapeHtml(c.descricao)}" onchange="alterarCampoConta(${i},'descricao',this.value)"></td>
-      <td><select onchange="alterarCampoConta(${i},'tipo',this.value)"><option ${c.tipo==='Mensal'?'selected':''}>Mensal</option><option ${c.tipo==='Variável'?'selected':''}>Variável</option><option ${c.tipo==='Semanal'?'selected':''}>Semanal</option></select></td>
-      <td><div class="valor-wrap"><span>R$</span><input class="inline-input" type="number" step="0.01" value="${Number(c.valor||0).toFixed(2)}" onchange="alterarCampoConta(${i},'valor',this.value)"></div></td>
-      <td>
-        <span class="badge ${badgeCor}">${statusTexto}</span><br>
-        ${(statusTexto==='Pago'||statusTexto==='Parcialmente pago') ? `<button class="gray" style="margin-top:5px;padding:6px 8px" onclick="desfazerPagamento(${i})">Desfazer pagamento</button>` : `<button class="green" style="margin-top:5px;padding:6px 8px" onclick="marcarContaPaga(${i})">Marcar pago</button>`}
+  const st = statusAutomaticoConta(c);
+  const pago = st==='Pago'||st==='Parcialmente pago';
+  const cor = st==='Pago'?'green' : st==='Parcialmente pago'?'blue' : st==='Vencido'?'red' : st==='Vence hoje'?'orange' : st==='Aguardando valor'?'gray' : st==='Cancelada'?'gray' : '';
+  const classe = st==='Vencido'?'cp-l-vencido' : st==='Vence hoje'?'cp-l-hoje' : pago?'cp-l-pago' : st==='Cancelada'?'cp-l-cancelada' : '';
+  const sub=[c.fornecedor, c.categoria].filter(Boolean).map(escapeHtml).join(' · ');
+  const tags=[c.tipo&&c.tipo!=='Variável'?`<span class="cp-tag">${escapeHtml(c.tipo)}</span>`:'', parcela?`<span class="cp-tag">Parcela ${escapeHtml(parcela)}</span>`:'', c.linhaDigitavel?`<span class="cp-tag cp-tag-bol" title="Clique para copiar o código" onclick="copiarCodigoBoleto(${i})">🧾 Boleto</span>`:''].join('');
+  return `<tr class="cp-linha ${classe}">
+      <td class="cp-venc"><b>${c.data?dataBR(c.data):'—'}</b>${_cpVencTexto(c.data,pago)}</td>
+      <td><div class="ls-nome">${escapeHtml(c.descricao||'(sem descrição)')} ${tags}</div>${sub?`<small class="ls-sub">${sub}</small>`:''}${pago&&c.pagamento?`<small class="ls-sub">Pago em ${dataBR(c.pagamento.data)}${c.pagamento.forma?' · '+escapeHtml(c.pagamento.forma):''}</small>`:''}</td>
+      <td class="cp-valor">${Number(c.valor||0)>0?moeda(c.valor):'<span class="ls-sub">sem valor</span>'}</td>
+      <td><span class="badge ${cor}">${st}</span></td>
+      <td class="ls-acoes">
+        ${st==='Cancelada' ? `<button class="ls-b-cinza" onclick="reativarConta(${i})">Reativar</button>`
+          : pago ? `<button class="ls-b-cinza" onclick="desfazerPagamento(${i})">Desfazer pgto</button>`
+          : `<button class="ls-b-verde" onclick="marcarContaPaga(${i})">✓ Pagar</button>`}
+        <button class="ls-b-cinza" onclick="editarConta(${i})">Editar</button>
+        <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
+          <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
+            ${c.linhaDigitavel?`<button onclick="copiarCodigoBoleto(${i})">Copiar código do boleto</button>`:''}
+            <button onclick="duplicarConta(${i})">Duplicar</button>
+            ${st!=='Cancelada'&&!pago?`<button onclick="cancelarConta(${i})">Cancelar conta</button>`:''}
+            <button class="ls-perigo" onclick="excluirConta(${i})">Excluir</button>
+          </div>
+        </div>
       </td>
-      <td><input class="inline-input" value="${parcela}" onchange="alterarParcelaConta(${i},this.value)"></td>
-      <td style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="editarConta(${i})">Editar</button><button class="gray" onclick="duplicarConta(${i})">Duplicar</button>${c.status==='Cancelada'?`<button class="gray" onclick="reativarConta(${i})">Reativar</button>`:`<button class="gray" onclick="cancelarConta(${i})">Cancelar</button>`}<button class="red" onclick="excluirConta(${i})">Excluir</button></td>
     </tr>`;
 }
 function _linhaEntradaResumoHtml(e){
@@ -6282,22 +6387,23 @@ function renderFinanceiro(){
     return _linhaContaHtml(it.ref, it.idx);
   };
 
-  listaContasPagar.innerHTML='';
+  // monta tudo numa string e escreve na tela uma vez só (antes reescrevia a tabela a cada linha — deixava lento)
   if(itensVisiveis.length===0){
-    listaContasPagar.innerHTML='<tr><td colspan="7" class="muted">Nenhum lançamento encontrado para esse filtro.</td></tr>';
+    listaContasPagar.innerHTML='<tr><td colspan="5" class="ls-vazio">Nenhuma conta encontrada para esse filtro.</td></tr>';
   } else if(modoAntigas){
-    let grupoAtual=null;
+    let grupoAtual=null; const partes=[];
     itensVisiveis.forEach(it=>{
       const mesC=String(it.data||'').slice(0,7);
       if(mesC!==grupoAtual){
         grupoAtual=mesC;
         const lbl=_mesLabelPt(mesC);
-        listaContasPagar.innerHTML += `<tr><td colspan="7" class="mes-sep">${lbl.charAt(0).toUpperCase()+lbl.slice(1)}</td></tr>`;
+        partes.push(`<tr><td colspan="5" class="mes-sep">${lbl.charAt(0).toUpperCase()+lbl.slice(1)}</td></tr>`);
       }
-      listaContasPagar.innerHTML += linhaDoItem(it);
+      partes.push(linhaDoItem(it));
     });
+    listaContasPagar.innerHTML=partes.join('');
   } else {
-    itensVisiveis.forEach(it=>{ listaContasPagar.innerHTML += linhaDoItem(it); });
+    listaContasPagar.innerHTML=itensVisiveis.map(linhaDoItem).join('');
   }
 
   renderEntradas();
@@ -6309,6 +6415,207 @@ function renderFinanceiro(){
   // ela sobrescrevia no servidor o que outra pessoa tivesse cadastrado nesse meio
   // tempo (era a causa de orçamentos sumirem). Salvar é responsabilidade apenas
   // das ações do usuário (cadastrar, editar, excluir, pagar...).
+}
+
+/* ===================== BOLETO (linha digitável) ===================== */
+const _BANCOS={'001':'Banco do Brasil','033':'Santander','104':'Caixa','237':'Bradesco','341':'Itaú','748':'Sicredi','756':'Sicoob','260':'Nubank','077':'Inter','336':'C6','212':'Original','422':'Safra','085':'Ailos','136':'Unicred','208':'BTG','290':'PagBank','323':'Mercado Pago','380':'PicPay'};
+function _bolData(fator){
+  // fator de vencimento: base 07/10/1997; reiniciou em 22/02/2025 (fator 1000)
+  const f=Number(fator); if(!f) return '';
+  const add=(base,d)=>{ const x=new Date(base+'T12:00:00'); x.setDate(x.getDate()+d); return x.toISOString().slice(0,10); };
+  const c1=add('1997-10-07',f), c2=f>=1000?add('2025-02-22',f-1000):c1;
+  const hoje=new Date(dataHojeISO()+'T12:00:00');
+  return Math.abs(new Date(c2+'T12:00:00')-hoje) < Math.abs(new Date(c1+'T12:00:00')-hoje) ? c2 : c1;
+}
+function lerLinhaDigitavel(txt){
+  const d=String(txt||'').replace(/\D/g,'');
+  if(d.length===47){ // boleto bancário
+    const banco=d.slice(0,3), fator=d.slice(33,37), valor=Number(d.slice(37,47))/100;
+    return {tipo:'bancario', banco, bancoNome:_BANCOS[banco]||('Banco '+banco), valor, venc:Number(fator)?_bolData(fator):'', digitos:d};
+  }
+  if(d.length===44 && d[0]!=='8'){ // código de barras bancário
+    const banco=d.slice(0,3), fator=d.slice(5,9), valor=Number(d.slice(9,19))/100;
+    return {tipo:'bancario', banco, bancoNome:_BANCOS[banco]||('Banco '+banco), valor, venc:Number(fator)?_bolData(fator):'', digitos:d};
+  }
+  if((d.length===48 || d.length===44) && d[0]==='8'){ // concessionária / tributo (água, luz, guias)
+    const barras = d.length===48 ? d.slice(0,11)+d.slice(12,23)+d.slice(24,35)+d.slice(36,47) : d;
+    const real = ['6','7'].includes(barras[2]);
+    const valor = real ? Number(barras.slice(4,15))/100 : 0;
+    let venc=''; const cand=barras.slice(19,27);
+    if(/^20\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(cand)) venc=cand.slice(0,4)+'-'+cand.slice(4,6)+'-'+cand.slice(6,8);
+    return {tipo:'concessionaria', valor, venc, digitos:d};
+  }
+  return null;
+}
+function abrirBoleto(){
+  ['bolCodigo','bolDescricao','bolFornecedor','bolValor','bolVenc'].forEach(id=>{const el=document.getElementById(id); if(el) el.value='';});
+  document.getElementById('bolCategoria').innerHTML = (typeof optionsCategorias==='function') ? optionsCategorias('') : '<option value="">—</option>';
+  document.getElementById('bolInfo').innerHTML='';
+  modalBoletoOverlay.classList.add('aberto'); setTimeout(()=>bolCodigo.focus(),50);
+}
+function fecharBoleto(){ modalBoletoOverlay.classList.remove('aberto'); }
+function bolLer(){
+  const info=document.getElementById('bolInfo');
+  const d=bolCodigo.value.replace(/\D/g,'');
+  if(!d){ info.innerHTML=''; return; }
+  const r=lerLinhaDigitavel(d);
+  if(!r){ info.innerHTML=`<span class="bol-aviso">${d.length} números — o código do boleto tem 47 (bancário) ou 48 (água, luz, guias).</span>`; return; }
+  if(r.valor>0) bolValor.value=r.valor.toFixed(2);
+  if(r.venc) bolVenc.value=r.venc;
+  const dup=finance.find(c=>String(c.linhaDigitavel||'')===r.digitos);
+  info.innerHTML = `<span class="bol-ok">✓ ${r.tipo==='bancario'?'Boleto bancário · '+escapeHtml(r.bancoNome):'Conta de consumo / guia'}${r.valor>0?' · '+moeda(r.valor):''}${r.venc?' · vence '+dataBR(r.venc):' · confira o vencimento'}</span>`
+    + (dup?`<div class="bol-aviso" style="margin-top:6px">⚠ Este boleto já foi lançado: "${escapeHtml(dup.descricao||'')}" (${dataBR(dup.data)}).</div>`:'');
+  if(!bolDescricao.value && r.tipo==='bancario') bolDescricao.placeholder='Ex: Boleto '+r.bancoNome;
+}
+async function salvarBoleto(){
+  const r=lerLinhaDigitavel(bolCodigo.value);
+  const desc=bolDescricao.value.trim()||(r&&r.tipo==='bancario'?'Boleto '+r.bancoNome:'Boleto');
+  if(!bolVenc.value){ alert('Informe o vencimento.'); return; }
+  if(!Number(bolValor.value)){ alert('Informe o valor.'); return; }
+  if(r && finance.some(c=>String(c.linhaDigitavel||'')===r.digitos) && !confirm('Este boleto já foi lançado antes. Lançar de novo mesmo assim?')) return;
+  finance.push({id:Date.now()+Math.floor(Math.random()*100000), origem:'Boleto', status:'', descricao:desc, fornecedor:bolFornecedor.value.trim(),
+    categoria:bolCategoria.value||'', valor:Number(bolValor.value), data:bolVenc.value, tipo:'Variável', formaPagamento:'Boleto', linhaDigitavel:r?r.digitos:''});
+  fecharBoleto();
+  window.mesSelecionadoFinanceiro=bolVenc.value.slice(0,7);
+  renderFinanceiro(); atualizarDashboard();
+  const ok=await salvarAgora();
+  if(!ok) alert('ATENÇÃO: o boleto NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
+function copiarCodigoBoleto(i){
+  const c=finance[i]; if(!c||!c.linhaDigitavel) return;
+  const txt=c.linhaDigitavel;
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>mostrarStatus&&alert('Código do boleto copiado:\n'+txt)).catch(()=>prompt('Copie o código do boleto:', txt));
+}
+
+/* ===================== EXTRATO (OFX) ===================== */
+window.extItens=[];
+window.extBancoSel='Itaú';
+function extBanco(b){ document.querySelectorAll('#extBancos button').forEach(x=>x.classList.remove('ativo')); b.classList.add('ativo'); window.extBancoSel=b.innerText.trim(); }
+function _numBR(v){
+  let t=String(v||'').replace(/R\$|\s/g,'');
+  if(!t) return NaN;
+  const neg=/^\(.*\)$/.test(t)||/-$/.test(t); t=t.replace(/[()]/g,'').replace(/-$/,'');
+  if(t.includes(',') && (t.lastIndexOf(',')>t.lastIndexOf('.'))) t=t.replace(/\./g,'').replace(',','.'); else t=t.replace(/,/g,'');
+  const n=Number(t); return neg?-Math.abs(n):n;
+}
+function _dataBRparaISO(v){
+  const t=String(v||'').trim();
+  let m=t.match(/^(\d{2})[\/\-.](\d{2})[\/\-.](\d{4})/); if(m) return `${m[3]}-${m[2]}-${m[1]}`;
+  m=t.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m=t.match(/^(\d{2})[\/\-.](\d{2})[\/\-.](\d{2})$/); if(m) return `20${m[3]}-${m[2]}-${m[1]}`;
+  return '';
+}
+function lerCSV(txt){
+  const linhas=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());
+  if(linhas.length<2) return {itens:[]};
+  const sep = (linhas.slice(0,5).join('').split(';').length > linhas.slice(0,5).join('').split(',').length) ? ';' : ',';
+  const split=l=>{ const out=[]; let cur='', q=false; for(const ch of l){ if(ch==='"'){q=!q;continue;} if(ch===sep&&!q){out.push(cur);cur='';} else cur+=ch; } out.push(cur); return out.map(x=>x.trim()); };
+  const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  let hi=linhas.findIndex(l=>/data|date/.test(norm(l)) && /valor|amount|quantia|credito|debito/.test(norm(l)));
+  if(hi<0) return {itens:[]};
+  const cab=split(linhas[hi]).map(norm);
+  const iData=cab.findIndex(c=>/^data|date/.test(c));
+  let iDesc=cab.findIndex(c=>/descri|historico|memo|detalhe/.test(c)); if(iDesc<0) iDesc=cab.findIndex(c=>/lancamento|title|titulo|transaction_type|tipo/.test(c));
+  let iVal=cab.findIndex(c=>/^valor|amount|quantia/.test(c));
+  const iCred=cab.findIndex(c=>/credito|entrada/.test(c)), iDeb=cab.findIndex(c=>/debito|saida/.test(c));
+  const itens=[];
+  linhas.slice(hi+1).forEach((l,k)=>{
+    const c=split(l); const data=_dataBRparaISO(c[iData]); if(!data) return;
+    let v = iVal>=0 ? _numBR(c[iVal]) : (_numBR(c[iCred])||0) - Math.abs(_numBR(c[iDeb])||0);
+    if(!isFinite(v)||!v) return;
+    const desc=(iDesc>=0?c[iDesc]:'')||'(sem descrição)';
+    itens.push({fitid:'csv|'+data+'|'+v+'|'+desc+'|'+k, data, valor:v, descricao:desc});
+  });
+  return {itens, banco:'', conta:''};
+}
+function abrirExtrato(){ extPasso1.style.display=''; extPasso2.style.display='none'; extBtnLancar.style.display='none'; extArquivo.value=''; modalExtratoOverlay.classList.add('aberto'); }
+function fecharExtrato(){ modalExtratoOverlay.classList.remove('aberto'); }
+function _ofxTag(bloco, tag){ const m=bloco.match(new RegExp('<'+tag+'>([^<\\r\\n]*)','i')); return m?m[1].trim():''; }
+function lerOFX(txt){
+  const itens=[];
+  const blocos=txt.split(/<STMTTRN>/i).slice(1);
+  blocos.forEach(b=>{
+    b=b.split(/<\/STMTTRN>/i)[0];
+    const dt=_ofxTag(b,'DTPOSTED'), valor=Number(_ofxTag(b,'TRNAMT').replace(',','.'));
+    if(!dt || !isFinite(valor) || !valor) return;
+    const memo=[_ofxTag(b,'NAME'),_ofxTag(b,'MEMO')].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(' — ');
+    itens.push({fitid:_ofxTag(b,'FITID')||(dt+'|'+valor+'|'+memo), data:dt.slice(0,4)+'-'+dt.slice(4,6)+'-'+dt.slice(6,8), valor, descricao:memo||'(sem descrição)'});
+  });
+  const banco=_ofxTag(txt,'ORG')||_ofxTag(txt,'BANKID');
+  const conta=_ofxTag(txt,'ACCTID');
+  return {itens, banco, conta};
+}
+function _diasEntre(a,b){ return Math.abs((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/86400000); }
+function _extSugestao(t){
+  const v=Math.abs(t.valor);
+  const jaFit = entradas.some(e=>e.fitid===t.fitid) || saidas.some(s=>s.fitid===t.fitid);
+  if(jaFit) return {acao:'ignorar', motivo:'Já importado antes'};
+  if(t.valor>0){
+    const e=entradas.find(e=>Math.abs(Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0)-v)<0.01 && _diasEntre(e.data,t.data)<=2);
+    if(e) return {acao:'ignorar', motivo:'Parece já lançado: '+(e.descricao||'')};
+    return {acao:'entrada'};
+  }
+  const conta=finance.find(c=>c.status!=='Pago' && c.status!=='Cancelada' && Math.abs(Number(c.valor||0)-v)<0.01 && _diasEntre(c.data,t.data)<=5);
+  if(conta) return {acao:'baixa', contaId:conta.id, motivo:conta.descricao};
+  const s=saidas.find(s=>Math.abs(Number(s.valor||0)-v)<0.01 && _diasEntre(s.data,t.data)<=2);
+  if(s) return {acao:'ignorar', motivo:'Parece já lançado: '+(s.descricao||'')};
+  return {acao:'saida'};
+}
+function extLerArquivo(file){
+  if(!file) return;
+  const ler=(enc)=>new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsText(file, enc); });
+  ler('utf-8').then(async t=>{
+    if(t.includes('\uFFFD')) t=await ler('ISO-8859-1');
+    const r = /<STMTTRN>/i.test(t) ? lerOFX(t) : lerCSV(t);
+    if(!r.itens.length){ alert('Não consegui ler os movimentos desse arquivo. Confira se é o extrato em OFX ou CSV. Se o banco só der outro formato, me avise.'); return; }
+    r.banco = window.extBancoSel || r.banco;
+    r.itens.sort((a,b)=>a.data.localeCompare(b.data));
+    window.extItens=r.itens.map(t=>({...t, ..._extSugestao(t)}));
+    const ent=r.itens.filter(t=>t.valor>0).reduce((a,t)=>a+t.valor,0), sai=r.itens.filter(t=>t.valor<0).reduce((a,t)=>a-t.valor,0);
+    extResumo.innerHTML=`<b>${escapeHtml(r.banco||'Extrato')}</b>${r.conta?' · conta '+escapeHtml(r.conta):''} · ${r.itens.length} movimentos de ${dataBR(r.itens[0].data)} a ${dataBR(r.itens[r.itens.length-1].data)} · <span style="color:#15803d">entradas ${moeda(ent)}</span> · <span style="color:#b91c1c">saídas ${moeda(sai)}</span>
+      <div class="muted" style="margin-top:4px;font-size:12.5px">Marcados = vão ser lançados. O sistema já desmarcou o que parece estar lançado. Confira a coluna "O que fazer".</div>`;
+    extRender();
+    extPasso1.style.display='none'; extPasso2.style.display=''; extBtnLancar.style.display='';
+  });
+}
+function extRender(){
+  const pend=finance.filter(c=>c.status!=='Pago'&&c.status!=='Cancelada').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  extLinhas.innerHTML=window.extItens.map((t,i)=>{
+    const opts = t.valor>0
+      ? `<option value="entrada" ${t.acao==='entrada'?'selected':''}>Lançar como entrada</option>`
+      : `<option value="saida" ${t.acao==='saida'?'selected':''}>Lançar como saída</option>`+pend.filter(c=>Math.abs(Number(c.valor||0)-Math.abs(t.valor))<0.01 || c.id===t.contaId).map(c=>`<option value="baixa:${c.id}" ${t.acao==='baixa'&&t.contaId===c.id?'selected':''}>Dar baixa: ${escapeHtml(c.descricao||'')} (${dataBR(c.data)})</option>`).join('');
+    const marcado = t.acao!=='ignorar';
+    return `<tr class="${marcado?'':'ext-off'}">
+      <td><input type="checkbox" ${marcado?'checked':''} onchange="extItens[${i}].marcado=this.checked;this.closest('tr').classList.toggle('ext-off',!this.checked)"></td>
+      <td class="ls-num">${dataBR(t.data)}</td>
+      <td>${escapeHtml(t.descricao)}${t.motivo&&t.acao==='ignorar'?`<small class="ls-sub" style="color:#b45309">${escapeHtml(t.motivo)}</small>`:''}</td>
+      <td class="cp-valor" style="color:${t.valor>0?'#15803d':'#b91c1c'}">${t.valor>0?'+':'−'} ${moeda(Math.abs(t.valor))}</td>
+      <td><select class="ext-acao" onchange="extAcao(${i},this.value)">${opts}</select></td>
+    </tr>`;
+  }).join('');
+  window.extItens.forEach(t=>{ if(t.marcado===undefined) t.marcado = t.acao!=='ignorar'; if(t.acao==='ignorar') t.acao = t.valor>0?'entrada':'saida'; });
+}
+function extAcao(i,v){ const t=extItens[i]; if(v.startsWith('baixa:')){ t.acao='baixa'; t.contaId=Number(v.slice(6)); } else { t.acao=v; t.contaId=null; } }
+function extMarcarTodos(v){ extItens.forEach(t=>t.marcado=v); document.querySelectorAll('#extLinhas input[type=checkbox]').forEach(cb=>{cb.checked=v; cb.closest('tr').classList.toggle('ext-off',!v);}); }
+async function extLancar(){
+  const sel=extItens.filter(t=>t.marcado);
+  if(!sel.length){ alert('Nenhum movimento marcado.'); return; }
+  if(!confirm('Lançar '+sel.length+' movimentos no Financeiro?')) return;
+  let ne=0, ns=0, nb=0;
+  sel.forEach(t=>{
+    const v=Math.abs(t.valor), id=Date.now()+Math.floor(Math.random()*1000000);
+    if(t.valor>0){ entradas.push({id, data:t.data, descricao:t.descricao, valor:v, forma:'EXTRATO', origem:'Extrato', fitid:t.fitid, contaCaixa:window.extBancoSel||''}); ne++; return; }
+    const c = t.acao==='baixa' ? finance.find(x=>x.id===t.contaId) : null;
+    if(c){
+      saidas.push({id, data:t.data, descricao:'Pagamento: '+(c.descricao||''), categoria:c.categoria||'Contas a Pagar', valor:v, formaPagamento:c.formaPagamento||'', origem:'ContaPaga', contaId:c.id, fitid:t.fitid, contaCaixa:window.extBancoSel||''});
+      c.pagamento={saidaId:id, data:t.data, valor:v, forma:c.formaPagamento||'', conta:'', obs:'Baixa pelo extrato'};
+      c.status = v >= Number(c.valor||0)-0.009 ? 'Pago' : 'Parcialmente pago'; nb++;
+    } else { saidas.push({id, data:t.data, descricao:t.descricao, categoria:'', valor:v, formaPagamento:'', origem:'Extrato', fitid:t.fitid, contaCaixa:window.extBancoSel||''}); ns++; }
+  });
+  fecharExtrato();
+  renderFinanceiro(); atualizarDashboard(); try{ _finRenderAbaAtiva(); }catch(e){}
+  const ok=await salvarAgora();
+  alert(ok ? `Pronto! ${ne} entradas, ${ns} saídas e ${nb} contas baixadas.` : 'ATENÇÃO: os lançamentos NÃO foram salvos no servidor. Verifique a internet e tente de novo.');
 }
 function abrirNovaConta(){
   document.getElementById('mcTitulo').innerText='Nova conta';
