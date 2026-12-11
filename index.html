@@ -528,6 +528,33 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .orc-aguardar{width:100%;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;padding:9px;font-size:13px}
 .orc-aguardar:hover{background:#ffedd5}
 
+/* ===== Financeiro enxuto (dez/2026) ===== */
+#financeiro>.panel:first-child{background:transparent;border:0;box-shadow:none;padding:0;margin:0 0 16px}
+.fin-abas{margin-top:0;align-items:center}
+.fin-abas>button,.fin-mais-btn{background:#fff;border:1px solid #e6e8ec;color:#374151;font-weight:700;padding:10px 16px;border-radius:12px;font-size:14px}
+.fin-abas>button:hover,.fin-mais-btn:hover{border-color:#f59e0b}
+.fin-abas button.activeTab{background:#111827 !important;border-color:#111827;color:#fff !important}
+.fin-mais{position:relative}
+.fin-mais-menu{display:none;position:absolute;left:0;top:calc(100% + 6px);background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 14px 30px rgba(17,24,39,.15);padding:6px;z-index:50;min-width:230px}
+.fin-mais.aberto .fin-mais-menu{display:block}
+.fin-mais-menu button{display:block;width:100%;text-align:left;background:transparent;color:#374151;font-weight:600;font-size:13.5px;padding:10px 12px;border-radius:8px}
+.fin-mais-menu button:hover{background:#f3f4f6}
+.fin-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.fin-kpi{background:#fff;border:1px solid #eceef2;border-radius:16px;padding:18px;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;border-top:4px solid #f59e0b}
+.fin-kpi:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(17,24,39,.08)}
+.fin-kpi small{display:block;font-size:13px;font-weight:700;color:#6b7280}
+.fin-kpi strong{display:block;font-size:26px;font-weight:800;color:#111827;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.fin-kpi span{font-size:12px;color:#9ca3af}
+.fin-kpi.vermelho{border-top-color:#dc2626}.fin-kpi.vermelho strong{color:#b91c1c}
+.fin-kpi.verde{border-top-color:#16a34a}.fin-kpi.verde strong{color:#15803d}
+.fin-kpi.escuro{background:#111827;border-color:#111827;border-top-color:#f59e0b}.fin-kpi.escuro small{color:#9ca3af}.fin-kpi.escuro strong{color:#fbbf24}
+.fin-cad{border-top:4px solid #f59e0b;margin-bottom:16px}
+.fin-cad-cab{display:flex;justify-content:space-between;align-items:center}
+.fin-det{margin-top:12px;border:1px dashed #e5e7eb;border-radius:10px;padding:8px 12px}
+.fin-det summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7280}
+.fin-det[open] summary{margin-bottom:8px}
+@media(max-width:1100px){.fin-kpis{grid-template-columns:1fr 1fr}}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -931,120 +958,40 @@ header.topo .muted{margin-top:4px;font-size:14px}
 
 <section id="financeiro" class="section">
   <div class="panel">
-    <h3>Financeiro da Dubis</h3>
-    <p class="muted">Organizado em abas: painel geral, fluxo de caixa, cadastro de contas, pagamentos e mais.</p>
-    <div class="finance-tabs">
-      <button class="activeTab" onclick="abrirFinanceiro('finPainel', this)">Painel Geral</button>
-      <button onclick="abrirFinanceiro('finFluxo', this)">Fluxo de Caixa</button>
-      <button onclick="abrirFinanceiro('finResumo', this)">Cadastrar Conta</button>
-      <button onclick="abrirFinanceiro('finPagamentos', this)">Pagamentos</button>
+    <div class="finance-tabs fin-abas">
+      <button class="activeTab" onclick="abrirFinanceiro('finPainel', this)">Resumo</button>
+      <button onclick="abrirFinanceiro('finPagamentos', this)">Contas a Pagar</button>
       <button onclick="abrirFinanceiro('finReceber', this)">Contas a Receber</button>
-      <button onclick="abrirFinanceiro('finMovimentacoes', this)">Movimentações e Resultados</button>
-      <button onclick="abrirFinanceiro('finCalendario', this)">Calendário Financeiro</button>
-      <button onclick="abrirFinanceiro('finCategorias', this)">Categorias</button>
-      <button onclick="abrirFinanceiro('finRelatorios', this)">Relatórios</button>
-      <button class="dark" onclick="gerarRelatorioMensal()">Relatório mensal PDF</button>
+      <button onclick="abrirFinanceiro('finMovimentacoes', this)">Entradas e Saídas</button>
+      <div class="fin-mais"><button class="fin-mais-btn" onclick="this.parentElement.classList.toggle('aberto')">Mais ▾</button>
+        <div class="fin-mais-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
+          <button onclick="abrirFinanceiro('finFluxo', this);this.closest('.fin-mais').classList.remove('aberto')">Fluxo de Caixa projetado</button>
+          <button onclick="abrirFinanceiro('finCalendario', this);this.closest('.fin-mais').classList.remove('aberto')">Calendário</button>
+          <button onclick="abrirFinanceiro('finCategorias', this);this.closest('.fin-mais').classList.remove('aberto')">Categorias</button>
+          <button onclick="abrirFinanceiro('finRelatorios', this);this.closest('.fin-mais').classList.remove('aberto')">Relatórios</button>
+          <button onclick="gerarRelatorioMensal();this.closest('.fin-mais').classList.remove('aberto')">📄 Relatório mensal (PDF)</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <div id="finPainel" class="finance-subsection active">
-    <div class="panel" style="margin-top:0">
-      <div class="pg-grupo-titulo"><div class="pg-icone laranja">📅</div><h3>Contas a Pagar</h3></div>
-      <div class="os-grid" style="grid-template-columns:repeat(4,1fr)">
-        <div class="pg-card pg-clicavel" onclick="pgAbrirContasAPagar('mes')">
-          <div><div class="pg-card-rotulo">Mês</div><div class="pg-card-valor" id="pgCapMes">R$ 0,00</div><div class="pg-card-desc">Total pendente do mês</div></div>
-          <div class="pg-card-lado"><div class="pg-icone laranja">📅</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-card pg-clicavel" onclick="pgAbrirContasAPagar('semana')">
-          <div><div class="pg-card-rotulo">Semana</div><div class="pg-card-valor" id="pgCapSemana">R$ 0,00</div><div class="pg-card-desc">Total pendente da semana</div></div>
-          <div class="pg-card-lado"><div class="pg-icone laranja">🗓️</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-card pg-clicavel" onclick="pgAbrirContasAPagar('hoje')">
-          <div><div class="pg-card-rotulo">Hoje</div><div class="pg-card-valor" id="pgCapHoje">R$ 0,00</div><div class="pg-card-desc">Total que vence hoje</div></div>
-          <div class="pg-card-lado"><div class="pg-icone laranja">✅</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-pdf-card" onclick="pgPdfContasAPagar()">
-          <div class="pg-icone laranja">🧾</div>
-          <div><div class="pg-card-rotulo">PDF Relatório</div><strong style="font-size:14px">Gerar relatório</strong><div class="pg-card-desc">Contas a pagar</div></div>
-        </div>
-      </div>
+    <div class="fin-kpis">
+      <div class="fin-kpi" onclick="pgAbrirContasAPagar('mes')"><small>A pagar no mês</small><strong id="pgCapMes">R$ 0,00</strong><span>Contas pendentes do mês</span></div>
+      <div class="fin-kpi vermelho" onclick="pgAbrirControle('vencidas')"><small>Vencidas</small><strong id="pgCcVencidas">R$ 0,00</strong><span>Pendentes com data passada</span></div>
+      <div class="fin-kpi verde" onclick="pgAbrirContasRecebidas('mes')"><small>Recebido no mês</small><strong id="pgCrMes">R$ 0,00</strong><span>Entradas do mês</span></div>
+      <div class="fin-kpi escuro" onclick="pgAbrirRenda()"><small>Resultado das OS (mês)</small><strong id="pgRendaLiquido">R$ 0,00</strong><span>Recebido das OS menos custos</span></div>
+    </div>
+    <!-- valores que o painel calcula mas não aparecem mais na tela (mantidos para não quebrar nada) -->
+    <div style="display:none">
+      <span id="pgCapSemana"></span><span id="pgCapHoje"></span><span id="pgCrSemana"></span><span id="pgCrHoje"></span>
+      <span id="pgCcPagas"></span><span id="pgCcAVencer"></span><span id="pgRendaBruto"></span><span id="pgRendaMargem"></span>
+      <div id="pgGraficoCategorias"></div>
     </div>
 
-    <div class="panel">
-      <div class="pg-grupo-titulo"><div class="pg-icone verde">💰</div><h3>Registro de Contas Recebidas</h3></div>
-      <div class="os-grid" style="grid-template-columns:repeat(4,1fr)">
-        <div class="pg-card pg-clicavel" onclick="pgAbrirContasRecebidas('mes')">
-          <div><div class="pg-card-rotulo">Mês</div><div class="pg-card-valor" style="color:#166534" id="pgCrMes">R$ 0,00</div><div class="pg-card-desc">Somente valores recebidos</div></div>
-          <div class="pg-card-lado"><div class="pg-icone verde">🛍️</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-card pg-clicavel" onclick="pgAbrirContasRecebidas('semana')">
-          <div><div class="pg-card-rotulo">Semana</div><div class="pg-card-valor" style="color:#166534" id="pgCrSemana">R$ 0,00</div><div class="pg-card-desc">Recebidos na semana</div></div>
-          <div class="pg-card-lado"><div class="pg-icone verde">📅</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-card pg-clicavel" onclick="pgAbrirContasRecebidas('hoje')">
-          <div><div class="pg-card-rotulo">Hoje</div><div class="pg-card-valor" style="color:#166534" id="pgCrHoje">R$ 0,00</div><div class="pg-card-desc">Recebidos hoje</div></div>
-          <div class="pg-card-lado"><div class="pg-icone verde">✅</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-pdf-card" onclick="pgPdfContasRecebidas()">
-          <div class="pg-icone verde">🧾</div>
-          <div><div class="pg-card-rotulo">PDF Relatório</div><strong style="font-size:14px">Gerar relatório</strong><div class="pg-card-desc">Contas recebidas</div></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="pg-grupo-titulo"><div class="pg-icone roxo">🔄</div><h3>Controle de Contas</h3></div>
-      <div class="os-grid" style="grid-template-columns:repeat(4,1fr)">
-        <div class="pg-card pg-clicavel" onclick="pgAbrirControle('pagas')">
-          <div><div class="pg-card-rotulo">Pagas</div><div class="pg-card-valor" style="color:#166534" id="pgCcPagas">R$ 0,00</div><div class="pg-card-desc">Contas efetivamente pagas (mês)</div></div>
-          <div class="pg-card-lado"><div class="pg-icone verde">✅</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-card pg-clicavel" onclick="pgAbrirControle('vencidas')">
-          <div><div class="pg-card-rotulo">Vencidas</div><div class="pg-card-valor" style="color:#991b1b" id="pgCcVencidas">R$ 0,00</div><div class="pg-card-desc">Pendentes com data vencida</div></div>
-          <div class="pg-card-lado"><div class="pg-icone vermelho">⚠️</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-card pg-clicavel" onclick="pgAbrirControle('avencer')">
-          <div><div class="pg-card-rotulo">A Vencer</div><div class="pg-card-valor" id="pgCcAVencer">R$ 0,00</div><div class="pg-card-desc">Pendentes futuras</div></div>
-          <div class="pg-card-lado"><div class="pg-icone laranja">🕐</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-pdf-card" onclick="pgPdfControle()">
-          <div class="pg-icone roxo">🧾</div>
-          <div><div class="pg-card-rotulo">PDF Relatório</div><strong style="font-size:14px">Gerar relatório</strong><div class="pg-card-desc">Controle de contas</div></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="pg-grupo-titulo"><div class="pg-icone azul">💲</div><h3>Renda / Resultado das Ordens de Serviço</h3></div>
-      <div class="os-grid" style="grid-template-columns:repeat(4,1fr)">
-        <div class="pg-card pg-clicavel" onclick="pgAbrirRenda()">
-          <div><div class="pg-card-rotulo">Bruto</div><div class="pg-card-valor" id="pgRendaBruto">R$ 0,00</div><div class="pg-card-desc">Valor recebido das OS (mês)</div></div>
-          <div class="pg-card-lado"><div class="pg-icone azul">📊</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-card pg-clicavel" onclick="pgAbrirRenda()">
-          <div><div class="pg-card-rotulo">Líquido</div><div class="pg-card-valor" id="pgRendaLiquido">R$ 0,00</div><div class="pg-card-desc">Resultado após custos registrados</div></div>
-          <div class="pg-card-lado"><div class="pg-icone azul">📈</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-card pg-clicavel" onclick="pgAbrirRenda()">
-          <div><div class="pg-card-rotulo">Margem</div><div class="pg-card-valor" id="pgRendaMargem">0,0%</div><div class="pg-card-desc">Indicador complementar</div></div>
-          <div class="pg-card-lado"><div class="pg-icone azul">🥧</div><span class="pg-card-seta">›</span></div>
-        </div>
-        <div class="pg-pdf-card" onclick="pgPdfRenda()">
-          <div class="pg-icone azul">🧾</div>
-          <div><div class="pg-card-rotulo">PDF Relatório</div><strong style="font-size:14px">Por veículo/OS</strong><div class="pg-card-desc">Renda das OS</div></div>
-        </div>
-      </div>
-    </div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px" id="pgGraficosWrap">
-      <div class="panel" style="margin-top:0">
-        <h4 style="margin-bottom:10px">Entradas × Saídas (últimos 6 meses)</h4>
-        <div id="pgGraficoFluxo"></div>
-      </div>
-      <div class="panel" style="margin-top:0">
-        <h4 style="margin-bottom:10px">Despesas por categoria (mês)</h4>
-        <div id="pgGraficoCategorias" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"></div>
-      </div>
+    <div class="panel" style="margin-top:16px" id="pgGraficosWrap">
+      <h4 style="margin-bottom:10px">Entradas × Saídas (últimos 6 meses)</h4>
+      <div id="pgGraficoFluxo"></div>
     </div>
 
     <div class="os-grid" style="grid-template-columns:repeat(3,1fr);margin-top:16px">
@@ -1053,10 +1000,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div class="pg-status-card" id="pgStatusRecebimentos"></div>
     </div>
 
-    <div style="text-align:center;margin-top:10px">
 
-      <button class="gray" onclick="abrirFinanceiro('finCalendario', [...document.querySelectorAll('.finance-tabs button')].find(b=>b.textContent.includes('Calendário Financeiro')))">Ver Calendário Financeiro completo →</button>
-    </div>
   </div>
 
   <div class="cp-modal-overlay" id="modalListagemOverlay">
@@ -1116,9 +1060,12 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
   </div>
 
-  <div id="finResumo" class="finance-subsection">
-    <div class="panel" style="margin-top:0">
-      <h3>Cadastrar Conta a Pagar</h3>
+  <div id="finResumo" class="finance-subsection"></div>
+
+  <div id="finPagamentos" class="finance-subsection">
+    <div id="finCadastroWrap" style="display:none">
+    <div class="panel fin-cad" style="margin-top:0">
+      <div class="fin-cad-cab"><h3>Nova conta a pagar</h3><button class="cl-fechar" onclick="finToggleCadastro(false)" title="Fechar">×</button></div>
       <p class="muted">Registre rapidamente uma conta. "Mensal" é pra despesa fixa do negócio (aluguel, mensalidade) que repete sempre com o mesmo valor. "Parcelado" é pra quando você sabe o valor e a data de cada parcela.</p>
 
       <div class="cp-filtros">
@@ -1163,17 +1110,17 @@ header.topo .muted{margin-top:4px;font-size:14px}
       </div>
       <div id="listaRecorrentesResumo"></div>
     </div>
-  </div>
+  
+    </div>
 
-  <div id="finPagamentos" class="finance-subsection">
     <div class="panel">
       <div class="cp-topo">
         <div>
           <h3>Contas a Pagar</h3>
-          <p class="muted">Navegue pelos meses ou use o calendário para buscar uma data específica. Edite tudo direto na tabela.</p>
+          <p class="muted">Escolha o mês na barra. Para editar uma conta, use os botões da linha.</p>
         </div>
         <div class="cp-acoes">
-          <button class="btn-nova" onclick="abrirNovaConta()">+ Nova Conta</button>
+          <button class="btn-nova" onclick="finToggleCadastro(true)">+ Nova Conta</button>
           <button class="btn-soon" onclick="abrirRecorrentes()" style="background:#fff;color:#374151;border:1px solid #d1d5db">Contas Recorrentes</button>
         </div>
       </div>
@@ -1203,7 +1150,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
 
       <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:6px 0 10px">
         <input id="cpBusca" class="inline-input" style="max-width:340px" placeholder="Buscar por descrição ou fornecedor..." oninput="renderFinanceiro()">
-        <select id="cpFiltroCategoria" class="inline-input" style="max-width:180px" onchange="renderFinanceiro()"><option value="">Todas categorias</option></select>
+        <select id="cpFiltroCategoria" class="inline-input" style="max-width:180px;display:none" onchange="renderFinanceiro()"><option value="">Todas categorias</option></select>
         <select id="cpFiltroStatus" class="inline-input" style="max-width:170px" onchange="renderFinanceiro()">
           <option value="">Todos status</option>
           <option value="A vencer">A vencer</option>
@@ -1212,10 +1159,10 @@ header.topo .muted{margin-top:4px;font-size:14px}
           <option value="Pago">Pago</option>
           <option value="Cancelada">Cancelada</option>
         </select>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700"><input type="checkbox" id="cpMostrarContas" checked style="width:auto" onchange="renderFinanceiro()"> Mostrar contas a pagar</label>
+        <label style="display:none"><input type="checkbox" id="cpMostrarContas" checked style="width:auto" onchange="renderFinanceiro()"> Mostrar contas a pagar</label>
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700"><input type="checkbox" id="cpMostrarPagas" style="width:auto" onchange="renderFinanceiro()"> Mostrar contas pagas</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700"><input type="checkbox" id="cpMostrarSaidas" style="width:auto" onchange="renderFinanceiro()"> Mostrar saídas</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700"><input type="checkbox" id="cpMostrarEntradas" style="width:auto" onchange="renderFinanceiro()"> Mostrar entradas</label>
+        <label style="display:none"><input type="checkbox" id="cpMostrarSaidas" style="width:auto" onchange="renderFinanceiro()"> Mostrar saídas</label>
+        <label style="display:none"><input type="checkbox" id="cpMostrarEntradas" style="width:auto" onchange="renderFinanceiro()"> Mostrar entradas</label>
       </div>
 
       <table class="finance-table">
@@ -1234,7 +1181,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         </div>
       </div>
 
-      <div class="cp-resumo" style="margin-top:10px">
+      <div class="cp-resumo" style="margin-top:10px;display:none">
         <h4 id="cpResumoMovTitulo">Movimentação do período</h4>
         <div class="cp-resumo-grid" style="grid-template-columns:repeat(4,1fr)">
           <div><small>Contas pagas no período</small><div id="cpResumoContasPagas">R$ 0,00</div></div>
@@ -1253,12 +1200,15 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div class="grid2">
         <div style="grid-column:1/-1"><label>Descrição</label><input id="mcDescricao" placeholder="Ex: Aluguel, Fornecedor de peças..."></div>
         <div><label>Categoria</label><select id="mcCategoria"></select></div>
-        <div><label>Subcategoria (opcional)</label><input id="mcSubcategoria" placeholder="Ex: Energia, Combustível..."></div>
         <div><label>Fornecedor</label><input id="mcFornecedor" placeholder="Nome do fornecedor"></div>
-        <div><label>Centro de custo</label><select id="mcCentroCusto"></select></div>
         <div><label>Valor (R$)</label><input id="mcValor" type="number" step="0.01" placeholder="Deixe em branco se ainda não sabe"></div>
         <div><label>Data de vencimento</label><input id="mcData" type="date"></div>
-        <div><label>Data de emissão (opcional)</label><input id="mcEmissao" type="date"></div>
+      </div>
+      <details class="fin-det"><summary>Mais detalhes (opcional)</summary>
+      <div class="grid2">
+        <div><label>Subcategoria</label><input id="mcSubcategoria" placeholder="Ex: Energia, Combustível..."></div>
+        <div><label>Centro de custo</label><select id="mcCentroCusto"></select></div>
+        <div><label>Data de emissão</label><input id="mcEmissao" type="date"></div>
         <div><label>Competência (opcional)</label><input id="mcCompetencia" type="month"></div>
         <div><label>Nº do documento (opcional)</label><input id="mcDocumento" placeholder="Ex: NF 12345, boleto..."></div>
         <div><label>Conta / caixa prevista</label><input id="mcContaBancaria" placeholder="Ex: Caixa, Banco X"></div>
@@ -1267,6 +1217,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <div><label>Parcela atual / total</label><input id="mcParcela" placeholder="Ex: 3/12"></div>
         <div style="grid-column:1/-1"><label>Observações</label><input id="mcObs" placeholder="Outras informações"></div>
       </div>
+      </details>
       <div class="actions">
         <button class="gray" onclick="fecharModalConta()">Cancelar</button>
         <button class="dark" onclick="salvarContaForm()">Salvar conta</button>
@@ -1283,9 +1234,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <div><label>Data do pagamento</label><input id="mpData" type="date"></div>
         <div><label>Valor pago (R$)</label><input id="mpValor" type="number" step="0.01"></div>
         <div><label>Forma de pagamento</label><select id="mpForma"><option>Dinheiro</option><option>Pix</option><option>Transferência</option><option>Cartão</option><option>Boleto</option></select></div>
+      </div>
+      <details class="fin-det"><summary>Mais detalhes (opcional)</summary>
+      <div class="grid2">
         <div><label>Conta / caixa</label><input id="mpConta" placeholder="Ex: Caixa, Banco X"></div>
         <div style="grid-column:1/-1"><label>Observação</label><input id="mpObs" placeholder="Opcional"></div>
       </div>
+      </details>
       <div class="actions">
         <button class="gray" onclick="fecharModalPagamento()">Cancelar</button>
         <button class="dark" onclick="confirmarPagamentoConta()">Confirmar pagamento</button>
@@ -2113,13 +2068,13 @@ function renderTudo(){
   if(typeof renderCadastroRapido==='function') renderCadastroRapido();
   atualizarDashboard();
 }
-function abrir(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='notas'){try{renderNotas()}catch(e){}};titulo.innerText={dashboard:'Dashboard',orcamentos:'Orçamentos',os:'Ordens de Serviço',concluidos:'Serviços Concluídos',notas:'Nota Fiscal',fiados:'Fiados e Acordos',financeiro:'Financeiro',estoque:'Estoque',fornecedores:'Fornecedores',funcionarios:'Funcionários',clientes:'Clientes'}[id]}
+function abrir(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='notas'){try{renderNotas()}catch(e){}};if(id==='financeiro'){setTimeout(()=>{try{_finRenderAbaAtiva()}catch(e){}},0)};titulo.innerText={dashboard:'Dashboard',orcamentos:'Orçamentos',os:'Ordens de Serviço',concluidos:'Serviços Concluídos',notas:'Nota Fiscal',fiados:'Fiados e Acordos',financeiro:'Financeiro',estoque:'Estoque',fornecedores:'Fornecedores',funcionarios:'Funcionários',clientes:'Clientes'}[id]}
 function abrirPorId(id){const btn=[...document.querySelectorAll('nav button')].find(b=>b.getAttribute('onclick')?.includes("'" + id + "'"));abrir(id,btn)}
 
 function abrirFinanceiroHoje(){
   abrirPorId('financeiro');
   setTimeout(()=>{
-    const btn=[...document.querySelectorAll('.finance-tabs button')].find(b=>b.textContent.includes('Pagamentos'));
+    const btn=[...document.querySelectorAll('.finance-tabs button')].find(b=>(b.getAttribute('onclick')||'').includes("'finPagamentos'"));
     abrirFinanceiro('finPagamentos', btn);
     filtrarFinanceiro('hoje');
   },80);
@@ -2127,27 +2082,53 @@ function abrirFinanceiroHoje(){
 function abrirFinanceiroEntradasHoje(){
   abrirPorId('financeiro');
   setTimeout(()=>{
-    const btn=[...document.querySelectorAll('.finance-tabs button')].find(b=>b.textContent.includes('Painel Geral'));
+    const btn=[...document.querySelectorAll('.finance-tabs button')].find(b=>(b.getAttribute('onclick')||'').includes("'finPainel'"));
     abrirFinanceiro('finPainel', btn);
     if(typeof pgAbrirContasRecebidas==='function') pgAbrirContasRecebidas('hoje');
   },80);
 }
 
+
+/* ===== Financeiro mais leve: cada tela só é desenhada quando está aberta ===== */
+function _finAbaVisivel(subId){
+  const sec=document.getElementById('financeiro'), sub=document.getElementById(subId);
+  return !!(sec && sec.classList.contains('active') && sub && sub.classList.contains('active'));
+}
+(function(){
+  const mapa={renderMovimentacoes:'finMovimentacoes', renderCalendarioFinanceiro:'finCalendario', renderRelatorios:'finRelatorios',
+              renderFluxoCaixa:'finFluxo', renderPainelGeral:'finPainel', renderCategorias:'finCategorias', renderContasReceber:'finReceber'};
+  Object.entries(mapa).forEach(([nome,sub])=>{
+    const orig=window[nome]; if(typeof orig!=='function') return;
+    window[nome]=function(){ if(!_finAbaVisivel(sub)) return; return orig.apply(this, arguments); };
+  });
+})();
+function _finRenderAbaAtiva(){
+  const ativa=document.querySelector('#financeiro .finance-subsection.active'); if(!ativa) return;
+  const id=ativa.id;
+  try{
+    if(id==='finPagamentos'){ renderFinanceiro(window.filtroAtual||'todos'); renderCadastroRapido(); }
+    else if(id==='finPainel') renderPainelGeral();
+    else if(id==='finReceber') renderContasReceber();
+    else if(id==='finMovimentacoes'){ renderEntradas(); renderSaidas(); renderMovimentacoes(); }
+    else if(id==='finFluxo') renderFluxoCaixa();
+    else if(id==='finCalendario') renderCalendarioFinanceiro();
+    else if(id==='finCategorias') renderCategorias();
+    else if(id==='finRelatorios') renderRelatorios();
+  }catch(e){ console.error(e); }
+}
+function finToggleCadastro(abrir){
+  const w=document.getElementById('finCadastroWrap'); if(!w) return;
+  w.style.display = abrir ? '' : 'none';
+  if(abrir){ try{ renderCadastroRapido(); }catch(e){} w.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>document.getElementById('ccDescricao')?.focus(),200); }
+}
 function abrirFinanceiro(id,btn){
   document.querySelectorAll('.finance-subsection').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.finance-tabs button').forEach(b=>b.classList.remove('activeTab'));
-  if(btn)btn.classList.add('activeTab');
-  // renderFinanceiro() já cascateia sozinha pra Entradas, Saídas, Movimentações,
-  // Calendário e Resumo — chamar essas telas de novo aqui só duplicava o trabalho
-  // (e deixava a troca de aba lenta). Só Relatórios não faz parte dessa cadeia.
-  renderFinanceiro(window.filtroAtual||'todos');
-  renderRelatorios();
-  renderPainelGeral();
-  renderCategorias();
-  renderContasReceber();
-  renderFluxoCaixa();
-  renderCadastroRapido();
+  const _alvo = (btn && btn.closest && btn.closest('.fin-mais')) ? btn.closest('.fin-mais').querySelector('.fin-mais-btn') : btn;
+  if(_alvo)_alvo.classList.add('activeTab');
+  // só desenha a aba que foi aberta (antes desenhava todas as telas do Financeiro a cada clique)
+  _finRenderAbaAtiva();
 }
 
 function atualizarDashboard(){
