@@ -611,6 +611,19 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .cc-receb{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:4px 12px 12px;margin-top:10px}
 .cc-receb .cl-check{background:transparent;border:0;padding:8px 0 0}
 
+/* ===== Conferência (dez/2026) ===== */
+.cf-num{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.cf-num>div{background:#f9fafb;border:1px solid #eceef2;border-radius:12px;padding:10px 12px}
+.cf-num small{display:block;font-size:12px;color:#6b7280;font-weight:700}
+.cf-num b{font-size:18px;color:#111827;font-variant-numeric:tabular-nums}
+.cf-bloco{border-radius:12px;padding:12px 14px;margin-top:10px;border:1px solid #e5e7eb}
+.cf-bloco h4{font-size:14.5px;margin-bottom:4px}
+.cf-alerta{background:#fffbeb;border-color:#fde68a}
+.cf-ok{background:#f0fdf4;border-color:#bbf7d0}
+.cf-lista{max-height:220px;overflow:auto;background:#fff;border:1px solid #f3f4f6;border-radius:10px;padding:6px 10px;margin-top:8px;font-size:13px;line-height:1.9}
+
+.os-pagas-aviso{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -850,10 +863,19 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <button class="os-tab" onclick="abrirPorId('fiados')">Fiados <span class="contagem" id="fiadosTabContagem">0</span></button>
   </div>
 
-  <div class="cp-meses-barra" id="osMesesBarra" style="margin:0 0 12px"></div>
+  <div id="osPagasAviso" class="os-pagas-aviso" style="display:none"></div>
+    <div class="cp-meses-barra" id="osMesesBarra" style="margin:0 0 12px"></div>
     <div id="listaOS" class="ls-wrap"></div>
 </section>
 
+<div class="cp-modal-overlay" id="modalConferenciaOverlay">
+  <div class="cp-modal wide" style="max-width:1050px">
+    <h3 id="cfTitulo">Conferência com o Financeiro</h3>
+    <p class="muted" style="margin-top:4px">Compara os serviços concluídos do mês com as entradas do Financeiro. Nada é alterado sem você clicar e confirmar.</p>
+    <div id="cfCorpo"></div>
+    <div class="actions"><button class="gray" onclick="modalConferenciaOverlay.classList.remove('aberto')">Fechar</button></div>
+  </div>
+</div>
 <div class="cp-modal-overlay" id="modalConcluirOverlay">
   <div class="cp-modal">
     <h3>Concluir serviço / entregue ao cliente</h3>
@@ -883,6 +905,12 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div class="ap-so-aprovar"><label>Data da aprovação</label>
     <input type="date" id="apData"></div>
     <small class="muted ap-so-aprovar" style="display:block;margin-top:6px">Essa data fica registrada na OS e já vem sugerida quando você for lançar o recebimento no Financeiro.</small>
+    <div class="ap-so-aprovar cc-receb" style="margin-top:14px">
+      <label class="cl-check"><input type="checkbox" id="apJaPagou" onchange="document.getElementById('apPagoCampos').style.display=this.checked?'':'none'"> <span><b>Cliente já pagou o valor total</b> — lança o recebimento no Financeiro e a OS vai direto para Serviços Concluídos</span></label>
+      <div class="grid2" id="apPagoCampos" style="display:none;margin-top:8px">
+        <div><label>Forma de pagamento</label><select id="apPagoForma"><option>Pix</option><option>Dinheiro</option><option>Cartão débito</option><option>Cartão crédito</option><option>Transferência</option><option>Boleto</option></select></div>
+      </div>
+    </div>
     <div class="eq-box">
       <div class="eq-cab"><label>Quem vai fazer o serviço</label><span id="eqTotal" class="eq-total"></span></div>
       <div id="eqLista"></div>
@@ -934,6 +962,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div class="cl-ferramentas">
       <input id="buscaConcluidos" class="cl-busca" placeholder="Buscar por nome, placa ou veículo (no mês escolhido)..." oninput="pesquisarConcluidos()">
       <button class="gray" onclick="irParaMovimentacoesFinanceiro()" title="Movimentações no Financeiro">Ver no Financeiro</button>
+      <button class="dark" onclick="abrirConferencia()">🔎 Conferir com o Financeiro</button>
     </div>
   </div>
   <div class="cp-meses-barra" id="scMesesBarra" style="margin:0 0 12px"></div>
@@ -3258,6 +3287,7 @@ function abrirAprovacaoOrcamento(id){
   document.querySelector('#modalAprovacaoOverlay h3').innerText='Aprovar orçamento e virar OS';
   document.getElementById('apData').closest('.cp-modal').querySelectorAll('.ap-so-aprovar').forEach(e=>e.style.display='');
   window.eqForm=[{funcionarioId:'',pct:100}]; eqRender();
+  document.getElementById('apJaPagou').checked=false; document.getElementById('apPagoCampos').style.display='none';
   document.getElementById('modalAprovacaoOverlay').classList.add('aberto');
 }
 // ===== Equipe do serviço (um ou mais mecânicos, com % da produção) =====
@@ -3327,8 +3357,22 @@ async function confirmarAprovacaoOrcamento(){
   }
   const data=document.getElementById('apData').value;
   if(!data){ alert('Informe a data da aprovação.'); return; }
+  const jaPagou=document.getElementById('apJaPagou').checked, formaPg=document.getElementById('apPagoForma').value;
+  const qid=window.__aprovarQuoteId;
   fecharAprovacaoOrcamento();
-  await aprovarOrcamento(window.__aprovarQuoteId, data, eq);
+  await aprovarOrcamento(qid, data, eq);
+  if(jaPagou){
+    const k=serviceOrders.findIndex(o=>o.quoteId===qid); const o=serviceOrders[k];
+    if(o){
+      const valor=Math.max(0, Number(o.total||0)-_totalPagoOS(o));
+      if(valor>0){
+        const pid=Date.now()+Math.floor(Math.random()*100000), eid=pid+1;
+        (o.pagamentos=o.pagamentos||[]).push({id:pid, valor, data, forma:formaPg, obs:'Pago na aprovação', entradaId:eid});
+        entradas.push({id:eid, data, descricao:'OS - '+o.cliente+' - '+(o.veiculo||'')+' '+(o.placa||''), valor, forma:formaPg.toUpperCase(), origem:'Ordem de Serviço', osRef:o.quoteId});
+      }
+      await _finalizarOS(k, data);
+    }
+  }
 }
 async function aprovarOrcamento(id, dataAprovacao, equipe){
   try{
@@ -4567,6 +4611,10 @@ function renderOS(){
   _atualizarResumoOsFiados();
 
   const termo = normalizarTextoBusca(document.getElementById('osBusca')?.value||'');
+  { const pagas=serviceOrders.filter(o=>Number(o.total||0)>0 && _totalPagoOS(o)>=Number(o.total||0)-0.009);
+    const av=document.getElementById('osPagasAviso');
+    if(av){ av.style.display=pagas.length?'':'none';
+      av.innerHTML=`<span>✓ <b>${pagas.length} ${pagas.length===1?'OS já está totalmente paga':'OS já estão totalmente pagas'}</b> e ainda aparecem aqui.</span><button class="ls-b-concluir" onclick="moverOSPagasParaConcluidos()">Mover para Serviços Concluídos</button>`; } }
   // Mês da OS = mês da aprovação (ou do orçamento, nas antigas)
   const mesOS=o=>String(o.dataAprovacao||o.createdAt||'').slice(0,7);
   const mesAt=mesAtualISO();
@@ -4731,8 +4779,11 @@ async function confirmarPagamentoOS(){
 
     // se essa OS ainda está ativa (não veio de Fiados/Concluídos) e agora está totalmente
     // paga, ela já vai sozinha pra Serviços Concluídos — sem precisar de um botão à parte.
-    // (antes: OS totalmente paga ia sozinha para Concluídos. Agora ela fica na OS até você
-    // imprimir a guia e clicar em "Concluir / Entregue".)
+    // OS totalmente paga vai sozinha para Serviços Concluídos, com a data da aprovação
+    if(achado.tipo==='os' && _totalPagoOS(os) >= Number(os.total||0) - 0.009){
+      await _finalizarOS(achado.index, _dataHistoricaOS(os));
+      return;
+    }
 
     renderOS(); renderConcluidos(); renderFiados(); renderEntradas(); atualizarDashboard();
     const ok = await salvarAgora();
@@ -5040,6 +5091,69 @@ function renderConcluidos(){
   }).join('');
 }
 
+
+/* ===================== Conferência Concluídos x Financeiro ===================== */
+function _cfAnalisar(mes){
+  const servs=servicosConcluidos.filter(s=>String(s.data||'').slice(0,7)===mes);
+  const semEntrada=[], mesDiferente=[];
+  servs.forEach(s=>{
+    (s.pagamentos||[]).forEach(p=>{
+      const temPorId = p.entradaId && entradas.some(e=>String(e.id)===String(p.entradaId));
+      const temParecida = entradas.some(e=>String(e.osRef)===String(s.quoteId) && Math.abs(Number(e.valor||0)-Number(p.valor||0))<0.01);
+      if(!temPorId && !temParecida) semEntrada.push({s,p});
+    });
+    const datas=(s.pagamentos||[]).map(p=>String(p.data||'').slice(0,10)).filter(Boolean).sort();
+    const ultimo=datas[datas.length-1];
+    if(ultimo && ultimo.slice(0,7)!==String(s.data||'').slice(0,7)) mesDiferente.push({s, novaData:ultimo});
+  });
+  return {servs, semEntrada, mesDiferente};
+}
+function abrirConferencia(){
+  const mes = window.scMes || mesAtualISO();
+  const r=_cfAnalisar(mes); window.__cf=r;
+  const l=_mesLabelPt(mes);
+  cfTitulo.innerText='Conferência — '+l.charAt(0).toUpperCase()+l.slice(1);
+  const totSem=r.semEntrada.reduce((a,x)=>a+Number(x.p.valor||0),0);
+  const pagoServ=r.servs.reduce((a,s)=>a+_totalPagoOS(s),0);
+  const entMes=entradas.filter(e=>String(e.data||'').slice(0,7)===mes).reduce((a,e)=>a+Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0),0);
+  cfCorpo.innerHTML = `
+    <div class="cf-num"><div><small>Serviços concluídos no mês</small><b>${r.servs.length}</b></div><div><small>Pago nesses serviços</small><b>${moeda(pagoServ)}</b></div><div><small>Entradas do Financeiro no mês</small><b>${moeda(entMes)}</b></div></div>
+
+    <div class="cf-bloco ${r.semEntrada.length?'cf-alerta':'cf-ok'}">
+      <h4>${r.semEntrada.length?'⚠':'✓'} Pagamentos sem entrada no Financeiro: ${r.semEntrada.length}${r.semEntrada.length?' · '+moeda(totSem):''}</h4>
+      ${r.semEntrada.length?`<p class="muted">Estes pagamentos estão gravados no serviço, mas não existem como entrada no Financeiro — por isso não aparecem no relatório.</p>
+      <div class="cf-lista">${r.semEntrada.map(x=>`<div>${dataBR(x.p.data)} · <b>${escapeHtml(x.s.cliente||'-')}</b> ${escapeHtml(x.s.placa||'')} · ${moeda(x.p.valor)} · ${escapeHtml(x.p.forma||'')}</div>`).join('')}</div>
+      <button class="ls-b-verde" style="margin-top:10px" onclick="cfCriarEntradas()">Criar estas ${r.semEntrada.length} entradas no Financeiro (na data de cada pagamento)</button>`:'<p class="muted">Todos os pagamentos destes serviços já estão no Financeiro.</p>'}
+    </div>
+
+    <div class="cf-bloco ${r.mesDiferente.length?'cf-alerta':'cf-ok'}">
+      <h4>${r.mesDiferente.length?'⚠':'✓'} Concluídos em um mês, pagos em outro: ${r.mesDiferente.length}</h4>
+      ${r.mesDiferente.length?`<p class="muted">Estes serviços foram pagos em outro mês, mas a data de conclusão ficou neste mês. Se o serviço foi feito no mês do pagamento, dá para corrigir a data (os pagamentos e o Financeiro não mudam).</p>
+      <div class="cf-lista">${r.mesDiferente.map(x=>`<div><b>${escapeHtml(x.s.cliente||'-')}</b> ${escapeHtml(x.s.placa||'')} · concluído ${dataBR(x.s.data)} → pago ${dataBR(x.novaData)}</div>`).join('')}</div>
+      <button class="ls-b-cinza" style="margin-top:10px" onclick="cfAjustarDatas()">Mudar a data de conclusão destes ${r.mesDiferente.length} para a data do pagamento</button>`:'<p class="muted">As datas de conclusão batem com o mês dos pagamentos.</p>'}
+    </div>`;
+  modalConferenciaOverlay.classList.add('aberto');
+}
+async function cfCriarEntradas(){
+  const r=window.__cf; if(!r||!r.semEntrada.length) return;
+  if(!confirm('Criar '+r.semEntrada.length+' entradas no Financeiro, cada uma na data do pagamento?\n\nDepois confira o aviso de "possíveis duplicados", caso algum valor também tenha sido lançado à mão.')) return;
+  r.semEntrada.forEach(({s,p})=>{
+    const eid=Date.now()+Math.floor(Math.random()*1000000);
+    entradas.push({id:eid, data:String(p.data||s.data).slice(0,10), descricao:'OS - '+(s.cliente||'')+' - '+(s.veiculo||'')+' '+(s.placa||''), valor:Number(p.valor||0), forma:String(p.forma||'').toUpperCase(), origem:'Ordem de Serviço', osRef:s.quoteId});
+    p.entradaId=eid;
+  });
+  const ok=await salvarAgora();
+  renderConcluidos(); atualizarDashboard(); abrirConferencia();
+  alert(ok?'Pronto! Entradas criadas no Financeiro.':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
+async function cfAjustarDatas(){
+  const r=window.__cf; if(!r||!r.mesDiferente.length) return;
+  if(!confirm('Mudar a data de conclusão de '+r.mesDiferente.length+' serviços para a data do último pagamento de cada um?')) return;
+  r.mesDiferente.forEach(({s,novaData})=>{ s.data=novaData; });
+  const ok=await salvarAgora();
+  renderConcluidos(); atualizarDashboard(); abrirConferencia();
+  alert(ok?'Pronto! Datas corrigidas — os serviços agora aparecem no mês em que foram pagos.':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
 // Corrige o mês de um serviço concluído (ex.: foi para novembro e era dezembro).
 // Só muda a data de conclusão — não mexe nos pagamentos nem nas entradas do Financeiro.
 async function scAlterarData(id){
@@ -5161,6 +5275,24 @@ function _dataHistoricaOS(o){
   const pags=(o.pagamentos||[]).map(p=>String(p.data||'').slice(0,10)).filter(Boolean).sort();
   if(pags.length) return pags[pags.length-1];
   return String(o.createdAt||'').slice(0,10) || dataHojeISO();
+}
+// Move para Concluídos todas as OS já totalmente pagas, cada uma com a data da aprovação
+// (ou do último pagamento / do orçamento, nas antigas). Não lança nada novo no Financeiro.
+async function moverOSPagasParaConcluidos(){
+  const pagas=serviceOrders.filter(o=>Number(o.total||0)>0 && _totalPagoOS(o)>=Number(o.total||0)-0.009);
+  if(!pagas.length) return;
+  const lista=pagas.map(o=>`• ${o.cliente||'-'} ${o.placa||''} — ${moeda(o.total)} — vai para ${dataBR(_dataHistoricaOS(o))}`).join('\n');
+  if(!confirm(`Mover ${pagas.length} OS totalmente pagas para Serviços Concluídos?\n\n${lista}\n\nCada uma entra no mês da data acima. Os pagamentos e o Financeiro não mudam.`)) return;
+  window.__lote=true;
+  try{
+    for(let k=serviceOrders.length-1;k>=0;k--){
+      const o=serviceOrders[k];
+      if(Number(o.total||0)>0 && _totalPagoOS(o)>=Number(o.total||0)-0.009) await _finalizarOS(k, _dataHistoricaOS(o));
+    }
+  } finally { window.__lote=false; }
+  renderOS(); renderConcluidos(); renderEntradas(); atualizarDashboard();
+  const ok=await salvarAgora();
+  alert(ok?'Pronto! As OS pagas foram para Serviços Concluídos. Use "Conferir com o Financeiro" lá para checar as entradas.':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
 }
 function abrirConcluirOS(i){
   const o=serviceOrders[i]; if(!o) return;
