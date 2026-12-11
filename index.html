@@ -583,6 +583,37 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .bol-aviso{color:#b45309;font-weight:700}
 .cp-tag-bol{cursor:pointer;background:#111827;color:#fbbf24}
 .cp-tag-ext{background:#ecfdf5;color:#047857}
+/* ===== Estoque (visual novo, dez/2026) ===== */
+.et-btn-nf{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;background:#111827;color:#fbbf24;font-weight:800;font-size:14px;border-radius:12px;padding:11px 16px;white-space:nowrap}
+.et-btn-nf:hover{background:#000}
+.et-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.et-kpis>div{background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:14px 16px}
+.et-kpis small{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#9ca3af}
+.et-kpis b{display:block;font-size:20px;color:#111827;margin-top:4px;font-variant-numeric:tabular-nums}
+.et-kpis span{display:block;font-size:12px;color:#9ca3af;margin-top:2px}
+.et-tabela tbody tr.et-linha{cursor:pointer}
+.et-tabela td:first-child{border-left:4px solid transparent}
+.et-tabela tr.et-baixo td:first-child{border-left-color:#f59e0b}
+.et-tabela tr.et-zerado td:first-child{border-left-color:#dc2626}
+.et-tabela tr.et-ok td:first-child{border-left-color:#16a34a}
+.et-tabela tr.et-serv td:first-child{border-left-color:#d1d5db}
+.et-grupo td{background:#f7f8fa !important;color:#c2660a;font-weight:800;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;padding:6px 14px !important;cursor:default}
+.et-qtd{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.et-qtd button{background:#f3f4f6;color:#374151;padding:4px 10px;font-size:14px;font-weight:800;border-radius:8px}
+.et-qtd button:hover{background:#111827;color:#fff}
+.et-qtd b{min-width:44px;text-align:center;font-size:14px;color:#111827;font-variant-numeric:tabular-nums}
+.et-alerta{display:block;font-size:11.5px;font-weight:700;margin-top:3px}
+.et-alerta.baixo{color:#b45309}.et-alerta.zerado{color:#b91c1c}
+.et-lucro{font-weight:800;color:#15803d;white-space:nowrap}
+.et-lucro.neg{color:#b91c1c}
+.et-tabela td:nth-child(6) .ls-sub{white-space:nowrap}
+.et-conv{margin-top:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f}
+.et-compras{background:#fff;border:1px solid #e6e8ec;border-radius:16px;padding:14px 18px;margin-top:16px}
+.et-compras h4{margin:0 0 8px;font-size:14px}
+.et-compra{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13.5px}
+.et-compra:last-child{border-bottom:0}
+.et-compra small{color:#9ca3af}
+@media(max-width:950px){.et-kpis{grid-template-columns:1fr 1fr}}
 #itSugBox{position:fixed;z-index:10001;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:320px;overflow:auto;display:none;min-width:320px}
 #itSugBox .it-sug{padding:8px 12px;cursor:pointer;border-bottom:1px solid #f3f4f6;display:flex;justify-content:space-between;gap:12px;align-items:center}
 #itSugBox .it-sug:last-child{border-bottom:0}
@@ -1758,35 +1789,67 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 </section>
 <section id="estoque" class="section">
-  <div class="panel">
-    <h3 id="estoqueTitulo">Cadastro de peças e serviços</h3>
-    <p class="muted">Cadastre aqui as peças (com controle de quantidade) e os serviços/mão de obra (sem estoque) que você usa nos orçamentos. Depois é só puxar direto na tela de Orçamento.</p>
-    <div class="grid">
-      <div><label>Tipo</label><select id="etTipo" onchange="etAtualizarCampos()"><option>Peça</option><option>Serviço</option></select></div>
-      <div><label>Nome</label><input id="etNome" placeholder="Ex: Pastilha de freio, Troca de óleo..."></div>
-      <div><label>Categoria</label><input id="etCategoria" placeholder="Ex: Freios, Motor, Elétrica"></div>
-      <div id="etCampoFornecedor"><label>Fornecedor</label><input id="etFornecedor" placeholder="Opcional"></div>
-      <div><label>Custo unitário (opcional)</label><input id="etCusto" type="number" step="0.01" placeholder="Deixe em branco se não souber"></div>
-      <div><label>Preço de venda</label><input id="etVenda" type="number" step="0.01"></div>
-      <div id="etCampoQtd"><label>Quantidade em estoque</label><input id="etQtd" type="number" step="1" placeholder="0"></div>
-      <div id="etCampoMinimo"><label>Estoque mínimo (alerta)</label><input id="etMinimo" type="number" step="1" placeholder="Ex: 2"></div>
-      <div style="grid-column:1/-1"><label>Observações</label><input id="etObs" placeholder="Opcional"></div>
+  <div class="cl-topo">
+    <div class="cl-resumo">
+      <div class="cl-chip ativo" data-filtro="" onclick="etFiltrar(this)"><strong id="etQtdTodos">0</strong><span>Todos</span></div>
+      <div class="cl-chip" data-filtro="peca" onclick="etFiltrar(this)"><strong id="etQtdPecas">0</strong><span>Peças</span></div>
+      <div class="cl-chip" data-filtro="servico" onclick="etFiltrar(this)"><strong id="etQtdServicos">0</strong><span>Serviços</span></div>
+      <div class="cl-chip" data-filtro="baixo" onclick="etFiltrar(this)"><strong id="etQtdBaixo">0</strong><span>Estoque baixo</span></div>
+      <div class="cl-chip" data-filtro="zerado" onclick="etFiltrar(this)"><strong id="etQtdZerado">0</strong><span>Sem estoque</span></div>
     </div>
-    <div class="actions">
-      <button class="dark" onclick="salvarItemEstoque()" id="btnSalvarEstoque">Salvar</button>
-      <button class="gray" onclick="limparFormEstoque()">Cancelar / Limpar</button>
+    <div class="cl-ferramentas">
+      <input id="etBusca" class="cl-busca" placeholder="Buscar por nome, categoria ou fornecedor..." oninput="renderEstoque()">
+      <label class="et-btn-nf" title="Use o arquivo XML da nota que o fornecedor manda por e-mail">📄 Entrada pela nota (XML)<input type="file" id="nfcArquivo" accept=".xml,.XML" style="display:none" onchange="nfcLerArquivo(this.files[0]); this.value=''"></label>
+      <button class="orc-btn-novo" onclick="abrirNovoItemEstoque()">+ Novo item</button>
     </div>
   </div>
 
-  <div class="panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-      <h3>Peças e serviços cadastrados</h3>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <label class="btn-nova" style="cursor:pointer;margin:0" title="Use o arquivo XML da nota que o fornecedor manda por e-mail">📄 Entrada pela nota de compra (XML)<input type="file" id="nfcArquivo" accept=".xml,.XML" style="display:none" onchange="nfcLerArquivo(this.files[0]); this.value=''"></label>
-        <input id="etBusca" class="inline-input" style="max-width:260px" placeholder="Buscar por nome..." oninput="renderEstoque()">
+  <div class="et-kpis">
+    <div><small>Valor em estoque (pelo custo)</small><b id="etValorCusto">R$ 0,00</b><span>o que você pagou pelas peças paradas</span></div>
+    <div><small>Valor se vender tudo</small><b id="etValorVenda">R$ 0,00</b><span>pelo preço de venda cadastrado</span></div>
+    <div><small>Lucro previsto</small><b id="etLucroPrev">R$ 0,00</b><span>diferença entre venda e custo</span></div>
+    <div><small>Última nota de compra</small><b id="etUltCompra">—</b><span id="etUltCompraSub">nenhuma ainda</span></div>
+  </div>
+
+  <div class="ls-wrap">
+    <table class="ls-tabela et-tabela">
+      <thead><tr><th>Item</th><th>Categoria / Fornecedor</th><th>Quantidade</th><th>Custo</th><th>Venda</th><th>Lucro</th><th></th></tr></thead>
+      <tbody id="listaEstoque"></tbody>
+    </table>
+  </div>
+
+  <div class="et-compras" id="etComprasWrap" style="display:none">
+    <h4>Últimas notas de compra</h4>
+    <div id="etListaCompras"></div>
+  </div>
+
+  <div class="cp-modal-overlay" id="modalEstoqueOverlay">
+    <div class="cp-modal wide cl-modal" style="max-width:720px">
+      <div class="cl-modal-cab">
+        <h3 id="estoqueTitulo">Novo item</h3>
+        <button class="cl-fechar" onclick="limparFormEstoque()" title="Fechar">×</button>
+      </div>
+      <div class="grid">
+        <div><label>Tipo</label><select id="etTipo" onchange="etAtualizarCampos()"><option>Peça</option><option>Serviço</option></select></div>
+        <div><label>Nome</label><input id="etNome" placeholder="Ex: Óleo 5W30 sintético 1L, Troca de óleo..."></div>
+        <div><label>Categoria</label><input id="etCategoria" placeholder="Ex: Lubrificantes, Freios, Motor"></div>
+        <div id="etCampoFornecedor"><label>Fornecedor</label><input id="etFornecedor" placeholder="Opcional"></div>
+        <div><label>Custo unitário (o que você pagou)</label><input id="etCusto" type="number" step="0.01" placeholder="Deixe em branco se não souber"></div>
+        <div><label>Preço de venda</label><input id="etVenda" type="number" step="0.01"></div>
+        <div id="etCampoQtd"><label>Quantidade em estoque</label><div style="display:flex;gap:6px"><input id="etQtd" type="number" step="any" placeholder="0"><select id="etUnidade" style="max-width:110px"><option value="un.">unidades</option><option value="L">litros</option><option value="kg">kg</option><option value="m">metros</option><option value="par">pares</option><option value="jogo">jogos</option></select></div></div>
+        <div id="etCampoMinimo"><label>Estoque mínimo (avisa quando chegar)</label><input id="etMinimo" type="number" step="1" placeholder="Ex: 6"></div>
+        <div style="grid-column:1/-1"><label>Observações</label><input id="etObs" placeholder="Opcional"></div>
+      </div>
+      <div class="et-conv" id="etConvWrap">
+        <b>📦 Lançou a caixa ou o balde inteiro?</b> Diga quanto vem em cada um e o sistema divide o custo (e o preço de venda) e multiplica a quantidade.
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">Cada 1 que está lançado tem <input id="etConvN" type="number" step="any" min="0" placeholder="Ex: 20" style="width:90px"> <select id="etConvUn" style="width:110px"><option value="L">litros</option><option value="un.">unidades</option></select> <button class="gray" onclick="etConverterEmbalagem()">Converter</button></div>
+        <small id="etConvMsg" class="ls-sub"></small>
+      </div>
+      <div class="actions" style="justify-content:flex-end;margin-top:14px">
+        <button class="gray" onclick="limparFormEstoque()">Cancelar</button>
+        <button class="dark" onclick="salvarItemEstoque()" id="btnSalvarEstoque">Salvar</button>
       </div>
     </div>
-    <div id="listaEstoque"></div>
   </div>
 </section>
 <div class="cp-modal-overlay" id="modalNFCompraOverlay">
@@ -1797,7 +1860,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div id="nfcAviso"></div>
     <div class="ext-tabela-wrap">
       <table class="ls-tabela nfc-tabela">
-        <thead><tr><th style="width:30px"></th><th>Produto na nota</th><th style="width:90px">Qtd</th><th style="width:130px">Custo unit.</th><th style="width:300px">No estoque</th></tr></thead>
+        <thead><tr><th style="width:30px"></th><th>Produto na nota</th><th style="width:190px">Cada item da nota tem</th><th style="width:110px">Entra no estoque</th><th style="width:130px">Custo</th><th style="width:280px">No estoque</th></tr></thead>
         <tbody id="nfcLinhas"></tbody>
       </table>
     </div>
@@ -2796,7 +2859,7 @@ function renderItens(){
     const total = Number(it.qtd||0)*Number(it.valor||0);
     itensEditaveis.innerHTML += `<div class="item-row">
       <input placeholder="Descrição (digite para buscar no estoque)" autocomplete="off" class="${it.estoqueId?'it-estoque':''}" title="${it.estoqueId?'Item puxado do estoque — dá baixa quando o serviço for concluído':''}" value="${escapeHtml(it.desc||'')}" oninput="itDescInput(this,${i})" onfocus="itSugAbrir(this,${i})" onkeydown="itSugTecla(event,${i})" onblur="itSugFechar(); renderItens()">
-      <input type="number" min="0" step="1" value="${it.qtd??1}" onchange="currentItems[${i}].qtd=Number(this.value); renderItens(); atualizarTotalAtual()">
+      <input type="number" min="0" step="any" value="${it.qtd??1}" onchange="currentItems[${i}].qtd=Number(this.value); renderItens(); atualizarTotalAtual()">
       <input type="number" min="0" step="0.01" placeholder="opcional" value="${it.valorBruto??''}" onchange="currentItems[${i}].valorBruto=this.value; recalcVendaItem(${i})">
       <input type="number" min="0" step="0.1" placeholder="opcional" value="${it.lucroPct??''}" onchange="currentItems[${i}].lucroPct=this.value; recalcVendaItem(${i})">
       <input type="number" min="0" step="0.01" value="${Number(it.valor||0).toFixed(2)}" onchange="currentItems[${i}].valor=Number(this.value); renderItens(); atualizarTotalAtual()">
@@ -2839,9 +2902,9 @@ function itSugAbrir(el,i){
   if(!achados.length){ itSugFechar(); return; }
   window._itSug={i, ids:achados.map(x=>x.id), ativo:0};
   box.innerHTML='<div class="it-sug-topo">Do estoque — ou continue digitando para um item livre</div>'+achados.map((x,k)=>{
-    const custo=(x.custo!==''&&x.custo!=null)?'Pago '+moeda(x.custo):'sem custo';
+    const custo=(x.custo!==''&&x.custo!=null)?'Pago '+moeda(x.custo)+(x.unidade==='L'?' o litro':''):'sem custo';
     const venda=Number(x.venda||0)>0?' · Venda '+moeda(x.venda):'';
-    const q = x.tipo==='Peça' ? `<span class="it-q ${Number(x.quantidade||0)<=0?'zero':''}">${Number(x.quantidade||0)} un.</span>` : '<span class="it-q" style="color:#6b7280">serviço</span>';
+    const q = x.tipo==='Peça' ? `<span class="it-q ${Number(x.quantidade||0)<=0?'zero':''}">${_etQtdTxt(x)}</span>` : '<span class="it-q" style="color:#6b7280">serviço</span>';
     return `<div class="it-sug ${k===0?'ativo':''}" onmousedown="event.preventDefault(); itSugEscolher('${x.id}')"><div><b>${escapeHtml(x.nome||'')}</b><small>${custo}${venda}${x.fornecedor?' · '+escapeHtml(x.fornecedor):''}</small></div>${q}</div>`;
   }).join('');
   const r=el.getBoundingClientRect();
@@ -3128,18 +3191,45 @@ function duplicarServicoParaOrcamento(sId){
 
 /* ===== Estoque de peças e serviços ===== */
 let editingEstoqueId=null;
+function etConverterEmbalagem(){
+  const n=Number(String(document.getElementById('etConvN').value).replace(',','.'));
+  if(!(n>0)){ alert('Informe quanto vem em cada um (ex.: 20 para um balde de 20 litros).'); return; }
+  const q=Number(etQtd.value||0), c=etCusto.value===''?null:Number(etCusto.value), v=Number(etVenda.value||0);
+  etQtd.value=+(q*n).toFixed(3);
+  if(c!=null) etCusto.value=+(c/n).toFixed(2);
+  if(v>0) etVenda.value=+(v/n).toFixed(2);
+  etUnidade.value=document.getElementById('etConvUn').value;
+  document.getElementById('etConvN').value='';
+  document.getElementById('etConvMsg').innerText='Convertido: '+etQtd.value+' '+etUnidade.value+(c!=null?' · custo '+moeda(etCusto.value)+' cada':'')+'. Confira e clique em Salvar alterações.';
+}
 function etAtualizarCampos(){
   const peca = etTipo.value==='Peça';
+  const cw=document.getElementById('etConvWrap'); if(cw) cw.style.display = peca ? '' : 'none';
   document.getElementById('etCampoQtd').style.display = peca ? 'block' : 'none';
   document.getElementById('etCampoMinimo').style.display = peca ? 'block' : 'none';
   document.getElementById('etCampoFornecedor').style.display = peca ? 'block' : 'none';
 }
+function abrirNovoItemEstoque(){
+  limparFormEstoque();
+  if(document.getElementById('estoqueTitulo')) estoqueTitulo.innerText='Novo item';
+  document.getElementById('modalEstoqueOverlay').classList.add('aberto');
+  setTimeout(()=>etNome.focus(),60);
+}
+function etFiltrar(el){
+  document.querySelectorAll('#estoque .cl-chip').forEach(x=>x.classList.remove('ativo'));
+  el.classList.add('ativo');
+  window.etFiltroAtual=el.getAttribute('data-filtro')||'';
+  renderEstoque();
+}
 function limparFormEstoque(){
   editingEstoqueId=null;
+  const _ov=document.getElementById('modalEstoqueOverlay'); if(_ov) _ov.classList.remove('aberto');
   etTipo.value='Peça'; etNome.value=''; etCategoria.value=''; etFornecedor.value='';
   etCusto.value=''; etVenda.value=''; etQtd.value=''; etMinimo.value=''; etObs.value='';
+  if(document.getElementById('etUnidade')) etUnidade.value='un.';
+  if(document.getElementById('etConvMsg')) etConvMsg.innerText='';
   etAtualizarCampos();
-  if(document.getElementById('estoqueTitulo')) estoqueTitulo.innerText='Cadastro de peças e serviços';
+  if(document.getElementById('estoqueTitulo')) estoqueTitulo.innerText='Novo item';
   if(document.getElementById('btnSalvarEstoque')) btnSalvarEstoque.innerText='Salvar';
 }
 function salvarItemEstoque(){
@@ -3151,6 +3241,7 @@ function salvarItemEstoque(){
     custo: etCusto.value===''?'':Number(etCusto.value),
     venda: Number(etVenda.value||0),
     quantidade: tipo==='Peça' ? Number(etQtd.value||0) : null,
+    unidade: tipo==='Peça' ? (document.getElementById('etUnidade')?.value||'un.') : '',
     minimo: tipo==='Peça' ? Number(etMinimo.value||0) : null,
     obs: etObs.value.trim()
   };
@@ -3170,10 +3261,12 @@ function editarItemEstoque(id){
   etTipo.value=it.tipo||'Peça'; etNome.value=it.nome||''; etCategoria.value=it.categoria||'';
   etFornecedor.value=it.fornecedor||''; etCusto.value=it.custo===''||it.custo==null?'':it.custo;
   etVenda.value=it.venda||''; etQtd.value=it.quantidade??''; etMinimo.value=it.minimo??''; etObs.value=it.obs||'';
+  if(document.getElementById('etUnidade')) etUnidade.value=it.unidade||'un.';
+  if(document.getElementById('etConvMsg')) etConvMsg.innerText='';
   etAtualizarCampos();
   if(document.getElementById('estoqueTitulo')) estoqueTitulo.innerText='Editando: '+(it.nome||'');
   if(document.getElementById('btnSalvarEstoque')) btnSalvarEstoque.innerText='Salvar alterações';
-  estoqueTitulo.scrollIntoView({behavior:'smooth'});
+  document.getElementById('modalEstoqueOverlay').classList.add('aberto');
 }
 function excluirItemEstoque(id){
   if(!confirm('Tem certeza de que deseja excluir este registro? Esta ação não poderá ser desfeita.'))return;
@@ -3187,37 +3280,82 @@ function ajustarEstoque(id,delta){
   renderEstoque();
   salvarAgora();
 }
+function _etStatus(it){
+  if(it.tipo!=='Peça') return 'serv';
+  const q=Number(it.quantidade||0), m=Number(it.minimo||0);
+  if(q<=0) return 'zerado';
+  if(m>0 && q<=m) return 'baixo';
+  return 'ok';
+}
 function renderEstoque(){
   const lista=document.getElementById('listaEstoque');
   if(!lista)return;
-  const busca=(document.getElementById('etBusca')?.value||'').trim().toLowerCase();
-  const itens=[...estoque]
-    .filter(it=>!busca || String(it.nome||'').toLowerCase().includes(busca))
-    .sort((a,b)=>(a.nome||'').localeCompare((b.nome||''),'pt',{sensitivity:'base'}));
-  if(itens.length===0){ lista.innerHTML='<p class="muted">Nenhum item cadastrado ainda.</p>'; return; }
-  lista.innerHTML = itens.map(it=>{
-    const baixo = it.tipo==='Peça' && Number(it.minimo||0)>0 && Number(it.quantidade||0)<=Number(it.minimo||0);
-    const badgeTipo = it.tipo==='Peça' ? '<span class="badge blue">Peça</span>' : '<span class="badge gray">Serviço</span>';
-    const badgeEstoque = it.tipo==='Peça' ? (baixo ? '<span class="badge red">Estoque baixo</span>' : '<span class="badge green">Em estoque</span>') : '';
-    const controleQtd = it.tipo==='Peça' ? `
-      <div class="actions" style="margin-top:6px">
-        <button class="gray" onclick="ajustarEstoque('${it.id}',-1)">-1</button>
-        <span style="font-weight:800;padding:0 6px">${Number(it.quantidade||0)} un.</span>
-        <button class="gray" onclick="ajustarEstoque('${it.id}',1)">+1</button>
-      </div>` : '';
-    return `<div class="client-card">
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
-        <strong>${escapeHtml(it.nome||'')}</strong>
-        <span>${badgeTipo} ${badgeEstoque}</span>
-      </div>
-      <small>Categoria: ${escapeHtml(it.categoria||'-')} ${it.fornecedor?(' | Fornecedor: '+escapeHtml(it.fornecedor)):''} | Venda: ${moeda(it.venda)}${(it.custo!==''&&it.custo!=null)?(' | Custo: '+moeda(it.custo)):''}</small>
-      ${controleQtd}
-      <div class="actions">
-        <button onclick="editarItemEstoque('${it.id}')">Editar</button>
-        <button class="red" onclick="excluirItemEstoque('${it.id}')">Excluir</button>
-      </div>
-    </div>`;
-  }).join('');
+  const setTxt=(id,t)=>{const el=document.getElementById(id); if(el) el.innerText=t;};
+  const pecas=estoque.filter(x=>x.tipo==='Peça');
+  setTxt('etQtdTodos', estoque.length);
+  setTxt('etQtdPecas', pecas.length);
+  setTxt('etQtdServicos', estoque.length-pecas.length);
+  setTxt('etQtdBaixo', pecas.filter(x=>_etStatus(x)==='baixo').length);
+  setTxt('etQtdZerado', pecas.filter(x=>_etStatus(x)==='zerado').length);
+  const vCusto=pecas.reduce((t,x)=>t+Math.max(0,Number(x.quantidade||0))*Number(x.custo||0),0);
+  const vVenda=pecas.reduce((t,x)=>t+Math.max(0,Number(x.quantidade||0))*Number(x.venda||0),0);
+  setTxt('etValorCusto', moeda(vCusto)); setTxt('etValorVenda', moeda(vVenda)); setTxt('etLucroPrev', moeda(vVenda-vCusto));
+  const compras=[...(comprasEstoque||[])].sort((a,b)=>String(b.lancadoEm||b.data||'').localeCompare(String(a.lancadoEm||a.data||'')) || (b.id-a.id));
+  if(compras.length){
+    setTxt('etUltCompra', moeda(compras[0].total));
+    setTxt('etUltCompraSub', (compras[0].fornecedor||'-')+' · '+(compras[0].data?dataBR(compras[0].data):''));
+    document.getElementById('etComprasWrap').style.display='';
+    document.getElementById('etListaCompras').innerHTML=compras.slice(0,6).map(c=>`<div class="et-compra"><div><b>${escapeHtml(c.fornecedor||'-')}</b> <small>· NF ${escapeHtml(c.numero||'-')} · ${c.data?dataBR(c.data):''}</small><small style="display:block">${(c.itens||[]).length} produto(s): ${escapeHtml((c.itens||[]).slice(0,4).map(x=>x.nome+' ('+x.qtd+')').join(', '))}${(c.itens||[]).length>4?'…':''}</small></div><b>${moeda(c.total)}</b></div>`).join('');
+  } else {
+    setTxt('etUltCompra','—'); setTxt('etUltCompraSub','nenhuma ainda');
+    const w=document.getElementById('etComprasWrap'); if(w) w.style.display='none';
+  }
+
+  const busca=_itNorm(document.getElementById('etBusca')?.value||'').trim();
+  const termos=busca.split(/\s+/).filter(Boolean);
+  const filtro=window.etFiltroAtual||'';
+  const itens=[...estoque].filter(it=>{
+    if(termos.length){ const n=_itNorm((it.nome||'')+' '+(it.categoria||'')+' '+(it.fornecedor||'')); if(!termos.every(t=>n.includes(t))) return false; }
+    const st=_etStatus(it);
+    if(filtro==='peca') return it.tipo==='Peça';
+    if(filtro==='servico') return it.tipo!=='Peça';
+    if(filtro==='baixo') return st==='baixo';
+    if(filtro==='zerado') return st==='zerado';
+    return true;
+  }).sort((a,b)=>(a.tipo===b.tipo?0:(a.tipo==='Peça'?-1:1)) || String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}));
+  if(itens.length===0){
+    lista.innerHTML=`<tr><td colspan="7" class="ls-vazio">${estoque.length?'Nenhum item encontrado para esse filtro.':'Nenhum item cadastrado ainda. Use “+ Novo item” ou dê entrada pela nota de compra.'}</td></tr>`;
+    return;
+  }
+  let grupo=null; const partes=[];
+  itens.forEach(it=>{
+    const g = it.tipo==='Peça' ? 'Peças' : 'Serviços e mão de obra';
+    if(g!==grupo){ grupo=g; partes.push(`<tr class="et-grupo"><td colspan="7">${g}</td></tr>`); }
+    const st=_etStatus(it), id=String(it.id).replace(/'/g,'');
+    const temCusto = it.custo!=='' && it.custo!=null;
+    const custo=Number(it.custo||0), venda=Number(it.venda||0);
+    const lucro = (temCusto && custo>0 && venda>0) ? `<span class="et-lucro ${venda<custo?'neg':''}">${venda>=custo?'+':''}${Math.round((venda/custo-1)*100)}%</span><small class="ls-sub">${moeda(venda-custo)} por ${it.unidade==='L'?'litro':_etUn(it)}</small>` : '<span class="ls-sub">—</span>';
+    const qtdHtml = it.tipo==='Peça'
+      ? `<div class="et-qtd" onclick="event.stopPropagation()"><button onclick="ajustarEstoque('${id}',-1)" title="Tirar 1">−</button><b>${_etQtdTxt(it)}</b><button onclick="ajustarEstoque('${id}',1)" title="Somar 1">+</button></div>${st==='zerado'?'<span class="et-alerta zerado">Sem estoque</span>':st==='baixo'?`<span class="et-alerta baixo">Estoque baixo (mín. ${Number(it.minimo||0)})</span>`:(Number(it.minimo||0)>0?`<span class="ls-sub">mín. ${Number(it.minimo)}</span>`:'')}`
+      : '<span class="ls-sub">não controla quantidade</span>';
+    partes.push(`<tr class="et-linha et-${st}" onclick="editarItemEstoque('${id}')">
+      <td><div class="ls-nome">${escapeHtml(it.nome||'(sem nome)')}</div>${it.obs?`<small class="ls-sub">${escapeHtml(it.obs)}</small>`:''}</td>
+      <td>${escapeHtml(it.categoria||'—')}${it.fornecedor?`<small class="ls-sub">${escapeHtml(it.fornecedor)}</small>`:''}</td>
+      <td>${qtdHtml}</td>
+      <td class="ls-valor">${temCusto?`<strong>${moeda(custo)}</strong>${it.tipo==='Peça'?`<small class="ls-sub">por ${it.unidade==='L'?'litro':_etUn(it)}</small>`:''}`:'<span class="ls-sub">sem custo</span>'}</td>
+      <td class="ls-valor">${venda>0?`<strong>${moeda(venda)}</strong>`:'<span class="ls-sub">sem preço</span>'}</td>
+      <td>${lucro}</td>
+      <td class="ls-acoes" onclick="event.stopPropagation()">
+        <button class="ls-b-cinza" onclick="editarItemEstoque('${id}')">Editar</button>
+        <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
+          <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
+            <button class="ls-perigo" onclick="excluirItemEstoque('${id}')">Excluir</button>
+          </div>
+        </div>
+      </td>
+    </tr>`);
+  });
+  lista.innerHTML=partes.join('');
 }
 
 /* ===== Entrada no estoque pela nota fiscal de compra (XML da NF-e) ===== */
@@ -3236,13 +3374,29 @@ function lerXmlNFe(texto){
     const q=_nfNum(pr,'qCom')||1;
     const total=_nfNum(pr,'vProd')-_nfNum(pr,'vDesc')+_nfNum(pr,'vFrete')+_nfNum(pr,'vSeg')+_nfNum(pr,'vOutro')+_nfNum(det,'vIPI')+_nfNum(det,'vICMSST');
     const ean=_nfTxt(pr,'cEAN');
-    return {n:k+1, cod:_nfTxt(pr,'cProd'), ean:/^\d{8,14}$/.test(ean)?ean:'', nome:_nfTxt(pr,'xProd'), un:_nfTxt(pr,'uCom'), qtd:q, total:+total.toFixed(2)};
+    const nome=_nfTxt(pr,'xProd'), un=_nfTxt(pr,'uCom'), emb=_nfcEmbalagem(nome,un);
+    return {n:k+1, cod:_nfTxt(pr,'cProd'), ean:/^\d{8,14}$/.test(ean)?ean:'', nome, un, qNota:q, fator:emb.f, unidade:emb.u, qtd:+(q*emb.f).toFixed(3), total:+total.toFixed(2)};
   });
   const dups=[...inf.getElementsByTagName('dup')].map(d=>({n:_nfTxt(d,'nDup'), venc:_nfTxt(d,'dVenc'), valor:_nfNum(d,'vDup')}));
   return {chave, numero:_nfTxt(ide,'nNF'), data:(_nfTxt(ide,'dhEmi')||_nfTxt(ide,'dEmi')).slice(0,10),
           fornecedor:_nfTxt(emit,'xFant')||_nfTxt(emit,'xNome'), cnpj:_nfTxt(emit,'CNPJ')||_nfTxt(emit,'CPF'),
           total:_nfNum(inf.getElementsByTagName('ICMSTot')[0],'vNF'), itens, dups};
 }
+// Quanto vem em cada item da nota: "BALDE 20L" = 20 litros, "CX 12X1L" = 12 litros, "C/12" = 12 unidades.
+// Assim o custo fica por litro (ou por unidade), e não pelo valor da caixa inteira.
+function _nfcEmbalagem(nome,un){
+  const n=String(nome||'').toUpperCase().replace(/(\d),(\d)/g,'$1.$2'), u=String(un||'').toUpperCase().trim();
+  if(/^(L|LT|LTS|LITRO|LITROS)$/.test(u)) return {f:1,u:'L'};
+  let m=n.match(/(\d+)\s*X\s*(\d+(?:\.\d+)?)\s*(LITROS?|LTS?|L|ML)(?![A-Z])/);
+  if(m){ let sz=Number(m[2]); if(m[3]==='ML') sz=sz/1000; return {f:+(Number(m[1])*sz).toFixed(3), u:'L'}; }
+  m=n.match(/(\d+(?:\.\d+)?)\s*(LITROS?|LTS?|L)(?![A-Z0-9])/);
+  if(m && Number(m[1])>0) return {f:Number(m[1]), u:'L'};
+  m=n.match(/C\/\s*(\d+)/) || n.match(/(\d+)\s*(UN|UNID|PCS|PC)(?![A-Z])/);
+  if(m && /^(CX|FD|PCT|PC|KIT|JG)$/.test(u) && Number(m[1])>1) return {f:Number(m[1]), u:'un.'};
+  return {f:1,u:'un.'};
+}
+function _etUn(it){ return (it&&it.unidade)||'un.'; }
+function _etQtdTxt(it){ return Number(it.quantidade||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+' '+_etUn(it); }
 function _nfcAcharNoEstoque(nf,it){
   const porCodigo=estoque.find(x=>(x.codigosFornecedor||[]).some(c=>c.cnpj===nf.cnpj && c.cod===it.cod));
   if(porCodigo) return porCodigo.id;
@@ -3256,7 +3410,14 @@ async function nfcLerArquivo(f){
   let nf;
   try{ nf=lerXmlNFe(await f.text()); }catch(e){ alert('Não consegui ler essa nota: '+e.message); return; }
   if(!nf.itens.length){ alert('A nota não tem produtos.'); return; }
-  nf.itens.forEach(it=>{ it.marcado=true; it.destino=_nfcAcharNoEstoque(nf,it); it.nomeNovo=it.nome; });
+  nf.itens.forEach(it=>{
+    it.marcado=true; it.destino=_nfcAcharNoEstoque(nf,it); it.nomeNovo=it.nome;
+    const pe=it.destino?estoque.find(x=>String(x.id)===String(it.destino)):null;
+    const aprendido=pe && (pe.codigosFornecedor||[]).find(c=>c.cnpj===nf.cnpj && c.cod===it.cod && c.fator);
+    if(aprendido){ it.fator=aprendido.fator; it.unidade=aprendido.unidade||it.unidade; }
+    else if(pe && pe.unidade) it.unidade=pe.unidade;
+    it.qtd=+(it.qNota*it.fator).toFixed(3);
+  });
   nfcAtual=nf;
   const set=(t)=>t;
   document.getElementById('nfcResumo').innerHTML=
@@ -3278,16 +3439,25 @@ function nfcRender(){
   const opcoes=[...estoque].filter(x=>x.tipo==='Peça').sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}));
   document.getElementById('nfcLinhas').innerHTML=nf.itens.map((it,k)=>{
     const unit=it.qtd>0?it.total/it.qtd:0;
-    const sel='<option value="">➕ Cadastrar como item novo</option>'+opcoes.map(x=>`<option value="${x.id}" ${String(it.destino)===String(x.id)?'selected':''}>${escapeHtml(x.nome)} (${Number(x.quantidade||0)} un.)</option>`).join('');
+    const un=it.unidade||'un.';
+    const unTxt = un==='L' ? 'litro' : 'unidade';
+    const sel='<option value="">➕ Cadastrar como item novo</option>'+opcoes.map(x=>`<option value="${x.id}" ${String(it.destino)===String(x.id)?'selected':''}>${escapeHtml(x.nome)} (${_etQtdTxt(x)})</option>`).join('');
     return `<tr>
       <td><input type="checkbox" ${it.marcado?'checked':''} onchange="nfcAtual.itens[${k}].marcado=this.checked" style="width:auto"></td>
-      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · ${escapeHtml(String(it.qtd))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small></td>
-      <td><input type="number" min="0" step="1" value="${it.qtd}" onchange="nfcAtual.itens[${k}].qtd=Number(this.value)||0; nfcRender()" title="Se veio em caixa, coloque a quantidade de unidades — o custo unitário é recalculado"></td>
-      <td><b>${moeda(unit)}</b><small class="ls-sub">por unidade</small></td>
+      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small></td>
+      <td><div style="display:flex;gap:6px"><input type="number" min="0" step="any" value="${it.fator}" style="width:80px" onchange="nfcFator(${k},this.value)" title="Ex.: balde de 20 litros = 20 · caixa com 12 frascos de 1 litro = 12">
+        <select style="width:90px" onchange="nfcAtual.itens[${k}].unidade=this.value; nfcRender()"><option value="L" ${un==='L'?'selected':''}>litros</option><option value="un." ${un!=='L'?'selected':''}>unid.</option></select></div>
+        <small class="ls-sub">${it.fator!=1?'cada '+escapeHtml(it.un||'item')+' = '+String(it.fator).replace('.',',')+' '+(un==='L'?'L':'un.'):'1 para 1'}</small></td>
+      <td><b>${Number(it.qtd).toLocaleString('pt-BR',{maximumFractionDigits:2})} ${un==='L'?'L':'un.'}</b></td>
+      <td><b>${moeda(unit)}</b><small class="ls-sub">por ${unTxt}</small></td>
       <td><select onchange="nfcAtual.itens[${k}].destino=this.value; nfcRender()">${sel}</select>
         ${it.destino?'':`<input style="margin-top:6px" value="${escapeHtml(it.nomeNovo)}" oninput="nfcAtual.itens[${k}].nomeNovo=this.value" placeholder="Nome no estoque">`}</td>
     </tr>`;
   }).join('');
+}
+function nfcFator(k,v){
+  const it=nfcAtual.itens[k]; const f=Number(String(v).replace(',','.'))||1;
+  it.fator=f; it.qtd=+(it.qNota*f).toFixed(3); nfcRender();
 }
 function nfcFechar(){ document.getElementById('modalNFCompraOverlay').classList.remove('aberto'); nfcAtual=null; }
 async function nfcConfirmar(){
@@ -3301,7 +3471,7 @@ async function nfcConfirmar(){
   let novos=0, somados=0; const registro=[];
   sel.forEach(it=>{
     const unit=+(it.total/it.qtd).toFixed(4);
-    const cod={cnpj:nf.cnpj, cod:it.cod};
+    const cod={cnpj:nf.cnpj, cod:it.cod, fator:it.fator, unidade:it.unidade||'un.'};
     let pe = it.destino ? estoque.find(x=>String(x.id)===String(it.destino)) : null;
     if(pe){
       pe.quantidade=Number(pe.quantidade||0)+it.qtd;
@@ -3309,12 +3479,14 @@ async function nfcConfirmar(){
       if(!pe.fornecedor) pe.fornecedor=nf.fornecedor;
       if(it.ean && !pe.ean) pe.ean=it.ean;
       pe.codigosFornecedor=pe.codigosFornecedor||[];
-      if(it.cod && !pe.codigosFornecedor.some(c=>c.cnpj===cod.cnpj&&c.cod===cod.cod)) pe.codigosFornecedor.push(cod);
+      const jaCod=pe.codigosFornecedor.find(c=>c.cnpj===cod.cnpj&&c.cod===cod.cod);
+      if(jaCod){ jaCod.fator=cod.fator; jaCod.unidade=cod.unidade; } else if(it.cod) pe.codigosFornecedor.push(cod);
+      if(!pe.unidade || pe.unidade==='un.') pe.unidade=it.unidade||'un.';
       if(margem!=null) pe.venda=+(unit*(1+margem/100)).toFixed(2);
       somados++;
     } else {
       pe={id:Date.now()+Math.floor(Math.random()*1000000), tipo:'Peça', nome:(it.nomeNovo||it.nome).trim(), categoria:'', fornecedor:nf.fornecedor,
-          custo:+unit.toFixed(2), venda: margem!=null ? +(unit*(1+margem/100)).toFixed(2) : 0, quantidade:it.qtd, minimo:0,
+          custo:+unit.toFixed(2), venda: margem!=null ? +(unit*(1+margem/100)).toFixed(2) : 0, quantidade:it.qtd, minimo:0, unidade:it.unidade||'un.',
           obs:'Cadastrado pela NF '+(nf.numero||''), ean:it.ean||'', codigosFornecedor: it.cod?[cod]:[]};
       estoque.push(pe); novos++;
     }
@@ -3354,7 +3526,7 @@ function renderCatalogoEstoque(){
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
         <div>
           <strong>${escapeHtml(it.nome||'')}</strong> ${semEstoque?'<span class="badge red">Sem estoque</span>':''}<br>
-          <small>${it.tipo==='Peça'?('Estoque: '+Number(it.quantidade||0)+' un. | '):''}Venda: ${moeda(it.venda)}</small>
+          <small>${it.tipo==='Peça'?('Estoque: '+_etQtdTxt(it)+' | '):''}Venda: ${moeda(it.venda)}</small>
         </div>
         <button class="dark" onclick="adicionarItemDoCatalogo('${it.id}')">Adicionar</button>
       </div>
