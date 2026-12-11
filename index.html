@@ -582,6 +582,25 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .bol-ok{color:#15803d;font-weight:700}
 .bol-aviso{color:#b45309;font-weight:700}
 .cp-tag-bol{cursor:pointer;background:#111827;color:#fbbf24}
+.cp-tag-ext{background:#ecfdf5;color:#047857}
+#itSugBox{position:fixed;z-index:10001;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:320px;overflow:auto;display:none;min-width:320px}
+#itSugBox .it-sug{padding:8px 12px;cursor:pointer;border-bottom:1px solid #f3f4f6;display:flex;justify-content:space-between;gap:12px;align-items:center}
+#itSugBox .it-sug:last-child{border-bottom:0}
+#itSugBox .it-sug.ativo,#itSugBox .it-sug:hover{background:#fff7ed}
+#itSugBox .it-sug b{font-size:13.5px;color:#111827}
+#itSugBox .it-sug small{display:block;color:#6b7280;font-size:12px}
+#itSugBox .it-sug .it-q{font-size:12px;font-weight:800;white-space:nowrap;color:#047857}
+#itSugBox .it-sug .it-q.zero{color:#b91c1c}
+#itSugBox .it-sug-topo{padding:6px 12px;font-size:11px;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.04em;background:#fafafa}
+#formOrcamento .item-row input.it-estoque{border-color:#86efac;background:#f0fdf4}
+.nfc-tabela input,.nfc-tabela select{padding:6px 8px;font-size:13px}
+.nfc-tabela td{vertical-align:top}
+.nfc-resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 14px}
+.nfc-resumo div{background:#f9fafb;border:1px solid #eef0f3;border-radius:10px;padding:8px 10px}
+.nfc-resumo small{display:block;color:#6b7280;font-size:11px;font-weight:800;text-transform:uppercase}
+.nfc-resumo b{font-size:14px}
+.cp-l-saiu td:first-child{border-left-color:#16a34a}
+.cp-l-saiu td{background:#fbfefc}
 .ext-bancos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .ext-bancos button{background:#fff;border:1px solid #e5e7eb;color:#374151;font-weight:700;padding:8px 14px;border-radius:10px}
 .ext-bancos button.ativo{background:#111827;color:#fff;border-color:#111827}
@@ -1269,7 +1288,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         </select>
         <label style="display:none"><input type="checkbox" id="cpMostrarContas" checked style="width:auto" onchange="renderFinanceiro()"> Mostrar contas a pagar</label>
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700"><input type="checkbox" id="cpMostrarPagas" style="width:auto" onchange="renderFinanceiro()"> Mostrar contas pagas</label>
-        <label style="display:none"><input type="checkbox" id="cpMostrarSaidas" style="width:auto" onchange="renderFinanceiro()"> Mostrar saídas</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700" title="Mostra no mês tudo que já saiu da conta: o que foi lançado pelo extrato e as saídas avulsas"><input type="checkbox" id="cpMostrarSaidas" checked style="width:auto" onchange="renderFinanceiro()"> Mostrar o que saiu (extrato)</label>
         <label style="display:none"><input type="checkbox" id="cpMostrarEntradas" style="width:auto" onchange="renderFinanceiro()"> Mostrar entradas</label>
       </div>
 
@@ -1762,11 +1781,36 @@ header.topo .muted{margin-top:4px;font-size:14px}
   <div class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
       <h3>Peças e serviços cadastrados</h3>
-      <input id="etBusca" class="inline-input" style="max-width:260px" placeholder="Buscar por nome..." oninput="renderEstoque()">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <label class="btn-nova" style="cursor:pointer;margin:0" title="Use o arquivo XML da nota que o fornecedor manda por e-mail">📄 Entrada pela nota de compra (XML)<input type="file" id="nfcArquivo" accept=".xml,.XML" style="display:none" onchange="nfcLerArquivo(this.files[0]); this.value=''"></label>
+        <input id="etBusca" class="inline-input" style="max-width:260px" placeholder="Buscar por nome..." oninput="renderEstoque()">
+      </div>
     </div>
     <div id="listaEstoque"></div>
   </div>
 </section>
+<div class="cp-modal-overlay" id="modalNFCompraOverlay">
+  <div class="cp-modal wide" style="max-width:1100px">
+    <h3>Entrada no estoque pela nota de compra</h3>
+    <p class="muted" style="margin-top:4px">Confira cada produto. Se ele já existe no estoque, escolha qual é — a quantidade é somada e o custo é atualizado. Se for novo, ele é cadastrado. Nada entra sem você confirmar.</p>
+    <div id="nfcResumo" class="nfc-resumo"></div>
+    <div id="nfcAviso"></div>
+    <div class="ext-tabela-wrap">
+      <table class="ls-tabela nfc-tabela">
+        <thead><tr><th style="width:30px"></th><th>Produto na nota</th><th style="width:90px">Qtd</th><th style="width:130px">Custo unit.</th><th style="width:300px">No estoque</th></tr></thead>
+        <tbody id="nfcLinhas"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
+      <div><label>% de lucro para o preço de venda (opcional)</label><input id="nfcMargem" type="number" step="1" placeholder="Ex: 60" style="max-width:160px"><small class="muted" style="display:block">Em branco: mantém o preço de venda que já está cadastrado.</small></div>
+      <div id="nfcContasWrap" style="display:none"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="nfcLancarContas" style="width:auto"> Lançar as parcelas da nota em Contas a Pagar</label><small class="muted" id="nfcContasTxt" style="display:block"></small></div>
+    </div>
+    <div class="actions" style="justify-content:flex-end;margin-top:16px">
+      <button class="gray" onclick="nfcFechar()">Cancelar</button>
+      <button class="dark" onclick="nfcConfirmar()">Dar entrada no estoque</button>
+    </div>
+  </div>
+</div>
 <section id="fornecedores" class="section">
   <div class="panel">
     <div class="cp-topo">
@@ -1957,6 +2001,7 @@ let saidas=[];
 let entradas=[];
 let dividasFornecedores=[];
 let regrasExtrato=[];      // regras do importador de extrato (ficam salvas online)
+let comprasEstoque=[];     // notas de compra que já deram entrada no estoque (ficam salvas online)
 let extratoIgnorados=[];   // movimentos do extrato marcados como transferência/ignorados (não voltam a aparecer)
 let categoriasFin=[];
 let centrosCusto=[];
@@ -2032,6 +2077,7 @@ async function carregarDadosSalvos(){
     if(usar.contasReceber) contasReceber = usar.contasReceber;
     if(usar.regrasExtrato) regrasExtrato = usar.regrasExtrato;
     if(usar.extratoIgnorados) extratoIgnorados = usar.extratoIgnorados;
+    if(usar.comprasEstoque) comprasEstoque = usar.comprasEstoque;
     // Primeira vez que o sistema roda com o módulo de categorias: semeia as categorias
     // padrão da spec pra loja não começar do zero (pode editar/desativar depois).
     if(!categoriasFin || categoriasFin.length===0){ categoriasFin = JSON.parse(JSON.stringify(CATEGORIAS_PADRAO)); }
@@ -2058,7 +2104,7 @@ async function carregarDadosSalvos(){
 
 /* ===== Salvamento com aviso visível + cópia de segurança local ===== */
 function _coletarDados(){
-  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados};
+  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados, comprasEstoque};
 }
 function _salvarBackupLocal(dados, ts){
   try{ localStorage.setItem('dubis_backup', JSON.stringify({dados, ts})); }catch(e){}
@@ -2749,7 +2795,7 @@ function renderItens(){
   currentItems.forEach((it,i)=>{
     const total = Number(it.qtd||0)*Number(it.valor||0);
     itensEditaveis.innerHTML += `<div class="item-row">
-      <input placeholder="Descrição" value="${escapeHtml(it.desc||'')}" oninput="currentItems[${i}].desc=this.value" onblur="renderItens()">
+      <input placeholder="Descrição (digite para buscar no estoque)" autocomplete="off" class="${it.estoqueId?'it-estoque':''}" title="${it.estoqueId?'Item puxado do estoque — dá baixa quando o serviço for concluído':''}" value="${escapeHtml(it.desc||'')}" oninput="itDescInput(this,${i})" onfocus="itSugAbrir(this,${i})" onkeydown="itSugTecla(event,${i})" onblur="itSugFechar(); renderItens()">
       <input type="number" min="0" step="1" value="${it.qtd??1}" onchange="currentItems[${i}].qtd=Number(this.value); renderItens(); atualizarTotalAtual()">
       <input type="number" min="0" step="0.01" placeholder="opcional" value="${it.valorBruto??''}" onchange="currentItems[${i}].valorBruto=this.value; recalcVendaItem(${i})">
       <input type="number" min="0" step="0.1" placeholder="opcional" value="${it.lucroPct??''}" onchange="currentItems[${i}].lucroPct=this.value; recalcVendaItem(${i})">
@@ -2766,6 +2812,71 @@ function renderItens(){
     }
   });
 }
+/* ===== Busca do estoque no campo Descrição do orçamento ===== */
+function _itNorm(x){ return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+function _itSugBox(){
+  let b=document.getElementById('itSugBox');
+  if(!b){ b=document.createElement('div'); b.id='itSugBox'; document.body.appendChild(b); }
+  return b;
+}
+function itDescInput(el,i){
+  const it=currentItems[i]; if(!it) return;
+  it.desc=el.value;
+  // mudou o nome depois de puxar do estoque: deixa de ser o item do estoque (não dá baixa errada)
+  if(it.estoqueId){
+    const pe=estoque.find(x=>String(x.id)===String(it.estoqueId));
+    if(!pe || _itNorm(pe.nome)!==_itNorm(el.value)){ delete it.estoqueId; el.classList.remove('it-estoque'); el.title=''; }
+  }
+  itSugAbrir(el,i);
+}
+function itSugAbrir(el,i){
+  const box=_itSugBox();
+  const termos=_itNorm(el.value).split(/\s+/).filter(Boolean);
+  if(!termos.length || termos.join('').length<2){ itSugFechar(); return; }
+  const achados=estoque.filter(x=>{ const n=_itNorm((x.nome||'')+' '+(x.categoria||'')); return termos.every(t=>n.includes(t)); })
+    .sort((a,b)=>(a.tipo===b.tipo?0:(a.tipo==='Peça'?-1:1)) || String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}))
+    .slice(0,8);
+  if(!achados.length){ itSugFechar(); return; }
+  window._itSug={i, ids:achados.map(x=>x.id), ativo:0};
+  box.innerHTML='<div class="it-sug-topo">Do estoque — ou continue digitando para um item livre</div>'+achados.map((x,k)=>{
+    const custo=(x.custo!==''&&x.custo!=null)?'Pago '+moeda(x.custo):'sem custo';
+    const venda=Number(x.venda||0)>0?' · Venda '+moeda(x.venda):'';
+    const q = x.tipo==='Peça' ? `<span class="it-q ${Number(x.quantidade||0)<=0?'zero':''}">${Number(x.quantidade||0)} un.</span>` : '<span class="it-q" style="color:#6b7280">serviço</span>';
+    return `<div class="it-sug ${k===0?'ativo':''}" onmousedown="event.preventDefault(); itSugEscolher('${x.id}')"><div><b>${escapeHtml(x.nome||'')}</b><small>${custo}${venda}${x.fornecedor?' · '+escapeHtml(x.fornecedor):''}</small></div>${q}</div>`;
+  }).join('');
+  const r=el.getBoundingClientRect();
+  box.style.left=r.left+'px'; box.style.top=(r.bottom+4)+'px'; box.style.width=Math.max(r.width,360)+'px';
+  box.style.display='block';
+}
+function itSugFechar(){ const b=document.getElementById('itSugBox'); if(b) b.style.display='none'; window._itSug=null; }
+function itSugTecla(ev,i){
+  const st=window._itSug; const box=document.getElementById('itSugBox');
+  if(!st || !box || box.style.display==='none') return;
+  const itens=box.querySelectorAll('.it-sug');
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
+    ev.preventDefault();
+    st.ativo=(st.ativo+(ev.key==='ArrowDown'?1:-1)+itens.length)%itens.length;
+    itens.forEach((d,k)=>d.classList.toggle('ativo',k===st.ativo));
+  } else if(ev.key==='Enter'){ ev.preventDefault(); itSugEscolher(st.ids[st.ativo]); }
+  else if(ev.key==='Escape'){ itSugFechar(); }
+}
+function itSugEscolher(id){
+  const st=window._itSug; if(!st) return;
+  const i=st.i, it=currentItems[i], pe=estoque.find(x=>String(x.id)===String(id));
+  itSugFechar();
+  if(!it || !pe) return;
+  it.desc=pe.nome||'';
+  it.estoqueId=pe.id;
+  it.valorBruto=(pe.custo!==''&&pe.custo!=null)?pe.custo:'';
+  it.lucroPct='';
+  if(Number(pe.venda||0)>0) it.valor=Number(pe.venda);
+  if(!it.qtd) it.qtd=1;
+  renderItens(); atualizarTotalAtual();
+  // já deixa o cursor na quantidade
+  setTimeout(()=>{ const row=document.querySelectorAll('#itensEditaveis .item-row')[i]; const q=row&&row.querySelectorAll('input')[1]; if(q){ q.focus(); q.select(); } },30);
+}
+window.addEventListener('scroll',()=>itSugFechar(),true);
+
 function recalcVendaItem(i){
   const it=currentItems[i];
   const bruto=Number(it.valorBruto||0);
@@ -3107,6 +3218,120 @@ function renderEstoque(){
       </div>
     </div>`;
   }).join('');
+}
+
+/* ===== Entrada no estoque pela nota fiscal de compra (XML da NF-e) ===== */
+let nfcAtual=null;
+function _nfTxt(el,tag){ const x=el&&el.getElementsByTagName(tag)[0]; return x?x.textContent.trim():''; }
+function _nfNum(el,tag){ return Number(_nfTxt(el,tag)||0); }
+function lerXmlNFe(texto){
+  const doc=new DOMParser().parseFromString(texto,'text/xml');
+  if(doc.getElementsByTagName('parsererror').length) throw new Error('O arquivo não é um XML válido.');
+  const inf=doc.getElementsByTagName('infNFe')[0];
+  if(!inf) throw new Error('Esse XML não parece ser de uma nota fiscal (NF-e).');
+  const emit=inf.getElementsByTagName('emit')[0], ide=inf.getElementsByTagName('ide')[0];
+  const chave=String(inf.getAttribute('Id')||'').replace(/\D/g,'');
+  const itens=[...inf.getElementsByTagName('det')].map((det,k)=>{
+    const pr=det.getElementsByTagName('prod')[0];
+    const q=_nfNum(pr,'qCom')||1;
+    const total=_nfNum(pr,'vProd')-_nfNum(pr,'vDesc')+_nfNum(pr,'vFrete')+_nfNum(pr,'vSeg')+_nfNum(pr,'vOutro')+_nfNum(det,'vIPI')+_nfNum(det,'vICMSST');
+    const ean=_nfTxt(pr,'cEAN');
+    return {n:k+1, cod:_nfTxt(pr,'cProd'), ean:/^\d{8,14}$/.test(ean)?ean:'', nome:_nfTxt(pr,'xProd'), un:_nfTxt(pr,'uCom'), qtd:q, total:+total.toFixed(2)};
+  });
+  const dups=[...inf.getElementsByTagName('dup')].map(d=>({n:_nfTxt(d,'nDup'), venc:_nfTxt(d,'dVenc'), valor:_nfNum(d,'vDup')}));
+  return {chave, numero:_nfTxt(ide,'nNF'), data:(_nfTxt(ide,'dhEmi')||_nfTxt(ide,'dEmi')).slice(0,10),
+          fornecedor:_nfTxt(emit,'xFant')||_nfTxt(emit,'xNome'), cnpj:_nfTxt(emit,'CNPJ')||_nfTxt(emit,'CPF'),
+          total:_nfNum(inf.getElementsByTagName('ICMSTot')[0],'vNF'), itens, dups};
+}
+function _nfcAcharNoEstoque(nf,it){
+  const porCodigo=estoque.find(x=>(x.codigosFornecedor||[]).some(c=>c.cnpj===nf.cnpj && c.cod===it.cod));
+  if(porCodigo) return porCodigo.id;
+  if(it.ean){ const e=estoque.find(x=>x.ean===it.ean); if(e) return e.id; }
+  const nm=_itNorm(it.nome); const porNome=estoque.find(x=>_itNorm(x.nome)===nm);
+  return porNome?porNome.id:'';
+}
+async function nfcLerArquivo(f){
+  if(!f) return;
+  if(!/\.xml$/i.test(f.name)){ alert('Escolha o arquivo XML da nota. O fornecedor manda o XML junto com o PDF (DANFE) no e-mail — o PDF não traz os dados de forma confiável.'); return; }
+  let nf;
+  try{ nf=lerXmlNFe(await f.text()); }catch(e){ alert('Não consegui ler essa nota: '+e.message); return; }
+  if(!nf.itens.length){ alert('A nota não tem produtos.'); return; }
+  nf.itens.forEach(it=>{ it.marcado=true; it.destino=_nfcAcharNoEstoque(nf,it); it.nomeNovo=it.nome; });
+  nfcAtual=nf;
+  const set=(t)=>t;
+  document.getElementById('nfcResumo').innerHTML=
+    `<div><small>Fornecedor</small><b>${escapeHtml(nf.fornecedor||'-')}</b></div><div><small>Nota nº</small><b>${escapeHtml(nf.numero||'-')}</b></div><div><small>Emissão</small><b>${nf.data?dataBR(nf.data):'-'}</b></div><div><small>Total da nota</small><b>${moeda(nf.total)}</b></div>`;
+  const ja=nf.chave && comprasEstoque.find(c=>c.chave===nf.chave);
+  document.getElementById('nfcAviso').innerHTML = ja ? `<div class="aviso-box" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-weight:700">⚠️ Essa nota já deu entrada no estoque em ${dataBR(ja.lancadoEm)}. Se continuar, as quantidades serão somadas de novo.</div>` : '';
+  const wrap=document.getElementById('nfcContasWrap');
+  if(nf.dups.length){
+    wrap.style.display='';
+    document.getElementById('nfcLancarContas').checked=false;
+    document.getElementById('nfcContasTxt').innerText=nf.dups.map(d=>dataBR(d.venc)+' — '+moeda(d.valor)).join(' · ');
+  } else wrap.style.display='none';
+  document.getElementById('nfcMargem').value='';
+  nfcRender();
+  document.getElementById('modalNFCompraOverlay').classList.add('aberto');
+}
+function nfcRender(){
+  const nf=nfcAtual; if(!nf) return;
+  const opcoes=[...estoque].filter(x=>x.tipo==='Peça').sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}));
+  document.getElementById('nfcLinhas').innerHTML=nf.itens.map((it,k)=>{
+    const unit=it.qtd>0?it.total/it.qtd:0;
+    const sel='<option value="">➕ Cadastrar como item novo</option>'+opcoes.map(x=>`<option value="${x.id}" ${String(it.destino)===String(x.id)?'selected':''}>${escapeHtml(x.nome)} (${Number(x.quantidade||0)} un.)</option>`).join('');
+    return `<tr>
+      <td><input type="checkbox" ${it.marcado?'checked':''} onchange="nfcAtual.itens[${k}].marcado=this.checked" style="width:auto"></td>
+      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · ${escapeHtml(String(it.qtd))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small></td>
+      <td><input type="number" min="0" step="1" value="${it.qtd}" onchange="nfcAtual.itens[${k}].qtd=Number(this.value)||0; nfcRender()" title="Se veio em caixa, coloque a quantidade de unidades — o custo unitário é recalculado"></td>
+      <td><b>${moeda(unit)}</b><small class="ls-sub">por unidade</small></td>
+      <td><select onchange="nfcAtual.itens[${k}].destino=this.value; nfcRender()">${sel}</select>
+        ${it.destino?'':`<input style="margin-top:6px" value="${escapeHtml(it.nomeNovo)}" oninput="nfcAtual.itens[${k}].nomeNovo=this.value" placeholder="Nome no estoque">`}</td>
+    </tr>`;
+  }).join('');
+}
+function nfcFechar(){ document.getElementById('modalNFCompraOverlay').classList.remove('aberto'); nfcAtual=null; }
+async function nfcConfirmar(){
+  const nf=nfcAtual; if(!nf) return;
+  const sel=nf.itens.filter(it=>it.marcado && it.qtd>0);
+  if(!sel.length){ alert('Nenhum produto marcado.'); return; }
+  const margemTxt=String(document.getElementById('nfcMargem').value||'').trim();
+  const margem = margemTxt==='' ? null : Number(margemTxt);
+  const lancarContas = nf.dups.length && document.getElementById('nfcLancarContas').checked;
+  if(!confirm(`Dar entrada de ${sel.length} produto(s) no estoque${lancarContas?' e lançar '+nf.dups.length+' parcela(s) em Contas a Pagar':''}?`)) return;
+  let novos=0, somados=0; const registro=[];
+  sel.forEach(it=>{
+    const unit=+(it.total/it.qtd).toFixed(4);
+    const cod={cnpj:nf.cnpj, cod:it.cod};
+    let pe = it.destino ? estoque.find(x=>String(x.id)===String(it.destino)) : null;
+    if(pe){
+      pe.quantidade=Number(pe.quantidade||0)+it.qtd;
+      pe.custo=+unit.toFixed(2);
+      if(!pe.fornecedor) pe.fornecedor=nf.fornecedor;
+      if(it.ean && !pe.ean) pe.ean=it.ean;
+      pe.codigosFornecedor=pe.codigosFornecedor||[];
+      if(it.cod && !pe.codigosFornecedor.some(c=>c.cnpj===cod.cnpj&&c.cod===cod.cod)) pe.codigosFornecedor.push(cod);
+      if(margem!=null) pe.venda=+(unit*(1+margem/100)).toFixed(2);
+      somados++;
+    } else {
+      pe={id:Date.now()+Math.floor(Math.random()*1000000), tipo:'Peça', nome:(it.nomeNovo||it.nome).trim(), categoria:'', fornecedor:nf.fornecedor,
+          custo:+unit.toFixed(2), venda: margem!=null ? +(unit*(1+margem/100)).toFixed(2) : 0, quantidade:it.qtd, minimo:0,
+          obs:'Cadastrado pela NF '+(nf.numero||''), ean:it.ean||'', codigosFornecedor: it.cod?[cod]:[]};
+      estoque.push(pe); novos++;
+    }
+    registro.push({estoqueId:pe.id, nome:pe.nome, qtd:it.qtd, custo:+unit.toFixed(2)});
+  });
+  if(lancarContas){
+    nf.dups.forEach((d,k)=>{
+      finance.push({id:Date.now()+Math.floor(Math.random()*1000000)+k, descricao:'NF '+(nf.numero||'')+' — '+(nf.fornecedor||''), fornecedor:nf.fornecedor||'',
+        categoria:'Compra de peças', valor:d.valor, data:d.venc, tipo:'Variável', status:'', parcelaAtual:k+1, totalParcelas:nf.dups.length, obs:'Lançado pela nota de compra'});
+    });
+  }
+  comprasEstoque.push({id:Date.now(), chave:nf.chave, numero:nf.numero, fornecedor:nf.fornecedor, cnpj:nf.cnpj, data:nf.data, total:nf.total, lancadoEm:dataHojeISO(), itens:registro});
+  nfcFechar();
+  renderEstoque();
+  try{ renderFinanceiro(); }catch(e){}
+  const ok=await salvarAgora();
+  alert(ok ? `Pronto! ${somados} produto(s) somados ao estoque e ${novos} cadastrado(s).${lancarContas?' Parcelas lançadas em Contas a Pagar.':''}` : 'ATENÇÃO: a entrada NÃO foi salva no servidor. Verifique a internet e tente de novo.');
 }
 
 /* ===== Catálogo do estoque dentro do Orçamento ===== */
@@ -4313,8 +4538,8 @@ function _recebimentosPrevistosSemana(){
 }
 function _cardPagas(){
   const mesAtual=mesAtualISO();
-  const lista=saidas.filter(s=>(s.origem==='ContaPaga'||s.origem==='DividaFornecedor') && String(s.data||'').slice(0,7)===mesAtual)
-    .map(s=>({data:s.data, descricao:s.descricao||'-', categoria:s.categoria||'-', valor:Number(s.valor||0), status:'Pago', acao:null}));
+  const lista=saidas.filter(s=>String(s.data||'').slice(0,7)===mesAtual)
+    .map(s=>({data:s.data, descricao:(s.descricao||'-')+(s.origem==='Extrato'?' (extrato'+(s.contaCaixa?' '+s.contaCaixa:'')+')':''), categoria:s.categoria||'-', valor:Number(s.valor||0), status:'Pago', acao:null}));
   lista.sort((a,b)=>b.data.localeCompare(a.data));
   return {total:lista.reduce((s,x)=>s+x.valor,0), lista};
 }
@@ -4447,7 +4672,7 @@ function pgAbrirContasRecebidas(tipo){
 }
 function pgAbrirControle(tipo){
   const r = tipo==='pagas'?_cardPagas():tipo==='vencidas'?_cardVencidas():_cardAVencer();
-  const titulos={pagas:'Contas Pagas — mês atual', vencidas:'Contas Vencidas', avencer:'Contas a Vencer'};
+  const titulos={pagas:'Pago e saídas do extrato — mês atual', vencidas:'Contas Vencidas', avencer:'Contas a Vencer'};
   abrirListagem(titulos[tipo], `${r.lista.length} conta(s) · Total ${moeda(r.total)}`, _tabelaListagemContas(r.lista),
     {titulo:titulos[tipo], periodoTxt:titulos[tipo], totalTxt:moeda(r.total), qtd:r.lista.length, colunas:['Data','Descrição/Fornecedor','Categoria','Valor','Status'], linhasHtml:_linhasPdfContas(r.lista)});
 }
@@ -4462,7 +4687,7 @@ function pgPdfContasRecebidas(){ pgAbrirContasRecebidas('mes'); gerarPdfListagem
 function pgPdfControle(){
   const pagas=_cardPagas(), vencidas=_cardVencidas(), avencer=_cardAVencer();
   const todasLinhas=[...pagas.lista, ...vencidas.lista, ...avencer.lista];
-  _gerarPdfBloco('Controle de Contas', 'Pagas (mês atual) + Vencidas + A vencer (situação atual)', moeda(pagas.total+vencidas.total+avencer.total), todasLinhas.length, ['Data','Descrição/Fornecedor','Categoria','Valor','Status'], _linhasPdfContas(todasLinhas));
+  _gerarPdfBloco('Controle de Contas', 'Pagas e saídas do extrato (mês atual) + Vencidas + A vencer (situação atual)', moeda(pagas.total+vencidas.total+avencer.total), todasLinhas.length, ['Data','Descrição/Fornecedor','Categoria','Valor','Status'], _linhasPdfContas(todasLinhas));
 }
 function pgPdfRenda(){ pgAbrirRenda(); gerarPdfListagemAtual(); }
 
@@ -6356,6 +6581,8 @@ function contaPassaFiltro(c,filtro){
   if(filtro==='avencer')return c.status==='A vencer';
   return true
 }
+// Os 3 meses anteriores ao atual ganham botão próprio na barra de meses; só o que é mais velho vai para "Antigas".
+function _limiteMesesAntigos(atual){ let m=atual; for(let k=0;k<3;k++) m=_mesAnteriorISO(m); return m; }
 function _mesLabelCurto(mesISO, atualISO){
   const nomes=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
   const [ano,mes]=mesISO.split('-').map(Number);
@@ -6368,11 +6595,12 @@ function renderBarraMeses(){
   const atual=mesAtualISO();
   if(!window.mesSelecionadoFinanceiro) window.mesSelecionadoFinanceiro=atual;
 
-  const mesesComConta=new Set(finance.map(c=>String(c.data||'').slice(0,7)).filter(Boolean));
+  const mesesComConta=new Set([...finance.map(c=>c.data), ...saidas.filter(x=>x.origem!=='ContaPaga'&&x.origem!=='DividaFornecedor').map(x=>x.data)].map(d=>String(d||'').slice(0,7)).filter(Boolean));
   mesesComConta.add(atual);
+  const _lim=_limiteMesesAntigos(atual);
 
-  const futurosOuAtual=[...mesesComConta].filter(m=>m>=atual).sort();
-  const temAntigas=[...mesesComConta].some(m=>m<atual);
+  const futurosOuAtual=[...mesesComConta].filter(m=>m>=_lim).sort();
+  const temAntigas=[...mesesComConta].some(m=>m<_lim);
 
   let html='';
   if(temAntigas){
@@ -6476,6 +6704,31 @@ function _linhaEntradaResumoHtml(e){
       <td class="muted">Editar em Entradas</td>
     </tr>`;
 }
+// linha de "o que saiu" (extrato ou saída avulsa) dentro da lista de Contas a Pagar
+function _linhaSaidaCpHtml(s){
+  const i=saidas.indexOf(s);
+  const tag = s.origem==='Extrato'
+    ? `<span class="cp-tag cp-tag-ext">🏦 Extrato${s.contaCaixa?' '+escapeHtml(s.contaCaixa):''}</span>`
+    : `<span class="cp-tag">Saída avulsa</span>`;
+  const sub=[s.categoria, s.formaPagamento].filter(Boolean).map(escapeHtml).join(' · ');
+  return `<tr class="cp-linha cp-l-saiu">
+      <td class="cp-venc"><b>${s.data?dataBR(s.data):'—'}</b><small class="ls-sub">saiu da conta</small></td>
+      <td><div class="ls-nome">${escapeHtml(s.descricao||'(sem descrição)')} ${tag}</div>${sub?`<small class="ls-sub">${sub}</small>`:''}</td>
+      <td class="cp-valor">${moeda(s.valor)}</td>
+      <td><span class="badge green">Saiu</span></td>
+      <td class="ls-acoes">
+        <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
+          <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
+            <button class="ls-perigo" onclick="cpExcluirSaida(${i})">Excluir lançamento</button>
+          </div>
+        </div>
+      </td>
+    </tr>`;
+}
+function cpExcluirSaida(i){
+  const n=saidas.length; excluirSaida(i);
+  if(saidas.length!==n){ renderFinanceiro(); try{ _finRenderAbaAtiva(); }catch(e){} }
+}
 function _linhaSaidaResumoHtml(s){
   return `<tr class="status-vencido">
       <td>${dataBR(s.data)}</td>
@@ -6521,7 +6774,7 @@ function renderFinanceiro(){
     if(window.mesSelecionadoFinanceiro==='antigas'){
       const atual=mesAtualISO();
       const m=d.slice(0,7);
-      return m && m<atual;
+      return m && m<_limiteMesesAntigos(atual);
     }
     const mesRef=window.mesSelecionadoFinanceiro||mesAtualISO();
     return d.slice(0,7)===mesRef;
@@ -6539,19 +6792,22 @@ function renderFinanceiro(){
   }
 
   const periodoContas = finance.filter(c=>_dentroDoPeriodo(c.data));
+  // o que saiu da conta sem ser conta cadastrada (extrato e saídas avulsas) — aparece no mês junto com as contas
+  const saidasDoPeriodoCp = saidas.filter(x=>x.origem!=='ContaPaga' && x.origem!=='DividaFornecedor' && _dentroDoPeriodo(x.data));
+  const totalSaiuCp = mostrarSaidas ? saidasDoPeriodoCp.reduce((t,x)=>t+Number(x.valor||0),0) : 0;
 
-  const totalListado = periodoContas.reduce((s,c)=>s+Number(c.valor||0),0);
-  const totalPago = periodoContas.filter(c=>c.status==='Pago').reduce((s,c)=>s+Number(c.valor||0),0);
+  const totalListado = periodoContas.reduce((s,c)=>s+Number(c.valor||0),0) + totalSaiuCp;
+  const totalPago = periodoContas.filter(c=>c.status==='Pago').reduce((s,c)=>s+Number(c.valor||0),0) + totalSaiuCp;
   const totalPendente = periodoContas.filter(c=>c.status!=='Pago').reduce((s,c)=>s+Number(c.valor||0),0);
   const totalVencido = periodoContas.filter(c=>statusAutomaticoConta(c)==='Vencido').reduce((s,c)=>s+Number(c.valor||0),0);
-  const qtd = periodoContas.length;
+  const qtd = periodoContas.length + (mostrarSaidas ? saidasDoPeriodoCp.length : 0);
 
   const setTxt=(id,t)=>{const el=document.getElementById(id); if(el) el.innerText=t;};
   setTxt('cpResumoTitulo', tituloPeriodo);
   setTxt('cpResumoListado', moeda(totalListado));
   setTxt('cpResumoPago', moeda(totalPago));
   setTxt('cpResumoPendente', moeda(totalPendente));
-  setTxt('cpResumoQtd', qtd + (qtd===1?' conta':' contas'));
+  setTxt('cpResumoQtd', qtd + (qtd===1?' item':' itens'));
   setTxt('cpResumoVencido', moeda(totalVencido));
 
   // Movimentação do período: contas pagas + entradas + saídas avulsas, sem duplicar.
@@ -6561,7 +6817,7 @@ function renderFinanceiro(){
   const saidasAvulsasNoPeriodo = saidas.filter(s=>s.origem!=='ContaPaga' && _dentroDoPeriodo(s.data));
   const totalEntradasMov = entradasNoPeriodo.reduce((s,e)=>s+Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0),0);
   const totalSaidasMov = saidasAvulsasNoPeriodo.reduce((s,x)=>s+Number(x.valor||0),0);
-  const saldoMov = totalEntradasMov - totalPago - totalSaidasMov;
+  const saldoMov = totalEntradasMov - (totalPago - totalSaiuCp) - totalSaidasMov;
   setTxt('cpResumoMovTitulo', 'Movimentação — '+tituloPeriodo);
   setTxt('cpResumoContasPagas', moeda(totalPago));
   setTxt('cpResumoEntradasMov', moeda(totalEntradasMov));
@@ -6572,7 +6828,8 @@ function renderFinanceiro(){
   let itensVisiveis = [];
   if(mostrarContas){
     periodoContas.forEach(c=>{
-      if(!mostrarPagas && c.status==='Pago') return;
+      const pagaPeloExtrato = mostrarSaidas && c.pagamento && (c.pagamento.obs==='Baixa pelo extrato');
+      if(!mostrarPagas && c.status==='Pago' && !pagaPeloExtrato) return;
       if(busca && !(String(c.descricao||'').toLowerCase().includes(busca) || String(c.fornecedor||'').toLowerCase().includes(busca))) return;
       if(filtroCategoria && (c.categoria||'')!==filtroCategoria) return;
       if(filtroStatus && statusAutomaticoConta(c)!==filtroStatus) return;
@@ -6595,8 +6852,10 @@ function renderFinanceiro(){
   if(mostrarSaidas){
     // saídas geradas por uma conta paga não entram aqui de novo — a própria conta já
     // aparece na lista com status "Pago" quando "Mostrar contas a pagar" está marcado.
-    saidas.filter(s=>s.origem!=='ContaPaga' && s.origem!=='DividaFornecedor' && _dentroDoPeriodo(s.data)).forEach(s=>{
+    saidasDoPeriodoCp.forEach(s=>{
       if(busca && !String(s.descricao||'').toLowerCase().includes(busca)) return;
+      if(filtroCategoria && (s.categoria||'')!==filtroCategoria) return;
+      if(filtroStatus && filtroStatus!=='Pago') return;
       itensVisiveis.push({data:s.data, tipoLinha:'saida', ref:s});
     });
   }
@@ -6604,7 +6863,7 @@ function renderFinanceiro(){
 
   const linhaDoItem = (it)=>{
     if(it.tipoLinha==='entrada') return _linhaEntradaResumoHtml(it.ref);
-    if(it.tipoLinha==='saida') return _linhaSaidaResumoHtml(it.ref);
+    if(it.tipoLinha==='saida') return _linhaSaidaCpHtml(it.ref);
     if(it.tipoLinha==='fornecedor') return _linhaFornecedorResumoHtml(it.ref);
     return _linhaContaHtml(it.ref, it.idx);
   };
@@ -7177,8 +7436,9 @@ function renderBarraMesesEntradas(){
   const mesesComEntrada=new Set(entradas.map(e=>String(e.data||'').slice(0,7)).filter(Boolean));
   mesesComEntrada.add(atual);
 
-  const futurosOuAtual=[...mesesComEntrada].filter(m=>m>=atual).sort();
-  const temAntigas=[...mesesComEntrada].some(m=>m<atual);
+  const _lim=_limiteMesesAntigos(atual);
+  const futurosOuAtual=[...mesesComEntrada].filter(m=>m>=_lim).sort();
+  const temAntigas=[...mesesComEntrada].some(m=>m<_lim);
 
   let html='';
   if(temAntigas){
@@ -7268,7 +7528,7 @@ function renderEntradas(){
   } else if(window.mesSelecionadoEntradas==='antigas'){
     modoAntigas=true;
     const atual=mesAtualISO();
-    periodoEntradas = entradas.filter(e=>{ const m=String(e.data||'').slice(0,7); return m && m<atual; });
+    periodoEntradas = entradas.filter(e=>{ const m=String(e.data||'').slice(0,7); return m && m<_limiteMesesAntigos(atual); });
     tituloPeriodo = 'Entradas antigas';
   } else {
     const mesRef = window.mesSelecionadoEntradas || mesAtualISO();
@@ -7384,8 +7644,9 @@ function renderBarraMesesMovimentacoes(){
   const mesesComMovimento=new Set(todos.map(m=>String(m.data||'').slice(0,7)).filter(Boolean));
   mesesComMovimento.add(atual);
 
-  const futurosOuAtual=[...mesesComMovimento].filter(m=>m>=atual).sort();
-  const temAntigas=[...mesesComMovimento].some(m=>m<atual);
+  const _lim=_limiteMesesAntigos(atual);
+  const futurosOuAtual=[...mesesComMovimento].filter(m=>m>=_lim).sort();
+  const temAntigas=[...mesesComMovimento].some(m=>m<_lim);
 
   let html='';
   if(temAntigas){
@@ -7466,7 +7727,7 @@ function renderMovimentacoes(){
   } else if(window.mesSelecionadoMovimentacoes==='antigas'){
     modoAntigas=true;
     const atual=mesAtualISO();
-    periodo = todos.filter(m=>{ const mm=String(m.data||'').slice(0,7); return mm && mm<atual; });
+    periodo = todos.filter(m=>{ const mm=String(m.data||'').slice(0,7); return mm && mm<_limiteMesesAntigos(atual); });
     tituloPeriodo='Movimentações antigas';
   } else {
     const mesRef=window.mesSelecionadoMovimentacoes||mesAtualISO();
