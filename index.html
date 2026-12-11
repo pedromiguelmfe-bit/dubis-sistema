@@ -624,6 +624,9 @@ header.topo .muted{margin-top:4px;font-size:14px}
 
 .os-pagas-aviso{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
 
+.mv-ent td:first-child{border-left-color:#16a34a}
+.mv-sai td:first-child{border-left-color:#dc2626}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -963,6 +966,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <input id="buscaConcluidos" class="cl-busca" placeholder="Buscar por nome, placa ou veículo (no mês escolhido)..." oninput="pesquisarConcluidos()">
       <button class="gray" onclick="irParaMovimentacoesFinanceiro()" title="Movimentações no Financeiro">Ver no Financeiro</button>
       <button class="dark" onclick="abrirConferencia()">🔎 Conferir com o Financeiro</button>
+      <button class="gray" onclick="reorganizarMesesConcluidos()" title="Coloca cada serviço no mês em que foi aprovado">Reorganizar meses</button>
     </div>
   </div>
   <div class="cp-meses-barra" id="scMesesBarra" style="margin:0 0 12px"></div>
@@ -1519,7 +1523,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div class="cp-topo">
         <div>
           <h3>Movimentações e Resultados</h3>
-          <p class="muted">Todas as entradas e saídas juntas — manuais, de serviços concluídos e contas pagas — com o resultado do período calculado sozinho.</p>
+          <p class="muted">Tudo o que entrou e saiu no mês escolhido.</p>
         </div>
       </div>
 
@@ -1546,36 +1550,25 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <div class="cp-meses-barra" id="mrMesesBarra"></div>
       </div>
 
-      <div class="cp-resumo">
-        <h4 id="mrResumoTitulo">Resultado do período</h4>
-        <div class="cp-resumo-grid" style="grid-template-columns:repeat(3,1fr)">
-          <div title="Tudo o que entrou no período, já descontadas as taxas" style="cursor:help"><small>Total de entradas ⓘ</small><div id="mrTotalEntradas">R$ 0,00</div></div>
-          <div title="Saídas que vieram do pagamento de contas cadastradas no Financeiro (já incluídas no Total de saídas)" style="cursor:help"><small>Total pago em contas ⓘ</small><div id="mrTotalContasPagas">R$ 0,00</div></div>
-          <div title="Saídas com categoria de peças (já incluídas no Total de saídas)" style="cursor:help"><small>Total gasto com peças ⓘ</small><div id="mrTotalPecas">R$ 0,00</div></div>
-        </div>
-        <div class="cp-resumo-grid" style="grid-template-columns:repeat(4,1fr);margin-top:10px">
-          <div title="Tudo o que saiu no período: contas pagas, peças e demais saídas" style="cursor:help"><small>Total de saídas ⓘ</small><div id="mrTotalSaidas">R$ 0,00</div></div>
-          <div title="Entradas que vieram de Ordens de Serviço (já incluídas no Total de entradas)" style="cursor:help"><small>Recebido de serviços concluídos ⓘ</small><div id="mrTotalServicos">R$ 0,00</div></div>
-          <div title="Diferença entre o valor bruto e o líquido das entradas (taxas de cartão, descontos)" style="cursor:help"><small>Taxas e descontos ⓘ</small><div id="mrTotalTaxas">R$ 0,00</div></div>
-          <div title="Total de entradas − Total gasto com peças" style="cursor:help"><small>Lucro bruto ⓘ</small><div id="mrLucroBruto">R$ 0,00</div></div>
-          <div title="Lucro bruto − demais saídas (todas as saídas que não são peças)" style="cursor:help"><small>Lucro líquido ⓘ</small><div id="mrLucroLiquido">R$ 0,00</div></div>
-          <div title="Total de entradas − Total de saídas" style="cursor:help"><small>Saldo final ⓘ</small><div id="mrSaldoFinal">R$ 0,00</div></div>
-        </div>
-        <p style="margin:10px 0 0;font-size:12px;color:#6b7280;line-height:1.5"><strong>Como ler:</strong> entradas e saídas já vêm sem as taxas. "Total pago em contas" e "Total gasto com peças" são partes do "Total de saídas" e não somam por fora. Lucro bruto = Entradas − Peças. Lucro líquido = Lucro bruto − demais saídas. Saldo final = Entradas − Saídas. Passe o mouse sobre cada valor para ver a explicação.</p>
+      <div class="fin-kpis" style="grid-template-columns:repeat(3,1fr);margin:6px 0 14px">
+        <div class="fin-kpi verde" style="cursor:default"><small>Entradas</small><span id="mrResumoTitulo" style="display:none"></span><strong id="mrTotalEntradas">R$ 0,00</strong><span>Tudo o que entrou no período</span></div>
+        <div class="fin-kpi vermelho" style="cursor:default"><small>Saídas</small><strong id="mrTotalSaidas">R$ 0,00</strong><span>Tudo o que saiu no período</span></div>
+        <div class="fin-kpi escuro" style="cursor:default"><small>Saldo do período</small><strong id="mrSaldoFinal">R$ 0,00</strong><span>Entradas − saídas</span></div>
       </div>
+      <div style="display:none"><span id="mrTotalContasPagas"></span><span id="mrTotalPecas"></span><span id="mrTotalServicos"></span><span id="mrTotalTaxas"></span><span id="mrLucroBruto"></span><span id="mrLucroLiquido"></span></div>
 
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px">
         <input id="mrBusca" class="inline-input" style="max-width:260px" placeholder="Buscar por descrição..." oninput="renderMovimentacoes()">
         <select id="mrFiltroTipo" class="inline-input" style="max-width:150px" onchange="renderMovimentacoes()"><option value="">Entradas e saídas</option><option value="Entrada">Só entradas</option><option value="Saída">Só saídas</option></select>
-        <input id="mrFiltroBanco" class="inline-input" style="max-width:170px" placeholder="Banco/conta" oninput="renderMovimentacoes()">
-        <select id="mrFiltroForma" class="inline-input" style="max-width:170px" onchange="renderMovimentacoes()">
+        <input id="mrFiltroBanco" class="inline-input" style="display:none" placeholder="Banco/conta" oninput="renderMovimentacoes()">
+        <select id="mrFiltroForma" class="inline-input" style="display:none" onchange="renderMovimentacoes()">
           <option value="">Qualquer forma</option>
           <option>PIX</option><option>DINHEIRO</option><option>CARTÃO</option><option>TRANSFERÊNCIA</option><option>Boleto</option>
         </select>
       </div>
 
-      <table class="finance-table">
-        <thead><tr><th>Data</th><th style="min-width:220px">Descrição</th><th>Categoria</th><th>Tipo</th><th>Banco</th><th>Forma</th><th>Valor bruto</th><th>Valor líquido</th><th>Situação</th><th>Ação</th></tr></thead>
+      <table class="finance-table ls-tabela cp-tabela">
+        <thead><tr><th>Data</th><th>Descrição</th><th>Origem</th><th style="text-align:right">Valor</th><th></th></tr></thead>
         <tbody id="listaMovimentacoes"></tbody>
       </table>
     </div>
@@ -4629,12 +4622,9 @@ function renderOS(){
         return `<button class="cp-mes-card ${window.osMes===m?'ativo':''}" onclick="window.osMes='${m}';renderOS()">${l.charAt(0).toUpperCase()+l.slice(1)} <span style="opacity:.6">(${n})</span></button>`; }).join('')
       + `<button class="cp-mes-card ${window.osMes==='todas'?'ativo':''}" onclick="window.osMes='todas';renderOS()">Todas <span style="opacity:.6">(${serviceOrders.length})</span></button>`;
   }
+  if(barra) barra.style.display='none'; // OS mostra só as abertas, sem separar por mês
   const lista = serviceOrders.filter(o=>{
-    if(!termo){
-      if(window.osMes==='todas') return true;
-      if(window.osMes==='antes') return mesOS(o)<meses[0];
-      return mesOS(o)===window.osMes;
-    }
+    if(!termo) return true;
     return normalizarTextoBusca(o.cliente).includes(termo) || normalizarTextoBusca(o.placa).includes(termo) || normalizarTextoBusca(String(o.quoteId||'')).includes(termo);
   });
 
@@ -5093,6 +5083,26 @@ function renderConcluidos(){
 
 
 /* ===================== Conferência Concluídos x Financeiro ===================== */
+// Regra: o serviço pertence ao mês em que foi APROVADO. Nos antigos (sem data de aprovação),
+// vale a data do primeiro pagamento; sem pagamento, a data do orçamento.
+function _dataMesServico(s){
+  if(s.dataAprovacao) return String(s.dataAprovacao).slice(0,10);
+  const pg=(s.pagamentos||[]).map(p=>String(p.data||'').slice(0,10)).filter(Boolean).sort();
+  if(pg.length) return pg[0];
+  const q=quotes.find(x=>x.id===s.quoteId);
+  return q&&q.createdAt ? String(q.createdAt).slice(0,10) : '';
+}
+async function reorganizarMesesConcluidos(){
+  const mudar=servicosConcluidos.map(s=>({s, alvo:_dataMesServico(s)})).filter(x=>x.alvo && x.alvo.slice(0,7)!==String(x.s.data||'').slice(0,7));
+  if(!mudar.length){ alert('Tudo certo: todos os serviços já estão no mês da aprovação.'); return; }
+  const porMes={}; mudar.forEach(x=>{ const k=String(x.s.data||'').slice(0,7)+' → '+x.alvo.slice(0,7); porMes[k]=(porMes[k]||0)+1; });
+  const resumo=Object.entries(porMes).map(([k,n])=>{ const [a,b]=k.split(' → '); return `• ${n} serviço(s): ${_mesLabelPt(a)} → ${_mesLabelPt(b)}`; }).join('\n');
+  if(!confirm(`Reorganizar ${mudar.length} serviços concluídos para o mês da aprovação?\n\n${resumo}\n\nSó muda o mês em que o serviço aparece. Pagamentos e Financeiro não mudam.`)) return;
+  mudar.forEach(x=>{ x.s.data=x.alvo; });
+  const ok=await salvarAgora();
+  renderConcluidos(); atualizarDashboard();
+  alert(ok?'Pronto! Serviços reorganizados pelo mês da aprovação.':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
 function _cfAnalisar(mes){
   const servs=servicosConcluidos.filter(s=>String(s.data||'').slice(0,7)===mes);
   const semEntrada=[], mesDiferente=[];
@@ -5102,9 +5112,8 @@ function _cfAnalisar(mes){
       const temParecida = entradas.some(e=>String(e.osRef)===String(s.quoteId) && Math.abs(Number(e.valor||0)-Number(p.valor||0))<0.01);
       if(!temPorId && !temParecida) semEntrada.push({s,p});
     });
-    const datas=(s.pagamentos||[]).map(p=>String(p.data||'').slice(0,10)).filter(Boolean).sort();
-    const ultimo=datas[datas.length-1];
-    if(ultimo && ultimo.slice(0,7)!==String(s.data||'').slice(0,7)) mesDiferente.push({s, novaData:ultimo});
+    const alvo=_dataMesServico(s);
+    if(alvo && alvo.slice(0,7)!==String(s.data||'').slice(0,7)) mesDiferente.push({s, novaData:alvo});
   });
   return {servs, semEntrada, mesDiferente};
 }
@@ -5127,10 +5136,10 @@ function abrirConferencia(){
     </div>
 
     <div class="cf-bloco ${r.mesDiferente.length?'cf-alerta':'cf-ok'}">
-      <h4>${r.mesDiferente.length?'⚠':'✓'} Concluídos em um mês, pagos em outro: ${r.mesDiferente.length}</h4>
-      ${r.mesDiferente.length?`<p class="muted">Estes serviços foram pagos em outro mês, mas a data de conclusão ficou neste mês. Se o serviço foi feito no mês do pagamento, dá para corrigir a data (os pagamentos e o Financeiro não mudam).</p>
-      <div class="cf-lista">${r.mesDiferente.map(x=>`<div><b>${escapeHtml(x.s.cliente||'-')}</b> ${escapeHtml(x.s.placa||'')} · concluído ${dataBR(x.s.data)} → pago ${dataBR(x.novaData)}</div>`).join('')}</div>
-      <button class="ls-b-cinza" style="margin-top:10px" onclick="cfAjustarDatas()">Mudar a data de conclusão destes ${r.mesDiferente.length} para a data do pagamento</button>`:'<p class="muted">As datas de conclusão batem com o mês dos pagamentos.</p>'}
+      <h4>${r.mesDiferente.length?'⚠':'✓'} Fora do mês da aprovação: ${r.mesDiferente.length}</h4>
+      ${r.mesDiferente.length?`<p class="muted">Estes serviços estão neste mês, mas foram aprovados em outro (nos antigos sem data de aprovação, vale o primeiro pagamento). Pagamentos e Financeiro não mudam.</p>
+      <div class="cf-lista">${r.mesDiferente.map(x=>`<div><b>${escapeHtml(x.s.cliente||'-')}</b> ${escapeHtml(x.s.placa||'')} · está em ${dataBR(x.s.data)} → vai para ${dataBR(x.novaData)}</div>`).join('')}</div>
+      <button class="ls-b-cinza" style="margin-top:10px" onclick="cfAjustarDatas()">Levar estes ${r.mesDiferente.length} para o mês da aprovação</button>`:'<p class="muted">Todos os serviços deste mês foram aprovados neste mês.</p>'}
     </div>`;
   modalConferenciaOverlay.classList.add('aberto');
 }
@@ -5148,7 +5157,7 @@ async function cfCriarEntradas(){
 }
 async function cfAjustarDatas(){
   const r=window.__cf; if(!r||!r.mesDiferente.length) return;
-  if(!confirm('Mudar a data de conclusão de '+r.mesDiferente.length+' serviços para a data do último pagamento de cada um?')) return;
+  if(!confirm('Levar '+r.mesDiferente.length+' serviços para o mês da aprovação?')) return;
   r.mesDiferente.forEach(({s,novaData})=>{ s.data=novaData; });
   const ok=await salvarAgora();
   renderConcluidos(); atualizarDashboard(); abrirConferencia();
@@ -7237,19 +7246,16 @@ function mrLimparFiltroData(){
   renderMovimentacoes();
 }
 function _linhaMovimentacaoHtml(m){
-  const corTipo = m.tipo==='Entrada' ? 'green' : 'red';
-  const acao = (m.tipo==='Entrada' && m.osRef) ? `<button onclick="abrirDetalheOS('${m.osRef}')">Ver OS</button> <button onclick="verPdfDeMovimentacaoOS('${m.osRef}')">PDF</button>` : '';
-  return `<tr>
-    <td>${dataBR(m.data)}</td>
-    <td>${escapeHtml(m.descricao)}</td>
-    <td>${escapeHtml(m.categoria)}</td>
-    <td><span class="badge ${corTipo}">${m.tipo}</span></td>
-    <td>${escapeHtml(m.banco||'-')}</td>
-    <td>${escapeHtml(m.forma||'-')}</td>
-    <td>${moeda(m.valorBruto)}</td>
-    <td>${moeda(m.valorLiquido)}</td>
-    <td>${escapeHtml(m.situacao)}</td>
-    <td>${acao}</td>
+  const ent = m.tipo==='Entrada';
+  const origem = m.osRef ? 'Serviço (OS)' : (m.origemDetalhe==='Extrato' ? 'Extrato' : m.origemDetalhe==='ContaPaga' ? 'Conta paga' : m.origemDetalhe==='DividaFornecedor' ? 'Fornecedor' : m.origemDetalhe==='ContaReceber' ? 'Conta a receber' : (m.categoria && m.categoria!=='Entrada' && m.categoria!=='Saída' ? m.categoria : 'Lançamento'));
+  const sub=[m.banco, m.forma].filter(Boolean).map(escapeHtml).join(' · ');
+  const acao = (ent && m.osRef) ? `<button class="ls-b-cinza" onclick="abrirDetalheOS('${m.osRef}')">Ver OS</button>` : '';
+  return `<tr class="cp-linha ${ent?'mv-ent':'mv-sai'}">
+    <td class="cp-venc"><b>${dataBR(m.data)}</b></td>
+    <td><div class="ls-nome" style="font-weight:600">${escapeHtml(m.descricao||'-')}</div>${sub?`<small class="ls-sub">${sub}</small>`:''}</td>
+    <td><span class="cp-tag" style="margin:0">${escapeHtml(origem)}</span></td>
+    <td class="cp-valor" style="text-align:right;color:${ent?'#15803d':'#b91c1c'}">${ent?'+':'−'} ${moeda(m.valorLiquido)}</td>
+    <td class="ls-acoes">${acao}</td>
   </tr>`;
 }
 function renderMovimentacoes(){
@@ -7321,22 +7327,18 @@ function renderMovimentacoes(){
   });
   visiveis.sort((a,b)=>String(a.data||'9999-12-31').localeCompare(String(b.data||'9999-12-31')));
 
-  tabela.innerHTML='';
   if(visiveis.length===0){
-    tabela.innerHTML='<tr><td colspan="10" class="muted">Nenhuma movimentação encontrada.</td></tr>';
+    tabela.innerHTML='<tr><td colspan="5" class="ls-vazio">Nenhuma movimentação encontrada.</td></tr>';
   } else if(modoAntigas){
-    let grupoAtual=null;
+    let grupoAtual=null; const partes=[];
     visiveis.forEach(m=>{
       const mesM=String(m.data||'').slice(0,7);
-      if(mesM!==grupoAtual){
-        grupoAtual=mesM;
-        const lbl=_mesLabelPt(mesM);
-        tabela.innerHTML += `<tr><td colspan="10" class="mes-sep">${lbl.charAt(0).toUpperCase()+lbl.slice(1)}</td></tr>`;
-      }
-      tabela.innerHTML += _linhaMovimentacaoHtml(m);
+      if(mesM!==grupoAtual){ grupoAtual=mesM; const lbl=_mesLabelPt(mesM); partes.push(`<tr><td colspan="5" class="mes-sep">${lbl.charAt(0).toUpperCase()+lbl.slice(1)}</td></tr>`); }
+      partes.push(_linhaMovimentacaoHtml(m));
     });
+    tabela.innerHTML=partes.join('');
   } else {
-    visiveis.forEach(m=>{ tabela.innerHTML += _linhaMovimentacaoHtml(m); });
+    tabela.innerHTML=visiveis.map(_linhaMovimentacaoHtml).join('');
   }
 }
 
