@@ -974,12 +974,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div class="ap-so-aprovar"><label>Data da aprovação</label>
     <input type="date" id="apData"></div>
     <small class="muted ap-so-aprovar" style="display:block;margin-top:6px">Essa data fica registrada na OS e já vem sugerida quando você for lançar o recebimento no Financeiro.</small>
-    <div class="ap-so-aprovar cc-receb" style="margin-top:14px">
-      <label class="cl-check"><input type="checkbox" id="apJaPagou" onchange="document.getElementById('apPagoCampos').style.display=this.checked?'':'none'"> <span><b>Cliente já pagou o valor total</b> — lança o recebimento no Financeiro e a OS vai direto para Serviços Concluídos</span></label>
-      <div class="grid2" id="apPagoCampos" style="display:none;margin-top:8px">
-        <div><label>Forma de pagamento</label><select id="apPagoForma"><option>Pix</option><option>Dinheiro</option><option>Cartão débito</option><option>Cartão crédito</option><option>Transferência</option><option>Boleto</option></select></div>
-      </div>
-    </div>
+    <small class="muted ap-so-aprovar" style="display:block;margin-top:6px">O recebimento é lançado depois, na Ordem de Serviço (botão <b>Receber</b>). Quando a OS fica paga, ela vai sozinha para Serviços Concluídos.</small>
     <div class="eq-box">
       <div class="eq-cab"><label>Quem vai fazer o serviço</label><span id="eqTotal" class="eq-total"></span></div>
       <div id="eqLista"></div>
@@ -999,7 +994,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div class="grid2">
       <div><label>Valor recebido</label><input id="opValor" type="number" step="0.01"></div>
       <div><label>Data do pagamento</label><input id="opData" type="date"></div>
-      <div><label>Forma de pagamento</label><select id="opForma" onchange="opTaxaMostrar()"><option>Dinheiro</option><option>Pix</option><option>Transferência</option><option>Cartão</option><option>Boleto</option></select></div>
+      <div><label>Forma de pagamento</label><select id="opForma" onchange="opTaxaMostrar()"><option>Dinheiro</option><option>Pix</option><option>Cartão débito</option><option>Cartão crédito</option><option>Transferência</option><option>Boleto</option></select></div>
       <div style="grid-column:1/-1"><label>Observação (opcional)</label><input id="opObs" placeholder="Opcional"></div>
       <div id="opTaxaWrap" class="tx-box" style="grid-column:1/-1;display:none">
         <b>💳 Maquininha</b> — preencha um dos dois (ou deixe em branco e lance depois pelo menu ⋯ da OS):
@@ -3747,7 +3742,6 @@ function abrirAprovacaoOrcamento(id){
   document.querySelector('#modalAprovacaoOverlay h3').innerText='Aprovar orçamento e virar OS';
   document.getElementById('apData').closest('.cp-modal').querySelectorAll('.ap-so-aprovar').forEach(e=>e.style.display='');
   window.eqForm=[{funcionarioId:'',pct:100}]; eqRender();
-  document.getElementById('apJaPagou').checked=false; document.getElementById('apPagoCampos').style.display='none';
   document.getElementById('modalAprovacaoOverlay').classList.add('aberto');
 }
 // ===== Equipe do serviço (um ou mais mecânicos, com % da produção) =====
@@ -3817,22 +3811,10 @@ async function confirmarAprovacaoOrcamento(){
   }
   const data=document.getElementById('apData').value;
   if(!data){ alert('Informe a data da aprovação.'); return; }
-  const jaPagou=document.getElementById('apJaPagou').checked, formaPg=document.getElementById('apPagoForma').value;
   const qid=window.__aprovarQuoteId;
   fecharAprovacaoOrcamento();
+  // aprovar só vira OS — o recebimento é lançado depois, na OS (botão Receber)
   await aprovarOrcamento(qid, data, eq);
-  if(jaPagou){
-    const k=serviceOrders.findIndex(o=>o.quoteId===qid); const o=serviceOrders[k];
-    if(o){
-      const valor=Math.max(0, Number(o.total||0)-_totalPagoOS(o));
-      if(valor>0){
-        const pid=Date.now()+Math.floor(Math.random()*100000), eid=pid+1;
-        (o.pagamentos=o.pagamentos||[]).push({id:pid, valor, data, forma:formaPg, obs:'Pago na aprovação', entradaId:eid});
-        entradas.push({id:eid, data, descricao:'OS - '+o.cliente+' - '+(o.veiculo||'')+' '+(o.placa||''), valor, forma:formaPg.toUpperCase(), origem:'Ordem de Serviço', osRef:o.quoteId});
-      }
-      await _finalizarOS(k, data);
-    }
-  }
 }
 async function aprovarOrcamento(id, dataAprovacao, equipe){
   try{
@@ -5211,7 +5193,7 @@ function abrirLancarPagamentoPorQuoteId(quoteId){
 /* ===== Taxa da maquininha ===== */
 function opTaxaMostrar(){
   const w=document.getElementById('opTaxaWrap'); if(!w) return;
-  w.style.display = document.getElementById('opForma').value==='Cartão' ? '' : 'none';
+  w.style.display = /^Cart/.test(document.getElementById('opForma').value) ? '' : 'none';
   opTaxaInfoAtualizar();
 }
 // digitou o que caiu na conta: a taxa é a diferença
@@ -5304,7 +5286,7 @@ async function confirmarPagamentoOS(){
     const entradaId = pagamentoId+1;
     os.pagamentos.push({id:pagamentoId, valor, data, forma, obs, entradaId});
     const taxaPg=Number(document.getElementById('opTaxa')?.value||0);
-    if(forma==='Cartão' && taxaPg>0){
+    if(/^Cart/.test(forma) && taxaPg>0){
       if(taxaPg>=valor){ alert('A taxa não pode ser maior que o valor recebido. Confira o valor que caiu na conta.'); os.pagamentos.pop(); return; }
       _lancarTaxaPagamento(os, os.pagamentos[os.pagamentos.length-1], taxaPg);
     }
