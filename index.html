@@ -636,6 +636,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .fn-meta{display:block;height:6px;background:#f3f4f6;border-radius:4px;margin-top:6px;overflow:hidden;max-width:180px}
 .fn-meta i{display:block;height:100%;background:#f59e0b;border-radius:4px}
 .fn-meta i.ok{background:#16a34a}
+.forn-tabela tbody tr{cursor:pointer}
+.forn-tabela td:first-child{border-left:4px solid #f59e0b}
+.forn-prod{display:inline-block;background:#f3f4f6;border-radius:999px;padding:2px 9px;margin:2px 3px 2px 0;font-size:12px;color:#374151;white-space:nowrap}
+.cf-sec{margin:18px 0 8px;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#c2660a}
+.cf-produtos{display:flex;flex-direction:column;gap:6px}
+.cf-prod{display:flex;justify-content:space-between;gap:10px;background:#f9fafb;border:1px solid #eef0f3;border-radius:10px;padding:8px 12px;font-size:13.5px}
+.cf-prod small{color:#6b7280}
 .et-conv{margin-top:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f}
 .et-compras{background:#fff;border:1px solid #e6e8ec;border-radius:16px;padding:14px 18px;margin-top:16px}
 .et-compras h4{margin:0 0 8px;font-size:14px}
@@ -2022,16 +2029,55 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 </div>
 <section id="fornecedores" class="section">
-  <div class="panel">
-    <div class="cp-topo">
-      <div>
-        <h3>Fornecedores</h3>
-        <p class="muted">Cada fornecedor vira um quadrinho com o total da dívida, parcelas e vencimentos — igual ao Fiados e Acordos. Continua contando normalmente nos totais do Financeiro.</p>
-      </div>
-      <button class="btn-nova" onclick="abrirNovaDividaFornecedor()">+ Nova Conta de Fornecedor</button>
+  <div class="cl-topo">
+    <div class="cl-resumo">
+      <div class="cl-chip ativo" data-filtro="" onclick="fnoFiltrar(this)"><strong id="fnoQtdTodos">0</strong><span>Todos</span></div>
+      <div class="cl-chip" data-filtro="conta" onclick="fnoFiltrar(this)"><strong id="fnoQtdConta">0</strong><span>Com conta em aberto</span></div>
+      <div class="cl-chip" data-filtro="semvend" onclick="fnoFiltrar(this)"><strong id="fnoQtdSemVend">0</strong><span>Sem vendedor cadastrado</span></div>
     </div>
-    <input id="fornBusca" class="inline-input" style="max-width:280px;margin-bottom:14px" placeholder="Buscar fornecedor..." oninput="renderFornecedores()">
-    <div id="listaFornecedores" class="os-grid"></div>
+    <div class="cl-ferramentas">
+      <input id="fornBusca" class="cl-busca" placeholder="Buscar fornecedor, CNPJ, cidade ou produto..." oninput="renderFornecedores()">
+      <button class="gray" onclick="fornAtualizarPelasNotas()" title="Cria/completa os fornecedores com as notas de compra que já deram entrada no estoque">🔄 Atualizar pelas notas</button>
+      <button class="gray" onclick="abrirNovaDividaFornecedor()">+ Conta de fornecedor</button>
+      <button class="orc-btn-novo" onclick="abrirCadFornecedor()">+ Novo fornecedor</button>
+    </div>
+  </div>
+  <div class="ls-wrap">
+    <table class="ls-tabela forn-tabela">
+      <thead><tr><th>Fornecedor</th><th>Vendedor</th><th>O que compramos aqui</th><th>Compras</th><th>Contas</th><th></th></tr></thead>
+      <tbody id="listaFornecedores"></tbody>
+    </table>
+  </div>
+  <div class="cp-modal-overlay" id="modalCadFornOverlay">
+    <div class="cp-modal wide cl-modal" style="max-width:900px">
+      <div class="cl-modal-cab"><h3 id="cfTitulo">Novo fornecedor</h3><button class="cl-fechar" onclick="fecharCadFornecedor()" title="Fechar">×</button></div>
+      <div class="cf-sec">Empresa <small class="muted">(vem da nota fiscal — pode corrigir)</small></div>
+      <div class="grid">
+        <div><label>Nome (como você chama)</label><input id="cfNome" placeholder="Ex: Lubrisul"></div>
+        <div><label>Razão social</label><input id="cfRazao"></div>
+        <div><label>CNPJ</label><input id="cfCnpj" placeholder="00.000.000/0000-00"></div>
+        <div><label>Inscrição estadual</label><input id="cfIe"></div>
+        <div><label>Telefone da empresa</label><input id="cfFone"></div>
+        <div><label>E-mail</label><input id="cfEmail"></div>
+        <div style="grid-column:span 2"><label>Endereço</label><input id="cfEndereco"></div>
+        <div><label>Bairro</label><input id="cfBairro"></div>
+        <div><label>Cidade / UF</label><input id="cfCidade" placeholder="Curitiba / PR"></div>
+      </div>
+      <div class="cf-sec">Vendedor <small class="muted">(você preenche)</small></div>
+      <div class="grid">
+        <div><label>Nome do vendedor</label><input id="cfVendedor" placeholder="Com quem você fala"></div>
+        <div><label>Telefone / WhatsApp do vendedor</label><input id="cfFoneVend" placeholder="(41) 9...."></div>
+      </div>
+      <div class="cf-sec">O que compramos aqui <small class="muted">(atualiza sozinho a cada nota)</small></div>
+      <div id="cfProdutos" class="cf-produtos"></div>
+      <div style="margin-top:10px"><label>Observações</label><textarea id="cfObs" rows="3" placeholder="Ex: entrega no mesmo dia, melhor preço em óleo, prazo 28 dias..."></textarea></div>
+      <div id="cfNotas"></div>
+      <div id="cfContas"></div>
+      <div class="actions" style="justify-content:space-between">
+        <button class="red" id="cfExcluir" onclick="excluirCadFornecedor()">Excluir cadastro</button>
+        <div style="display:flex;gap:10px"><button class="gray" onclick="fecharCadFornecedor()">Cancelar</button><button class="dark" onclick="salvarCadFornecedor()">Salvar</button></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -2234,6 +2280,7 @@ let entradas=[];
 let dividasFornecedores=[];
 let regrasExtrato=[];      // regras do importador de extrato (ficam salvas online)
 let comprasEstoque=[];
+let fornecedoresCad=[];     // cadastro dos fornecedores (preenchido pelas notas de compra + vendedor/telefone à mão)
 let financeiroArquivado=[];   // lançamentos tirados do Financeiro (não apagados) — dá para desfazer
 let periodosSoExtrato=[];     // períodos em que o Financeiro usa só o que veio do extrato     // notas de compra que já deram entrada no estoque (ficam salvas online)
 let extratoIgnorados=[];   // movimentos do extrato marcados como transferência/ignorados (não voltam a aparecer)
@@ -2312,6 +2359,7 @@ async function carregarDadosSalvos(){
     if(usar.regrasExtrato) regrasExtrato = usar.regrasExtrato;
     if(usar.extratoIgnorados) extratoIgnorados = usar.extratoIgnorados;
     if(usar.comprasEstoque) comprasEstoque = usar.comprasEstoque;
+    if(usar.fornecedoresCad) fornecedoresCad = usar.fornecedoresCad;
     if(usar.financeiroArquivado) financeiroArquivado = usar.financeiroArquivado;
     if(usar.periodosSoExtrato) periodosSoExtrato = usar.periodosSoExtrato;
     // Primeira vez que o sistema roda com o módulo de categorias: semeia as categorias
@@ -2340,7 +2388,7 @@ async function carregarDadosSalvos(){
 
 /* ===== Salvamento com aviso visível + cópia de segurança local ===== */
 function _coletarDados(){
-  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados, comprasEstoque, financeiroArquivado, periodosSoExtrato};
+  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados, comprasEstoque, fornecedoresCad, financeiroArquivado, periodosSoExtrato};
 }
 function _salvarBackupLocal(dados, ts){
   try{ localStorage.setItem('dubis_backup', JSON.stringify({dados, ts})); }catch(e){}
@@ -2529,7 +2577,7 @@ function renderTudo(){
   if(typeof renderCadastroRapido==='function') renderCadastroRapido();
   atualizarDashboard();
 }
-function abrir(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='notas'){try{renderNotas()}catch(e){}};if(id==='financeiro'){setTimeout(()=>{try{_finRenderAbaAtiva()}catch(e){}},0)};titulo.innerText={dashboard:'Dashboard',orcamentos:'Orçamentos',os:'Ordens de Serviço',concluidos:'Serviços Concluídos',notas:'Nota Fiscal',fiados:'Fiados e Acordos',financeiro:'Financeiro',estoque:'Estoque',fornecedores:'Fornecedores',funcionarios:'Funcionários',clientes:'Clientes'}[id];try{_mobAposAbrir(id)}catch(e){}}
+function abrir(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='notas'){try{renderNotas()}catch(e){}};if(id==='fornecedores'){try{renderFornecedores()}catch(e){}};if(id==='financeiro'){setTimeout(()=>{try{_finRenderAbaAtiva()}catch(e){}},0)};titulo.innerText={dashboard:'Dashboard',orcamentos:'Orçamentos',os:'Ordens de Serviço',concluidos:'Serviços Concluídos',notas:'Nota Fiscal',fiados:'Fiados e Acordos',financeiro:'Financeiro',estoque:'Estoque',fornecedores:'Fornecedores',funcionarios:'Funcionários',clientes:'Clientes'}[id];try{_mobAposAbrir(id)}catch(e){}}
 function mobMenu(abrirMenu){ const b=document.body; const v = abrirMenu===undefined ? !b.classList.contains('mob-menu-aberto') : !!abrirMenu; b.classList.toggle('mob-menu-aberto', v); }
 function _mobAposAbrir(id){
   document.body.classList.remove('mob-menu-aberto');
@@ -3563,6 +3611,10 @@ function lerXmlNFe(texto){
   const dups=[...inf.getElementsByTagName('dup')].map(d=>({n:_nfTxt(d,'nDup'), venc:_nfTxt(d,'dVenc'), valor:_nfNum(d,'vDup')}));
   return {chave, numero:_nfTxt(ide,'nNF'), data:(_nfTxt(ide,'dhEmi')||_nfTxt(ide,'dEmi')).slice(0,10),
           fornecedor:_nfTxt(emit,'xFant')||_nfTxt(emit,'xNome'), cnpj:_nfTxt(emit,'CNPJ')||_nfTxt(emit,'CPF'),
+          emitente:(()=>{ const en=emit&&emit.getElementsByTagName('enderEmit')[0];
+            return {razao:_nfTxt(emit,'xNome'), fantasia:_nfTxt(emit,'xFant'), ie:_nfTxt(emit,'IE'),
+              endereco:[_nfTxt(en,'xLgr'), _nfTxt(en,'nro')].filter(Boolean).join(', ')+(_nfTxt(en,'xCpl')?' - '+_nfTxt(en,'xCpl'):''),
+              bairro:_nfTxt(en,'xBairro'), cidade:_nfTxt(en,'xMun'), uf:_nfTxt(en,'UF'), cep:_nfTxt(en,'CEP'), fone:_nfTxt(en,'fone')}; })(),
           total:_nfNum(inf.getElementsByTagName('ICMSTot')[0],'vNF'), itens, dups};
 }
 // Quanto vem em cada item da nota: "BALDE 20L" = 20 litros, "CX 12X1L" = 12 litros, "C/12" = 12 unidades.
@@ -3683,7 +3735,9 @@ async function nfcConfirmar(){
         categoria:'Compra de peças', valor:d.valor, data:d.venc, tipo:'Variável', status:'', parcelaAtual:k+1, totalParcelas:nf.dups.length, obs:'Lançado pela nota de compra'});
     });
   }
-  comprasEstoque.push({id:Date.now(), chave:nf.chave, numero:nf.numero, fornecedor:nf.fornecedor, cnpj:nf.cnpj, data:nf.data, total:nf.total, lancadoEm:dataHojeISO(), itens:registro});
+  const _compra={id:Date.now(), chave:nf.chave, numero:nf.numero, fornecedor:nf.fornecedor, cnpj:nf.cnpj, emitente:nf.emitente||null, data:nf.data, total:nf.total, lancadoEm:dataHojeISO(), itens:registro};
+  comprasEstoque.push(_compra);
+  try{ _fornAtualizarPelaCompra(_compra); }catch(e){ console.warn('fornecedor', e); }
   nfcFechar();
   renderEstoque();
   try{ renderFinanceiro(); }catch(e){}
@@ -6860,51 +6914,165 @@ function _agruparPorFornecedor(){
   ordem.sort((a,b)=>a.localeCompare(b));
   return ordem.map(n=>grupos[n]);
 }
+/* ===== Cadastro de fornecedores (preenchido pelas notas de compra) ===== */
+function _soDigitos(x){ return String(x||'').replace(/\D/g,''); }
+function _fmtCnpj(x){ const d=_soDigitos(x); return d.length===14 ? d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5') : (x||''); }
+function _fmtFone(x){ const d=_soDigitos(x); if(d.length===11) return d.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3'); if(d.length===10) return d.replace(/(\d{2})(\d{4})(\d{4})/,'($1) $2-$3'); return x||''; }
+function _fornAchar(cnpj, nome){
+  const c=_soDigitos(cnpj);
+  if(c){ const f=fornecedoresCad.find(x=>_soDigitos(x.cnpj)===c); if(f) return f; }
+  const n=_itNorm(nome).trim();
+  return n ? fornecedoresCad.find(x=>_itNorm(x.nome).trim()===n || _itNorm(x.razao).trim()===n) : null;
+}
+// completa o cadastro com os dados de uma nota (só preenche o que está vazio; vendedor fica com você)
+function _fornAtualizarPelaCompra(c){
+  if(!c || !(c.fornecedor||c.cnpj)) return null;
+  let f=_fornAchar(c.cnpj, c.fornecedor);
+  if(!f){ f={id:Date.now()+Math.floor(Math.random()*100000), nome:c.fornecedor||'', cnpj:'', razao:'', ie:'', fone:'', email:'', endereco:'', bairro:'', cidade:'', vendedor:'', foneVendedor:'', obs:'', produtos:[], notas:[], criadoEm:dataHojeISO()}; fornecedoresCad.push(f); }
+  const e=c.emitente||{};
+  const preenche=(campo,valor)=>{ if(valor && !String(f[campo]||'').trim()) f[campo]=valor; };
+  preenche('cnpj', _fmtCnpj(c.cnpj)); preenche('razao', e.razao); preenche('ie', e.ie);
+  preenche('fone', _fmtFone(e.fone)); preenche('endereco', e.endereco); preenche('bairro', e.bairro);
+  preenche('cidade', [e.cidade, e.uf].filter(Boolean).join(' / '));
+  f.notas=f.notas||[]; f.produtos=f.produtos||[];
+  const chave=c.chave||('n'+c.numero+'|'+c.data);
+  const notaNova=!f.notas.some(n=>(n.chave||('n'+n.numero+'|'+n.data))===chave);
+  if(notaNova) f.notas.push({chave:c.chave||'', numero:c.numero||'', data:c.data||'', total:Number(c.total||0)});
+  (c.itens||[]).forEach(it=>{
+    const pe=estoque.find(x=>String(x.id)===String(it.estoqueId));
+    const nome=(pe&&pe.nome)||it.nome; if(!nome) return;
+    let pr=f.produtos.find(x=>String(x.estoqueId||'')===String(it.estoqueId||'') && it.estoqueId) || f.produtos.find(x=>_itNorm(x.nome)===_itNorm(nome));
+    if(!pr){ pr={nome, estoqueId:it.estoqueId||'', vezes:0}; f.produtos.push(pr); }
+    pr.nome=nome; if(notaNova || !pr.vezes) pr.vezes=(pr.vezes||0)+1;
+    if(!pr.ultimaData || String(c.data||'')>=String(pr.ultimaData)){ pr.ultimoCusto=Number(it.custo||0); pr.unidade=(pe&&pe.unidade)||'un.'; pr.ultimaData=c.data||''; }
+  });
+  return f;
+}
+async function fornAtualizarPelasNotas(){
+  if(!comprasEstoque.length){ alert('Ainda não há notas de compra lançadas no Estoque.'); return; }
+  const antes=fornecedoresCad.length;
+  // refaz a lista de produtos/notas a partir de todas as notas (sem mexer em vendedor, telefone do vendedor e observações)
+  const tocados=new Set();
+  [...comprasEstoque].sort((a,b)=>String(a.data||'').localeCompare(String(b.data||''))).forEach(c=>{
+    const f=_fornAchar(c.cnpj, c.fornecedor);
+    if(f && !tocados.has(f)){ f.produtos=[]; f.notas=[]; tocados.add(f); }
+    const g=_fornAtualizarPelaCompra(c); if(g) tocados.add(g);
+  });
+  renderFornecedores();
+  const ok=await salvarAgora();
+  alert((ok?'Pronto! ':'ATENÇÃO: não foi salvo no servidor. ')+`${fornecedoresCad.length-antes} fornecedor(es) novo(s) e ${tocados.size} atualizado(s) pelas ${comprasEstoque.length} nota(s).`);
+}
+function _fornDividas(nomeOuCad){
+  const nomes=new Set([_itNorm(typeof nomeOuCad==='string'?nomeOuCad:nomeOuCad.nome).trim()]);
+  if(typeof nomeOuCad!=='string' && nomeOuCad.razao) nomes.add(_itNorm(nomeOuCad.razao).trim());
+  return dividasFornecedores.filter(l=>nomes.has(_itNorm(l.fornecedor||'').trim()));
+}
+function _fornLista(){
+  // cadastro + quem só tem conta (dívida) lançada, para nada sumir da tela
+  const lista=fornecedoresCad.map(f=>({cad:f, nome:f.nome||f.razao||'(sem nome)'}));
+  _agruparPorFornecedor().forEach(g=>{ if(!_fornAchar('', g.nome)) lista.push({cad:null, nome:g.nome}); });
+  return lista.sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}));
+}
+function fnoFiltrar(el){
+  document.querySelectorAll('#fornecedores .cl-chip').forEach(x=>x.classList.remove('ativo'));
+  el.classList.add('ativo'); window.fnoFiltroAtual=el.getAttribute('data-filtro')||''; renderFornecedores();
+}
 function renderFornecedores(){
   const cont=document.getElementById('listaFornecedores');
   if(!cont)return;
-  const termo=normalizarTextoBusca(document.getElementById('fornBusca')?.value||'');
-  const todos=_agruparPorFornecedor();
-  let grupos=todos;
-  if(termo) grupos=grupos.filter(g=>normalizarTextoBusca(g.nome).includes(termo));
-
+  const todos=_fornLista();
   const dl=document.getElementById('ndfListaFornecedores');
   if(dl) dl.innerHTML = todos.map(g=>`<option value="${escapeHtml(g.nome)}">`).join('');
-
-  if(grupos.length===0){
-    cont.innerHTML = todos.length===0
-      ? '<div class="os-vazio">Nenhum lançamento de fornecedor cadastrado ainda. Clique em "+ Nova Conta de Fornecedor" pra começar.</div>'
-      : '<div class="os-vazio">Nenhum fornecedor encontrado para essa busca.</div>';
+  const info=todos.map(g=>{
+    const div=_fornDividas(g.cad||g.nome);
+    const total=div.reduce((t,l)=>t+Number(l.valor||0),0), pago=div.filter(l=>l.pago).reduce((t,l)=>t+Number(l.valor||0),0);
+    const pend=div.filter(l=>!l.pago), venc=pend.some(l=>_statusLancamento(l)==='Vencido');
+    const prox=pend.length?[...pend].sort((a,b)=>String(a.data).localeCompare(String(b.data)))[0]:null;
+    return {...g, div, saldo:Math.max(0,total-pago), venc, prox};
+  });
+  const setTxt=(id,t)=>{const el=document.getElementById(id); if(el) el.innerText=t;};
+  setTxt('fnoQtdTodos', info.length);
+  setTxt('fnoQtdConta', info.filter(x=>x.saldo>0).length);
+  setTxt('fnoQtdSemVend', info.filter(x=>!(x.cad&&x.cad.vendedor)).length);
+  const termos=_itNorm(document.getElementById('fornBusca')?.value||'').split(/\s+/).filter(Boolean);
+  const filtro=window.fnoFiltroAtual||'';
+  const vis=info.filter(x=>{
+    if(filtro==='conta' && !(x.saldo>0)) return false;
+    if(filtro==='semvend' && x.cad && x.cad.vendedor) return false;
+    if(!termos.length) return true;
+    const c=x.cad||{};
+    const txt=_itNorm([x.nome,c.razao,c.cnpj,_soDigitos(c.cnpj),c.cidade,c.vendedor,(c.produtos||[]).map(p=>p.nome).join(' '),c.obs].join(' '));
+    return termos.every(t=>txt.includes(t));
+  });
+  if(!vis.length){
+    cont.innerHTML=`<tr><td colspan="6" class="ls-vazio">${info.length?'Nenhum fornecedor encontrado.':'Nenhum fornecedor ainda. Dê entrada numa nota de compra no Estoque, ou clique em “🔄 Atualizar pelas notas” / “+ Novo fornecedor”.'}</td></tr>`;
     return;
   }
-  cont.innerHTML = grupos.map(g=>{
-    const valorTotal = g.lancamentos.reduce((s,l)=>s+Number(l.valor||0),0);
-    const totalPago = g.lancamentos.filter(l=>l.pago).reduce((s,l)=>s+Number(l.valor||0),0);
-    const saldo = Math.max(0, valorTotal-totalPago);
-    const pendentes = g.lancamentos.filter(l=>!l.pago);
-    const proxima = pendentes.length ? [...pendentes].sort((a,b)=>String(a.data).localeCompare(String(b.data)))[0] : null;
-    const statusList = g.lancamentos.map(_statusLancamento);
-    const st = statusList.includes('Vencido') ? 'Vencido' : statusList.includes('Vence hoje') ? 'Vence hoje' : statusList.every(s=>s==='Quitado') ? 'Quitado' : 'Em dia';
-    const corBadge = st==='Vencido'?'red':st==='Vence hoje'?'orange':st==='Quitado'?'green':'';
-    const pct = valorTotal>0 ? Math.min(100, Math.round((totalPago/valorTotal)*100)) : 0;
-    return `<div class="os-card">
-      <div class="os-card-top">
-        <div class="os-cliente-nome">${escapeHtml(g.nome)}</div>
-        <span class="badge ${corBadge}">${st}</span>
-      </div>
-      <div class="os-linha-info"><span>Valor total</span><strong>${moeda(valorTotal)}</strong></div>
-      <div class="os-linha-info"><span>Já pago</span><strong>${moeda(totalPago)}</strong></div>
-      <div class="os-linha-info"><span>Saldo restante</span><strong>${moeda(saldo)}</strong></div>
-      <div class="os-linha-info"><span>Próximo vencimento</span><strong>${proxima?dataBR(proxima.data):'-'}</strong></div>
-      <div class="os-progress-bar"><div class="os-progress-fill" style="width:${pct}%"></div></div>
-      <div class="os-progress-label">${pct}% pago</div>
-      <div class="os-card-acoes">
-        <button class="green" onclick="abrirNovaDividaFornecedor('${g.nome.replace(/'/g,"\\'")}')">+ Nova Conta</button>
-        <button class="dark" onclick="abrirDetalhesFornecedor('${g.nome.replace(/'/g,"\\'")}')">Detalhes</button>
-      </div>
-    </div>`;
+  cont.innerHTML=vis.map(x=>{
+    const c=x.cad||{}, nomeJs=x.nome.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    const abrir = x.cad ? `abrirCadFornecedor('${c.id}')` : `abrirCadFornecedor(null,'${nomeJs}')`;
+    const prods=[...(c.produtos||[])].sort((a,b)=>(b.vezes||0)-(a.vezes||0));
+    const fone=_soDigitos(c.foneVendedor);
+    const notas=c.notas||[], totNotas=notas.reduce((t,n)=>t+Number(n.total||0),0);
+    const ult=notas.length?[...notas].sort((a,b)=>String(b.data).localeCompare(String(a.data)))[0]:null;
+    return `<tr onclick="${abrir}">
+      <td><div class="ls-nome">${escapeHtml(x.nome)}</div><small class="ls-sub">${[c.cnpj, c.cidade].filter(Boolean).map(escapeHtml).join(' · ')||(x.cad?'':'só conta lançada — clique para cadastrar')}</small></td>
+      <td onclick="event.stopPropagation()">${c.vendedor?`<b>${escapeHtml(c.vendedor)}</b>`:`<a href="#" onclick="${abrir};return false" style="color:#c2660a;font-weight:700">+ cadastrar vendedor</a>`}${fone?`<small class="ls-sub"><a class="fn-wpp" href="https://wa.me/${fone.startsWith('55')?fone:'55'+fone}" target="_blank">WhatsApp</a> ${escapeHtml(c.foneVendedor)}</small>`:(c.fone?`<small class="ls-sub">Empresa: ${escapeHtml(c.fone)}</small>`:'')}</td>
+      <td>${prods.length?prods.slice(0,4).map(p=>`<span class="forn-prod">${escapeHtml(p.nome)}</span>`).join('')+(prods.length>4?`<small class="ls-sub">+${prods.length-4} outro(s)</small>`:''):'<span class="ls-sub">—</span>'}</td>
+      <td>${notas.length?`<strong>${notas.length} nota${notas.length>1?'s':''}</strong><small class="ls-sub">${moeda(totNotas)}${ult?' · última '+dataBR(ult.data):''}</small>`:'<span class="ls-sub">—</span>'}</td>
+      <td>${x.saldo>0?`<strong style="color:${x.venc?'#b91c1c':'#111827'}">${moeda(x.saldo)}</strong><small class="ls-sub">${x.venc?'⚠ tem parcela vencida':(x.prox?'próx. '+dataBR(x.prox.data):'')}</small>`:(x.div.length?'<span class="badge green">Quitado</span>':'<span class="ls-sub">—</span>')}</td>
+      <td class="ls-acoes" onclick="event.stopPropagation()">
+        <button class="ls-b-cinza" onclick="${abrir}">Abrir</button>
+        <button class="ls-b-cinza" onclick="abrirNovaDividaFornecedor('${nomeJs}')">+ Conta</button>
+        ${x.div.length?`<button class="ls-b-cinza" onclick="abrirDetalhesFornecedor('${nomeJs}')">Contas</button>`:''}
+      </td>
+    </tr>`;
   }).join('');
 }
+const _cfCampos={cfNome:'nome',cfRazao:'razao',cfCnpj:'cnpj',cfIe:'ie',cfFone:'fone',cfEmail:'email',cfEndereco:'endereco',cfBairro:'bairro',cfCidade:'cidade',cfVendedor:'vendedor',cfFoneVend:'foneVendedor',cfObs:'obs'};
+function abrirCadFornecedor(id, nomeNovo){
+  const f = id ? fornecedoresCad.find(x=>String(x.id)===String(id)) : null;
+  window.__cfId = f ? f.id : null;
+  Object.entries(_cfCampos).forEach(([el,campo])=>{ document.getElementById(el).value = f ? (f[campo]||'') : (campo==='nome'?(nomeNovo||''):''); });
+  document.getElementById('cfTitulo').innerText = f ? (f.nome||'Fornecedor') : 'Novo fornecedor';
+  document.getElementById('cfExcluir').style.display = f ? '' : 'none';
+  const prods=f?[...(f.produtos||[])].sort((a,b)=>(b.vezes||0)-(a.vezes||0)):[];
+  document.getElementById('cfProdutos').innerHTML = prods.length ? prods.map(p=>`<div class="cf-prod"><div><b>${escapeHtml(p.nome)}</b> <small>· comprado ${p.vezes||1}x</small></div><div>${p.ultimoCusto?`<b>${moeda(p.ultimoCusto)}</b> <small>por ${p.unidade==='L'?'litro':(p.unidade||'un.')} · ${p.ultimaData?dataBR(p.ultimaData):''}</small>`:''}</div></div>`).join('')
+    : '<div class="ls-sub">Ainda nenhuma nota de compra desse fornecedor. Quando você der entrada numa nota no Estoque, os produtos aparecem aqui.</div>';
+  const notas=f?[...(f.notas||[])].sort((a,b)=>String(b.data).localeCompare(String(a.data))):[];
+  document.getElementById('cfNotas').innerHTML = notas.length ? `<div class="cf-sec">Notas de compra</div>`+notas.map(n=>`<div class="et-compra"><div><b>NF ${escapeHtml(n.numero||'-')}</b> <small>· ${n.data?dataBR(n.data):''}</small></div><b>${moeda(n.total)}</b></div>`).join('') : '';
+  const nomeRef=f?f:(nomeNovo||'');
+  const div=nomeRef?_fornDividas(nomeRef):[];
+  const pend=div.filter(l=>!l.pago).reduce((t,l)=>t+Number(l.valor||0),0);
+  document.getElementById('cfContas').innerHTML = div.length ? `<div class="cf-sec">Contas com esse fornecedor</div><div class="et-compra"><div>${div.length} lançamento(s) · em aberto <b>${moeda(pend)}</b></div><button class="gray" onclick="fecharCadFornecedor(); abrirDetalhesFornecedor('${String(div[0].fornecedor).replace(/'/g,"\\'")}')">Ver contas</button></div>` : '';
+  document.getElementById('modalCadFornOverlay').classList.add('aberto');
+  if(!f) setTimeout(()=>cfNome.focus(),60);
+}
+function fecharCadFornecedor(){ document.getElementById('modalCadFornOverlay').classList.remove('aberto'); }
+async function salvarCadFornecedor(){
+  const nome=cfNome.value.trim();
+  if(!nome){ alert('Coloque o nome do fornecedor.'); return; }
+  let f = window.__cfId ? fornecedoresCad.find(x=>String(x.id)===String(window.__cfId)) : null;
+  if(!f){
+    const dup=_fornAchar(cfCnpj.value, nome);
+    if(dup && !confirm('Já existe um fornecedor com esse nome/CNPJ ('+dup.nome+'). Cadastrar outro mesmo assim?')) return;
+    f={id:Date.now(), produtos:[], notas:[], criadoEm:dataHojeISO()}; fornecedoresCad.push(f);
+  }
+  const nomeAntigo=f.nome;
+  Object.entries(_cfCampos).forEach(([el,campo])=>{ f[campo]=document.getElementById(el).value.trim(); });
+  // se mudou o nome, as contas lançadas com o nome antigo acompanham
+  if(nomeAntigo && nomeAntigo!==f.nome) dividasFornecedores.forEach(l=>{ if((l.fornecedor||'').trim()===nomeAntigo) l.fornecedor=f.nome; });
+  fecharCadFornecedor(); renderFornecedores();
+  const ok=await salvarAgora();
+  if(!ok) alert('ATENÇÃO: o fornecedor NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
+async function excluirCadFornecedor(){
+  const f=fornecedoresCad.find(x=>String(x.id)===String(window.__cfId)); if(!f) return;
+  if(!confirm('Excluir o cadastro de '+f.nome+'? As contas lançadas e as notas de compra do estoque não são apagadas.')) return;
+  fornecedoresCad=fornecedoresCad.filter(x=>x!==f);
+  fecharCadFornecedor(); renderFornecedores(); await salvarAgora();
+}
+
 function abrirDetalhesFornecedor(nome){
   window.__fornecedorAtual=nome;
   document.getElementById('fornecedorTitulo').innerText='Fornecedor — '+nome;
