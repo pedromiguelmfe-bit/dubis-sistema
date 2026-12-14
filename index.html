@@ -3603,11 +3603,28 @@ function lerXmlNFe(texto){
   const itens=[...inf.getElementsByTagName('det')].map((det,k)=>{
     const pr=det.getElementsByTagName('prod')[0];
     const q=_nfNum(pr,'qCom')||1;
-    const total=_nfNum(pr,'vProd')-_nfNum(pr,'vDesc')+_nfNum(pr,'vFrete')+_nfNum(pr,'vSeg')+_nfNum(pr,'vOutro')+_nfNum(det,'vIPI')+_nfNum(det,'vICMSST');
+    // custo real = produto − desconto + impostos que somam no valor (IPI, ICMS-ST, FCP-ST, II) + frete/seguro/outros
+    const vProdLiq=_nfNum(pr,'vProd')-_nfNum(pr,'vDesc');
+    const vImp=_nfNum(det,'vIPI')+_nfNum(det,'vICMSST')+_nfNum(det,'vFCPST')+_nfNum(det,'vII');
+    const vFrete=_nfNum(pr,'vFrete')+_nfNum(pr,'vSeg')+_nfNum(pr,'vOutro');
+    const total=vProdLiq+vImp+vFrete;
     const ean=_nfTxt(pr,'cEAN');
     const nome=_nfTxt(pr,'xProd'), un=_nfTxt(pr,'uCom'), emb=_nfcEmbalagem(nome,un);
-    return {n:k+1, cod:_nfTxt(pr,'cProd'), ean:/^\d{8,14}$/.test(ean)?ean:'', nome, un, qNota:q, fator:emb.f, unidade:emb.u, conferir:!!emb.conferir, qtd:+(q*emb.f).toFixed(3), total:+total.toFixed(2)};
+    return {n:k+1, cod:_nfTxt(pr,'cProd'), ean:/^\d{8,14}$/.test(ean)?ean:'', nome, un, qNota:q, fator:emb.f, unidade:emb.u, conferir:!!emb.conferir, qtd:+(q*emb.f).toFixed(3), total:+total.toFixed(2), vProd:+vProdLiq.toFixed(2), vImp:+vImp.toFixed(2), vFrete:+vFrete.toFixed(2), vRateio:0};
   });
+  // o que está só no total da nota (ex.: frete ou imposto não informado item a item) é dividido entre os produtos,
+  // para o custo de cada peça bater com o que você realmente paga na nota
+  const vNF=_nfNum(inf.getElementsByTagName('ICMSTot')[0],'vNF');
+  const somaItens=itens.reduce((t,i)=>t+i.total,0);
+  const dif=+(vNF-somaItens).toFixed(2);
+  if(vNF>0 && somaItens>0 && Math.abs(dif)>=0.01 && Math.abs(dif)<=somaItens*0.3){
+    let resto=dif;
+    itens.forEach((it,k)=>{
+      const parte = k===itens.length-1 ? resto : +(dif*it.total/somaItens).toFixed(2);
+      resto=+(resto-parte).toFixed(2);
+      it.vRateio=parte; it.total=+(it.total+parte).toFixed(2);
+    });
+  }
   const dups=[...inf.getElementsByTagName('dup')].map(d=>({n:_nfTxt(d,'nDup'), venc:_nfTxt(d,'dVenc'), valor:_nfNum(d,'vDup')}));
   return {chave, numero:_nfTxt(ide,'nNF'), data:(_nfTxt(ide,'dhEmi')||_nfTxt(ide,'dEmi')).slice(0,10),
           fornecedor:_nfTxt(emit,'xFant')||_nfTxt(emit,'xNome'), cnpj:_nfTxt(emit,'CNPJ')||_nfTxt(emit,'CPF'),
@@ -3658,7 +3675,7 @@ async function nfcLerArquivo(f){
   nfcAtual=nf;
   const set=(t)=>t;
   document.getElementById('nfcResumo').innerHTML=
-    `<div><small>Fornecedor</small><b>${escapeHtml(nf.fornecedor||'-')}</b></div><div><small>Nota nº</small><b>${escapeHtml(nf.numero||'-')}</b></div><div><small>Emissão</small><b>${nf.data?dataBR(nf.data):'-'}</b></div><div><small>Total da nota</small><b>${moeda(nf.total)}</b></div>`;
+    `<div><small>Fornecedor</small><b>${escapeHtml(nf.fornecedor||'-')}</b></div><div><small>Nota nº</small><b>${escapeHtml(nf.numero||'-')}</b></div><div><small>Emissão</small><b>${nf.data?dataBR(nf.data):'-'}</b></div><div><small>Total da nota</small><b>${moeda(nf.total)}</b>${(()=>{ const imp=nf.itens.reduce((t,i)=>t+(i.vImp||0)+(i.vFrete||0)+(i.vRateio||0),0); return imp>0.009?`<small style="text-transform:none;font-weight:600;color:#1d4ed8">inclui ${moeda(imp)} de impostos/frete — já está no custo</small>`:''; })()}</div>`;
   const ja=nf.chave && comprasEstoque.find(c=>c.chave===nf.chave);
   document.getElementById('nfcAviso').innerHTML = ja ? `<div class="aviso-box" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-weight:700">⚠️ Essa nota já deu entrada no estoque em ${dataBR(ja.lancadoEm)}. Se continuar, as quantidades serão somadas de novo.</div>` : '';
   const wrap=document.getElementById('nfcContasWrap');
@@ -3681,7 +3698,7 @@ function nfcRender(){
     const sel='<option value="">➕ Cadastrar como item novo</option>'+opcoes.map(x=>`<option value="${x.id}" ${String(it.destino)===String(x.id)?'selected':''}>${escapeHtml(x.nome)} (${_etQtdTxt(x)})</option>`).join('');
     return `<tr>
       <td><input type="checkbox" ${it.marcado?'checked':''} onchange="nfcAtual.itens[${k}].marcado=this.checked" style="width:auto"></td>
-      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small></td>
+      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small>${(it.vImp||it.vFrete||it.vRateio)?`<small class="ls-sub" style="color:#1d4ed8">produto ${moeda(it.vProd)}${it.vImp?' + impostos '+moeda(it.vImp):''}${it.vFrete?' + frete '+moeda(it.vFrete):''}${it.vRateio?' + '+moeda(it.vRateio)+' do total da nota':''}</small>`:''}</td>
       <td><div style="display:flex;gap:6px"><input type="number" min="0" step="any" value="${it.fator}" style="width:80px" onchange="nfcFator(${k},this.value)" title="Ex.: balde de 20 litros = 20 · caixa com 12 frascos de 1 litro = 12">
         <select style="width:90px" onchange="nfcAtual.itens[${k}].unidade=this.value; nfcRender()"><option value="L" ${un==='L'?'selected':''}>litros</option><option value="un." ${un!=='L'?'selected':''}>unid.</option></select></div>
         ${it.conferir?`<small style="display:block;margin-top:4px;color:#b45309;font-weight:800">⚠️ O nome não diz quantos litros vêm. Coloque aqui (ex.: 24 para caixa 24x1L, 20 para balde 20L).</small>`:`<small class="ls-sub">${it.fator!=1?'cada '+escapeHtml(it.un||'item')+' = '+String(it.fator).replace('.',',')+' '+(un==='L'?'L':'un.'):'1 para 1'}</small>`}</td>
