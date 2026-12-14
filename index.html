@@ -583,6 +583,10 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .bol-aviso{color:#b45309;font-weight:700}
 .cp-tag-bol{cursor:pointer;background:#111827;color:#fbbf24}
 .cp-tag-ext{background:#ecfdf5;color:#047857}
+.cp-tag-taxa{background:#eff6ff;color:#1d4ed8}
+.tx-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;font-size:13px;color:#1e3a8a}
+.tx-linha{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.tx-linha:last-child{border-bottom:0}
 /* ===== Estoque (visual novo, dez/2026) ===== */
 .et-btn-nf{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;background:#111827;color:#fbbf24;font-weight:800;font-size:14px;border-radius:12px;padding:11px 16px;white-space:nowrap}
 .et-btn-nf:hover{background:#000}
@@ -887,6 +891,10 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <label style="font-size:13px;font-weight:700;color:#374151">Desconto (R$)</label>
       <input id="qDesconto" type="number" step="0.01" placeholder="0,00" style="max-width:140px" oninput="atualizarTotalAtual()">
     </div>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:8px" title="Só para você: não aparece no orçamento do cliente">
+      <label style="font-size:13px;font-weight:700;color:#374151">💳 Simular taxa da maquininha (%)</label>
+      <input id="qTaxaSim" type="number" step="0.01" min="0" placeholder="Ex: 3,5" style="max-width:140px" oninput="atualizarTotalAtual()">
+    </div>
     <div id="resumoDescontoOrc" class="muted" style="text-align:right;margin-top:6px;font-size:13px"></div>
     <div class="total-box"><span>Total do orçamento (venda)</span><span id="totalAtual">R$ 0,00</span></div>
     <div id="resumoInternoOrc" class="muted" style="margin-top:8px;font-size:13px"></div>
@@ -991,8 +999,16 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div class="grid2">
       <div><label>Valor recebido</label><input id="opValor" type="number" step="0.01"></div>
       <div><label>Data do pagamento</label><input id="opData" type="date"></div>
-      <div><label>Forma de pagamento</label><select id="opForma"><option>Dinheiro</option><option>Pix</option><option>Transferência</option><option>Cartão</option><option>Boleto</option></select></div>
+      <div><label>Forma de pagamento</label><select id="opForma" onchange="opTaxaMostrar()"><option>Dinheiro</option><option>Pix</option><option>Transferência</option><option>Cartão</option><option>Boleto</option></select></div>
       <div style="grid-column:1/-1"><label>Observação (opcional)</label><input id="opObs" placeholder="Opcional"></div>
+      <div id="opTaxaWrap" class="tx-box" style="grid-column:1/-1;display:none">
+        <b>💳 Maquininha</b> — preencha um dos dois (ou deixe em branco e lance depois pelo menu ⋯ da OS):
+        <div class="grid2" style="margin-top:8px">
+          <div><label>Valor que caiu na conta</label><input id="opLiquido" type="number" step="0.01" placeholder="Ex: 5590,00" oninput="opTaxaDoLiquido()"></div>
+          <div><label>Taxa cobrada (R$)</label><input id="opTaxa" type="number" step="0.01" placeholder="0,00" oninput="opTaxaInfoAtualizar()"></div>
+        </div>
+        <small id="opTaxaInfo" class="muted"></small>
+      </div>
     </div>
     <div class="actions">
       <button class="gray" onclick="fecharModalPagamentoOS()">Cancelar</button>
@@ -1011,6 +1027,19 @@ header.topo .muted{margin-top:4px;font-size:14px}
 </div>
 
 
+
+<div class="cp-modal-overlay" id="modalTaxaOverlay">
+  <div class="cp-modal" style="max-width:720px">
+    <h3>💳 Taxa da maquininha</h3>
+    <p class="muted" style="margin-top:4px">Coloque o valor que caiu na conta (ou a taxa) de cada recebimento. O sistema lança a taxa como saída no Financeiro, na data do recebimento.</p>
+    <div id="txResumo" class="muted" style="margin:10px 0"></div>
+    <div id="txLinhas"></div>
+    <div class="actions" style="justify-content:flex-end;margin-top:14px">
+      <button class="gray" onclick="document.getElementById('modalTaxaOverlay').classList.remove('aberto')">Cancelar</button>
+      <button class="dark" onclick="salvarTaxaMaquininha()">Salvar taxa</button>
+    </div>
+  </div>
+</div>
 
 <section id="concluidos" class="section">
   <div class="cl-topo">
@@ -2669,7 +2698,7 @@ function novoOrcamento(){
   btnFinalizarOrcamento.innerText='Finalizar orçamento';
   orcamentoEditandoAviso.innerHTML='';
   formOrcamento.style.display='block';
-  qCliente.value=''; qPlaca.value=''; qVeiculo.value=''; qKm.value=''; qObs.value=''; qDesconto.value=''; if(document.getElementById('sugestoesOrcamento')) sugestoesOrcamento.innerHTML='';
+  qCliente.value=''; qPlaca.value=''; qVeiculo.value=''; qKm.value=''; qObs.value=''; qDesconto.value=''; if(document.getElementById('qTaxaSim')) qTaxaSim.value=''; if(document.getElementById('sugestoesOrcamento')) sugestoesOrcamento.innerHTML='';
   if(document.getElementById('qTel')) qTel.value=''; window.orcClienteId=null; _orcAtualizarStatusCliente(); _orcMostrarUltimaKm();
   currentItems=[]; addLinhaItem();
 }
@@ -2962,10 +2991,13 @@ function atualizarTotalAtual(){
   }
   const custo=currentItems.reduce((s,it)=>s+Number(it.qtd||0)*Number(it.valorBruto||0),0);
   const el=document.getElementById('resumoInternoOrc');
+  const taxaPct=Number(document.getElementById('qTaxaSim')?.value||0);
+  const taxaV=taxaPct>0 ? total*taxaPct/100 : 0;
   if(el){
-    el.innerHTML = custo>0
-      ? `<strong>Uso interno (não aparece no orçamento do cliente):</strong> Custo das peças informadas: ${moeda(custo)} · Lucro estimado: ${moeda(total-custo)}`
-      : '';
+    const partes=[];
+    if(custo>0) partes.push(`Custo das peças informadas: ${moeda(custo)} · Lucro estimado: ${moeda(total-custo)}`);
+    if(taxaV>0) partes.push(`💳 Se cobrar no cartão (${String(taxaPct).replace('.',',')}%): taxa ${moeda(taxaV)} · cai na conta ${moeda(total-taxaV)}${custo>0?` · lucro depois da taxa <strong>${moeda(total-custo-taxaV)}</strong>`:''}`);
+    el.innerHTML = partes.length ? `<strong>Uso interno (não aparece no orçamento do cliente):</strong> ${partes.join('<br>')}` : '';
   }
 }
 function cancelarOrcamento(){formOrcamento.style.display='none'; editingQuoteId=null}
@@ -3375,7 +3407,7 @@ function lerXmlNFe(texto){
     const total=_nfNum(pr,'vProd')-_nfNum(pr,'vDesc')+_nfNum(pr,'vFrete')+_nfNum(pr,'vSeg')+_nfNum(pr,'vOutro')+_nfNum(det,'vIPI')+_nfNum(det,'vICMSST');
     const ean=_nfTxt(pr,'cEAN');
     const nome=_nfTxt(pr,'xProd'), un=_nfTxt(pr,'uCom'), emb=_nfcEmbalagem(nome,un);
-    return {n:k+1, cod:_nfTxt(pr,'cProd'), ean:/^\d{8,14}$/.test(ean)?ean:'', nome, un, qNota:q, fator:emb.f, unidade:emb.u, qtd:+(q*emb.f).toFixed(3), total:+total.toFixed(2)};
+    return {n:k+1, cod:_nfTxt(pr,'cProd'), ean:/^\d{8,14}$/.test(ean)?ean:'', nome, un, qNota:q, fator:emb.f, unidade:emb.u, conferir:!!emb.conferir, qtd:+(q*emb.f).toFixed(3), total:+total.toFixed(2)};
   });
   const dups=[...inf.getElementsByTagName('dup')].map(d=>({n:_nfTxt(d,'nDup'), venc:_nfTxt(d,'dVenc'), valor:_nfNum(d,'vDup')}));
   return {chave, numero:_nfTxt(ide,'nNF'), data:(_nfTxt(ide,'dhEmi')||_nfTxt(ide,'dEmi')).slice(0,10),
@@ -3393,6 +3425,8 @@ function _nfcEmbalagem(nome,un){
   if(m && Number(m[1])>0) return {f:Number(m[1]), u:'L'};
   m=n.match(/C\/\s*(\d+)/) || n.match(/(\d+)\s*(UN|UNID|PCS|PC)(?![A-Z])/);
   if(m && /^(CX|FD|PCT|PC|KIT|JG)$/.test(u) && Number(m[1])>1) return {f:Number(m[1]), u:'un.'};
+  // óleo (tem viscosidade tipo 5W30) mas o nome não diz quantos litros: pede para conferir
+  if(!/FILTRO|BUJAO|BUJÃO|RETENTOR|JUNTA|ANEL|VARETA|TAMPA|BOMBA|SENSOR|RADIADOR|CARTER|CÁRTER|ARRUELA/.test(n) && (/\d{1,2}\s*W\s*-?\s*\d{2}/.test(n) || /\bOLEO\b|ÓLEO|LUBRIFICANTE|\bATF\b/.test(n))) return {f:1,u:'L',conferir:true};
   return {f:1,u:'un.'};
 }
 function _etUn(it){ return (it&&it.unidade)||'un.'; }
@@ -3414,7 +3448,7 @@ async function nfcLerArquivo(f){
     it.marcado=true; it.destino=_nfcAcharNoEstoque(nf,it); it.nomeNovo=it.nome;
     const pe=it.destino?estoque.find(x=>String(x.id)===String(it.destino)):null;
     const aprendido=pe && (pe.codigosFornecedor||[]).find(c=>c.cnpj===nf.cnpj && c.cod===it.cod && c.fator);
-    if(aprendido){ it.fator=aprendido.fator; it.unidade=aprendido.unidade||it.unidade; }
+    if(aprendido){ it.fator=aprendido.fator; it.unidade=aprendido.unidade||it.unidade; it.conferir=false; }
     else if(pe && pe.unidade) it.unidade=pe.unidade;
     it.qtd=+(it.qNota*it.fator).toFixed(3);
   });
@@ -3447,7 +3481,7 @@ function nfcRender(){
       <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small></td>
       <td><div style="display:flex;gap:6px"><input type="number" min="0" step="any" value="${it.fator}" style="width:80px" onchange="nfcFator(${k},this.value)" title="Ex.: balde de 20 litros = 20 · caixa com 12 frascos de 1 litro = 12">
         <select style="width:90px" onchange="nfcAtual.itens[${k}].unidade=this.value; nfcRender()"><option value="L" ${un==='L'?'selected':''}>litros</option><option value="un." ${un!=='L'?'selected':''}>unid.</option></select></div>
-        <small class="ls-sub">${it.fator!=1?'cada '+escapeHtml(it.un||'item')+' = '+String(it.fator).replace('.',',')+' '+(un==='L'?'L':'un.'):'1 para 1'}</small></td>
+        ${it.conferir?`<small style="display:block;margin-top:4px;color:#b45309;font-weight:800">⚠️ O nome não diz quantos litros vêm. Coloque aqui (ex.: 24 para caixa 24x1L, 20 para balde 20L).</small>`:`<small class="ls-sub">${it.fator!=1?'cada '+escapeHtml(it.un||'item')+' = '+String(it.fator).replace('.',',')+' '+(un==='L'?'L':'un.'):'1 para 1'}</small>`}</td>
       <td><b>${Number(it.qtd).toLocaleString('pt-BR',{maximumFractionDigits:2})} ${un==='L'?'L':'un.'}</b></td>
       <td><b>${moeda(unit)}</b><small class="ls-sub">por ${unTxt}</small></td>
       <td><select onchange="nfcAtual.itens[${k}].destino=this.value; nfcRender()">${sel}</select>
@@ -3457,7 +3491,7 @@ function nfcRender(){
 }
 function nfcFator(k,v){
   const it=nfcAtual.itens[k]; const f=Number(String(v).replace(',','.'))||1;
-  it.fator=f; it.qtd=+(it.qNota*f).toFixed(3); nfcRender();
+  it.fator=f; it.conferir=false; it.qtd=+(it.qNota*f).toFixed(3); nfcRender();
 }
 function nfcFechar(){ document.getElementById('modalNFCompraOverlay').classList.remove('aberto'); nfcAtual=null; }
 async function nfcConfirmar(){
@@ -3611,7 +3645,7 @@ async function finalizarOrcamento(){
     const subtotal=totalItens(currentItems);
     const desconto=Number(qDesconto.value||0);
     const total=Math.max(0, subtotal-desconto);
-    const data={cliente:qCliente.value.trim(), tel:(document.getElementById('qTel')?.value||'').trim(), clientIdEscolhido:window.orcClienteId||null, placa:qPlaca.value.trim(), veiculo:qVeiculo.value.trim(), km:qKm.value.trim(), obs:qObs.value.trim(), items:JSON.parse(JSON.stringify(currentItems)), subtotal:subtotal, desconto:desconto, total:total};
+    const data={cliente:qCliente.value.trim(), tel:(document.getElementById('qTel')?.value||'').trim(), clientIdEscolhido:window.orcClienteId||null, placa:qPlaca.value.trim(), veiculo:qVeiculo.value.trim(), km:qKm.value.trim(), obs:qObs.value.trim(), items:JSON.parse(JSON.stringify(currentItems)), subtotal:subtotal, desconto:desconto, total:total, taxaSimPct:Number(document.getElementById('qTaxaSim')?.value||0)||0};
     data.clientId = salvarClienteBasicoDoOrcamento(data);
     delete data.clientIdEscolhido;
     if(editingQuoteId){
@@ -3644,7 +3678,7 @@ function editarOrcamento(id){
   btnFinalizarOrcamento.innerText='Salvar alterações do orçamento';
   orcamentoEditandoAviso.innerHTML='<div class="editing">Você está editando esse orçamento. Altere os campos e salve.</div>';
   formOrcamento.style.display='block';
-  qCliente.value=q.cliente; qPlaca.value=q.placa; qVeiculo.value=q.veiculo; qKm.value=q.km||''; qObs.value=q.obs||''; qDesconto.value=q.desconto||''; if(document.getElementById('sugestoesOrcamento')) sugestoesOrcamento.innerHTML='';
+  qCliente.value=q.cliente; qPlaca.value=q.placa; qVeiculo.value=q.veiculo; qKm.value=q.km||''; qObs.value=q.obs||''; qDesconto.value=q.desconto||''; if(document.getElementById('qTaxaSim')) qTaxaSim.value=q.taxaSimPct||''; if(document.getElementById('sugestoesOrcamento')) sugestoesOrcamento.innerHTML='';
   { const cv=clients.find(x=>String(x.id)===String(q.clientId)); window.orcClienteId=cv?cv.id:null; if(document.getElementById('qTel')) qTel.value=cv&&cv.tel?formatarTelefone(cv.tel):(q.tel||''); _orcAtualizarStatusCliente(); _orcMostrarUltimaKm(); }
   currentItems=JSON.parse(JSON.stringify(q.items||[]));
   renderItens(); atualizarTotalAtual();
@@ -3816,6 +3850,7 @@ async function aprovarOrcamento(id, dataAprovacao, equipe){
         clientId:q.clientId||null,
         subtotal:q.subtotal!=null?q.subtotal:q.total,
         desconto:q.desconto||0,
+        taxaSimPct:q.taxaSimPct||0,
         total:q.total,
         status:'Aprovado',
         statusServico:'Aguardando',
@@ -5090,6 +5125,7 @@ function renderOS(){
           <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
             <button onclick="editarOrdemServico(${i})">Editar itens</button>
             <button onclick="abrirEquipeOS(${i})">Alterar mecânicos</button>
+            <button onclick="abrirTaxaMaquininha('${o.quoteId}')">💳 Taxa da maquininha</button>
             <button class="ls-perigo" onclick="voltarOrdemParaOrcamento(${i})">Voltar p/ Orçamento</button>
           </div>
         </div>
@@ -5167,7 +5203,88 @@ function abrirLancarPagamentoPorQuoteId(quoteId){
   document.getElementById('opData').value = ((os.pagamentos||[]).length===0 && os.dataAprovacao) ? os.dataAprovacao : dataHojeISO();
   document.getElementById('opForma').value = 'Dinheiro';
   document.getElementById('opObs').value='';
+  document.getElementById('opTaxa').value=''; document.getElementById('opLiquido').value='';
+  window.__pagamentoTaxaSim = Number(os.taxaSimPct||0);
+  opTaxaMostrar();
   modalPagamentoOSOverlay.classList.add('aberto');
+}
+/* ===== Taxa da maquininha ===== */
+function opTaxaMostrar(){
+  const w=document.getElementById('opTaxaWrap'); if(!w) return;
+  w.style.display = document.getElementById('opForma').value==='Cartão' ? '' : 'none';
+  opTaxaInfoAtualizar();
+}
+// digitou o que caiu na conta: a taxa é a diferença
+function opTaxaDoLiquido(){
+  const v=Number(opValor.value||0), l=opLiquido.value===''?null:Number(opLiquido.value);
+  opTaxa.value = (l!=null && v>0) ? Math.max(0,v-l).toFixed(2) : '';
+  opTaxaInfoAtualizar(true);
+}
+function opTaxaInfoAtualizar(doLiquido){
+  const v=Number(opValor.value||0), t=Number(opTaxa.value||0);
+  if(!doLiquido) opLiquido.value = t>0 && v>0 ? (v-t).toFixed(2) : '';
+  const sim=window.__pagamentoTaxaSim||0;
+  const txt=[];
+  if(t>0 && v>0) txt.push(`Taxa real: ${moeda(t)} (${(t/v*100).toFixed(2).replace('.',',')}%) · cai na conta ${moeda(v-t)}`);
+  if(sim>0 && v>0) txt.push(`Simulado no orçamento: ${String(sim).replace('.',',')}% = ${moeda(v*sim/100)}`);
+  const el=document.getElementById('opTaxaInfo'); if(el) el.innerText=txt.join('  ·  ');
+}
+// cria (ou troca) a saída "Taxa maquininha" ligada a um pagamento — some se a taxa for zero
+function _lancarTaxaPagamento(os, pag, taxa){
+  if(pag.taxaSaidaId) saidas = saidas.filter(x=>String(x.id)!==String(pag.taxaSaidaId));
+  delete pag.taxaSaidaId; delete pag.taxa;
+  taxa=+Number(taxa||0).toFixed(2);
+  if(taxa>0){
+    const id=Date.now()+Math.floor(Math.random()*100000);
+    saidas.push({id, data:String(pag.data||dataHojeISO()).slice(0,10), descricao:'Taxa maquininha — OS #'+os.quoteId+' '+(os.cliente||''), categoria:'Taxas de cartão',
+      valor:taxa, formaPagamento:'Cartão', origem:'TaxaMaquininha', osRef:os.quoteId, pagamentoId:pag.id});
+    pag.taxa=taxa; pag.taxaSaidaId=id;
+  }
+}
+// lançar ou corrigir a taxa DEPOIS (quando já sabe quanto caiu na conta)
+function abrirTaxaMaquininha(quoteId){
+  const achado=_buscarRegistroPorQuoteId(quoteId); if(!achado) return;
+  const os=achado.obj; const pags=os.pagamentos||[];
+  if(!pags.length){ alert('Essa OS ainda não tem pagamento lançado. Lance o pagamento primeiro (botão Receber).'); return; }
+  window.__taxaQuoteId=quoteId;
+  const sim=Number(os.taxaSimPct||0);
+  const real=pags.reduce((t,p)=>t+Number(p.taxa||0),0);
+  document.getElementById('txResumo').innerHTML=`<strong>${escapeHtml(os.cliente||'-')}</strong> — OS #${escapeHtml(String(os.quoteId))} · Total ${moeda(os.total)}`+
+    (sim>0?`<br>Simulado no orçamento: ${String(sim).replace('.',',')}% = ${moeda(Number(os.total||0)*sim/100)}`:'')+
+    (real>0?`<br>Taxa já lançada: ${moeda(real)}`:'');
+  document.getElementById('txLinhas').innerHTML=pags.map((p,k)=>{
+    const v=Number(p.valor||0), t=Number(p.taxa||0);
+    return `<div class="tx-linha">
+      <div><b>${dataBR(p.data)}</b> · ${escapeHtml(p.forma||'-')}<small class="ls-sub">Recebido ${moeda(v)}</small></div>
+      <div><label>Caiu na conta</label><input type="number" step="0.01" id="txLiq${k}" value="${t>0?(v-t).toFixed(2):''}" placeholder="${v.toFixed(2)}" oninput="txSync(${k},'liq')"></div>
+      <div><label>Taxa (R$)</label><input type="number" step="0.01" id="txTaxa${k}" value="${t>0?t.toFixed(2):''}" placeholder="0,00" oninput="txSync(${k},'taxa')"></div>
+      <small class="ls-sub" id="txInfo${k}">${t>0?'Taxa de '+(t/v*100).toFixed(2).replace('.',',')+'%':''}</small>
+    </div>`;
+  }).join('');
+  document.getElementById('modalTaxaOverlay').classList.add('aberto');
+}
+function txSync(k,de){
+  const os=_buscarRegistroPorQuoteId(window.__taxaQuoteId)?.obj; if(!os) return;
+  const v=Number(os.pagamentos[k].valor||0);
+  const liq=document.getElementById('txLiq'+k), tx=document.getElementById('txTaxa'+k);
+  if(de==='liq') tx.value = liq.value===''?'':Math.max(0,v-Number(liq.value)).toFixed(2);
+  else liq.value = tx.value===''?'':(v-Number(tx.value)).toFixed(2);
+  const t=Number(tx.value||0);
+  document.getElementById('txInfo'+k).innerText = t>0&&v>0 ? 'Taxa de '+(t/v*100).toFixed(2).replace('.',',')+'%' : '';
+}
+async function salvarTaxaMaquininha(){
+  const achado=_buscarRegistroPorQuoteId(window.__taxaQuoteId); if(!achado) return;
+  const os=achado.obj;
+  (os.pagamentos||[]).forEach((p,k)=>{
+    const el=document.getElementById('txTaxa'+k); if(!el) return;
+    const t=Number(el.value||0);
+    if(t>Number(p.valor||0)){ return; }
+    _lancarTaxaPagamento(os,p,t);
+  });
+  document.getElementById('modalTaxaOverlay').classList.remove('aberto');
+  try{ renderOS(); renderConcluidos(); renderFinanceiro(); _finRenderAbaAtiva(); atualizarDashboard(); }catch(e){}
+  const ok=await salvarAgora();
+  if(!ok) alert('ATENÇÃO: a taxa NÃO foi salva no servidor. Verifique a internet e tente de novo.');
 }
 function fecharModalPagamentoOS(){ modalPagamentoOSOverlay.classList.remove('aberto'); }
 async function confirmarPagamentoOS(){
@@ -5186,6 +5303,11 @@ async function confirmarPagamentoOS(){
     const pagamentoId = Date.now()+Math.floor(Math.random()*100000);
     const entradaId = pagamentoId+1;
     os.pagamentos.push({id:pagamentoId, valor, data, forma, obs, entradaId});
+    const taxaPg=Number(document.getElementById('opTaxa')?.value||0);
+    if(forma==='Cartão' && taxaPg>0){
+      if(taxaPg>=valor){ alert('A taxa não pode ser maior que o valor recebido. Confira o valor que caiu na conta.'); os.pagamentos.pop(); return; }
+      _lancarTaxaPagamento(os, os.pagamentos[os.pagamentos.length-1], taxaPg);
+    }
 
     // lança a entrada financeira exatamente na data do recebimento, sem duplicar
     entradas.push({
@@ -5225,6 +5347,7 @@ function excluirPagamentoOS(i, pagamentoId){
   if(pag && pag.entradaId){
     entradas = entradas.filter(e=>e.id!==pag.entradaId);
   }
+  if(pag && pag.taxaSaidaId) saidas = saidas.filter(x=>String(x.id)!==String(pag.taxaSaidaId));
   os.pagamentos = (os.pagamentos||[]).filter(p=>String(p.id)!==String(pagamentoId));
   renderOS(); renderFiados(); renderEntradas(); atualizarDashboard(); salvarAgora();
 }
@@ -5263,6 +5386,7 @@ async function _finalizarOS(i, dataConclusao){
       clientId:o.clientId||null,
       subtotal:o.subtotal!=null?o.subtotal:o.total,
       desconto:o.desconto||0,
+      taxaSimPct:o.taxaSimPct||0,
       total:o.total,
       statusServico:'Concluído',
       forma: formasUsadas.length===1 ? formasUsadas[0] : 'Múltiplas formas',
@@ -5505,6 +5629,7 @@ function renderConcluidos(){
         <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
           <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
             <button onclick="scAlterarData(${s.id})">Alterar data de conclusão</button>
+            <button onclick="abrirTaxaMaquininha('${s.quoteId}')">💳 Taxa da maquininha</button>
             <button onclick="reabrirParaOS(${s.id})">Reabrir p/ OS</button>
             <button class="ls-perigo" onclick="reabrirParaOrcamento(${s.id})">Voltar p/ Orçamento</button>
           </div>
@@ -6881,6 +7006,7 @@ function _linhaSaidaCpHtml(s){
   const i=saidas.indexOf(s);
   const tag = s.origem==='Extrato'
     ? `<span class="cp-tag cp-tag-ext">🏦 Extrato${s.contaCaixa?' '+escapeHtml(s.contaCaixa):''}</span>`
+    : s.origem==='TaxaMaquininha' ? `<span class="cp-tag cp-tag-taxa">💳 Taxa maquininha</span>`
     : `<span class="cp-tag">Saída avulsa</span>`;
   const sub=[s.categoria, s.formaPagamento].filter(Boolean).map(escapeHtml).join(' · ');
   return `<tr class="cp-linha cp-l-saiu">
@@ -7985,7 +8111,7 @@ function abrirDetalheOS(quoteId){
   const valorLiquidoReal = entradasDaOS.length ? entradasDaOS.reduce((s,e)=>s+Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0),0) : valorCobrado;
   const taxaMaquininha = entradasDaOS.length ? (valorBrutoRecebido - valorLiquidoReal) : 0;
   const lucroLiquido = valorLiquidoReal - totalCustoPecas;
-  const linhasPagamentos = (os.pagamentos&&os.pagamentos.length) ? os.pagamentos.map(p=>`${dataBR(p.data)} — ${moeda(p.valor)} (${escapeHtml(p.forma)})`).join('<br>') : '';
+  const linhasPagamentos = (os.pagamentos&&os.pagamentos.length) ? os.pagamentos.map(p=>`${dataBR(p.data)} — ${moeda(p.valor)} (${escapeHtml(p.forma)})${Number(p.taxa||0)>0?' · taxa maquininha '+moeda(p.taxa)+' · caiu '+moeda(Number(p.valor)-Number(p.taxa)):''}`).join('<br>') : '';
 
   document.getElementById('odDetalheConteudo').innerHTML = `
     <div class="grid2" style="margin-bottom:10px">
