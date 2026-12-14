@@ -535,6 +535,24 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .fin-abas>button:hover,.fin-mais-btn:hover{border-color:#f59e0b}
 .fin-abas button.activeTab{background:#111827 !important;border-color:#111827;color:#fff !important}
 .fin-mais{position:relative}
+.fin-ferr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #eef0f3}
+.fin-ferr-tit{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin-right:4px}
+.fin-ferr button{background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:10px}
+.fin-ferr button:hover{background:#fff;border-color:#f59e0b}
+.fin-ferr button.fin-ferr-destaque{background:#f59e0b;border-color:#f59e0b;color:#111827;font-weight:800}
+.fin-ferr button.fin-ferr-destaque:hover{background:#fbbf24}
+/* Resumo: tabela dos últimos meses */
+.pg-meses{width:100%;border-collapse:collapse;font-size:14px}
+.pg-meses th{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9ca3af;text-align:left;padding:8px 10px;border-bottom:1px solid #eef0f3}
+.pg-meses td{padding:10px;border-bottom:1px solid #f3f4f6;font-variant-numeric:tabular-nums;vertical-align:middle}
+.pg-meses tr:last-child td{border-bottom:0}
+.pg-meses tr.atual td{background:#fffbeb}
+.pg-meses .barra{display:block;height:6px;border-radius:4px;margin-top:5px;min-width:2px}
+.pg-meses .e{color:#15803d;font-weight:700}.pg-meses .s{color:#b91c1c;font-weight:700}
+.pg-meses .sal{font-weight:800}.pg-meses .sal.neg{color:#b91c1c}
+.dup-panel.dup-ok{padding:12px 18px}
+.dup-panel.dup-ok .cp-topo p{display:none}
+.dup-panel.dup-ok h3{font-size:15px}
 .fin-mais-menu{display:none;position:absolute;left:0;top:calc(100% + 6px);background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 14px 30px rgba(17,24,39,.15);padding:6px;z-index:50;min-width:230px}
 .fin-mais.aberto .fin-mais-menu{display:block}
 .fin-mais-menu button{display:block;width:100%;text-align:left;background:transparent;color:#374151;font-weight:600;font-size:13.5px;padding:10px 12px;border-radius:8px}
@@ -611,6 +629,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .et-lucro{font-weight:800;color:#15803d;white-space:nowrap}
 .et-lucro.neg{color:#b91c1c}
 .et-tabela td:nth-child(6) .ls-sub{white-space:nowrap}
+.fn-tabela td:first-child{border-left:4px solid #16a34a}
+.fn-tabela tr.fn-sem td:first-child{border-left-color:#d1d5db}
+.fn-tabela tbody tr{cursor:pointer}
+.fn-wpp{color:#15803d;font-weight:700;text-decoration:none;font-size:13px}
+.fn-meta{display:block;height:6px;background:#f3f4f6;border-radius:4px;margin-top:6px;overflow:hidden;max-width:180px}
+.fn-meta i{display:block;height:100%;background:#f59e0b;border-radius:4px}
+.fn-meta i.ok{background:#16a34a}
 .et-conv{margin-top:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f}
 .et-compras{background:#fff;border:1px solid #e6e8ec;border-radius:16px;padding:14px 18px;margin-top:16px}
 .et-compras h4{margin:0 0 8px;font-size:14px}
@@ -689,6 +714,96 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .rg-item{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;border:1px solid #eceef2;border-radius:10px;padding:9px 12px;margin-top:6px;font-size:13.5px}
 .calfin-item.cor-saida{background:#b91c1c}
 
+
+/* ================= CELULAR (só telas até 950px — no computador nada muda) ================= */
+.mob-bar,.mob-tabs,.mob-fundo{display:none}
+@media(max-width:950px){
+  body{padding-bottom:76px}
+  /* barra do topo com logo e menu */
+  .mob-bar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:60;background:#0b0c0f;color:#fff;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  .mob-bar img{height:34px;width:auto;border-radius:6px}
+  .mob-bar b{font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mob-bar button{background:#1f2430;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:800;font-size:14px}
+  /* menu lateral vira gaveta */
+  aside{position:fixed !important;top:0;bottom:0;left:0;width:84% !important;max-width:320px;z-index:80;transform:translateX(-105%);transition:transform .22s ease;overflow:auto}
+  body.mob-menu-aberto aside{transform:none}
+  .mob-fundo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70}
+  body.mob-menu-aberto .mob-fundo{display:block}
+  aside nav button{padding:13px 12px;font-size:15px}
+  main{margin-left:0 !important;padding:14px 12px 20px !important}
+  /* barra de atalhos embaixo */
+  .mob-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:65;background:#fff;border-top:1px solid #e5e7eb;box-shadow:0 -4px 16px rgba(0,0,0,.06);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .mob-tabs button{background:transparent;color:#6b7280;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:6px 2px;border-radius:10px}
+  .mob-tabs button .ico{width:22px;height:22px}
+  .mob-tabs button.ativo{color:#111827;background:#fff7ed}
+  .mob-tabs button.ativo .ico{color:#f59e0b}
+  /* cabeçalho da página mais enxuto */
+  header.topo{margin-bottom:14px;padding-bottom:10px}
+  header.topo h1{font-size:22px}
+  header.topo .muted,.topo-data{display:none}
+  .topo-acoes{width:auto !important;position:absolute;right:12px;top:auto}
+  header.topo{position:relative;flex-direction:row !important;align-items:center !important}
+  /* toque mais fácil */
+  input,select,textarea{font-size:16px !important;min-height:44px}
+  input[type=checkbox],input[type=radio]{min-height:auto}
+  button{min-height:40px}
+  /* abas e filtros rolam para o lado em vez de quebrar */
+  .finance-tabs,.cl-resumo,.fin-ferr{flex-wrap:nowrap !important;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}
+  .finance-tabs::-webkit-scrollbar,.cl-resumo::-webkit-scrollbar,.fin-ferr::-webkit-scrollbar{display:none}
+  .finance-tabs button,.cl-chip,.fin-ferr button{flex:0 0 auto;white-space:nowrap}
+  .fin-extrato-btn{margin-left:0 !important}
+  .cl-topo{flex-direction:column;align-items:stretch}
+  .cl-ferramentas{flex-wrap:wrap}
+  .cl-ferramentas>*{flex:1 1 auto}
+  .cl-busca{width:100% !important;min-width:0}
+  /* listas viram cartões */
+  .ls-wrap{background:transparent;border:0;box-shadow:none}
+  .ls-tabela,.ls-tabela tbody{display:block;width:100%}
+  .ls-tabela thead{display:none}
+  .ls-tabela tr{display:block;background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:12px 14px;margin-bottom:10px;position:relative}
+  .ls-tabela td{display:block;border:0 !important;padding:3px 0 !important;text-align:left !important;font-size:14px}
+  .ls-tabela td:first-child{border-left:0 !important}
+  .ls-tabela tr[class*="et-"],.ls-tabela tr.cp-linha,.ls-tabela tr.fn-sem,.fn-tabela tr{border-left:5px solid #16a34a}
+  .ls-tabela tr.et-zerado,.ls-tabela tr.cp-l-vencida{border-left-color:#dc2626}
+  .ls-tabela tr.et-baixo{border-left-color:#f59e0b}
+  .ls-tabela tr.et-serv,.ls-tabela tr.fn-sem{border-left-color:#d1d5db}
+  .ls-tabela tr.et-grupo,.ls-tabela tr.cp-sep{background:transparent;border:0 !important;padding:8px 2px 2px;margin:0}
+  .ls-tabela td.ls-acoes{display:flex !important;flex-wrap:wrap;gap:6px;margin-top:8px;white-space:normal}
+  .ls-tabela td.ls-acoes>button,.ls-tabela td.ls-acoes .ls-mais>button{flex:1 1 auto;min-height:40px}
+  .ls-tabela td.ls-vazio{text-align:center !important;padding:18px 0 !important}
+  .ls-menu{right:0;left:auto}
+  .ls-valor{text-align:left !important}
+  /* outras tabelas: rolam para o lado */
+  .finance-table,.rec-table{display:block;overflow-x:auto;white-space:nowrap}
+  /* janelas ocupam a tela toda */
+  .cp-modal-overlay{padding:0 !important;align-items:stretch !important}
+  .cp-modal,.cp-modal.wide{max-width:100% !important;width:100%;max-height:100vh !important;height:100%;border-radius:0 !important;padding:16px !important}
+  .cp-modal .actions{position:sticky;bottom:-16px;background:#fff;padding:10px 0;margin-bottom:-16px;flex-wrap:wrap}
+  .cp-modal .actions button{flex:1 1 auto}
+  .grid,.grid2,.cl-grid,.orc-grid{grid-template-columns:1fr !important}
+  .fin-kpis,.et-kpis{grid-template-columns:1fr 1fr !important;gap:10px}
+  .fin-kpi{padding:12px}.fin-kpi strong{font-size:19px}
+  .et-kpis b{font-size:17px}
+  .os-grid{grid-template-columns:1fr !important}
+  .pg-meses td,.pg-meses th{padding:8px 4px;font-size:12.5px}
+  .dash-grid.g4,.dash-grid.g5{grid-template-columns:1fr 1fr !important}
+  #itSugBox{left:8px !important;right:8px;width:auto !important;min-width:0}
+  .cl-topo>*,.cl-resumo,.cl-ferramentas,.fin-ferr,.finance-tabs{max-width:100%;min-width:0}
+  .section,.panel,.ls-wrap,.dash-tabelas>*,.dash-painel{min-width:0;max-width:100%}
+  .dash-painel{overflow-x:auto}
+  .dash-tabelas{grid-template-columns:1fr !important}
+  .ls-tabela,.cl-tabela,.table-scroll table.ls-tabela,.table-scroll table.cl-tabela{min-width:0 !important;width:100% !important}
+  .table-scroll{overflow:visible}
+  .cl-tabela,.cl-tabela tbody{display:block;width:100%}
+  .cl-tabela thead{display:none}
+  .cl-tabela tr{display:block;background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .cl-tabela td{display:block;border:0 !important;padding:3px 0 !important;text-align:left !important;font-size:14px}
+  .cl-tabela tr.cl-letra{background:transparent;border:0;padding:8px 2px 2px;margin:0}
+  .cl-tabela tr.cl-letra td{background:transparent;padding:0 !important}
+  .cl-tabela td.ls-acoes,.cl-tabela td:last-child{display:flex !important;flex-wrap:wrap;gap:6px;white-space:normal}
+  .nfc-resumo{grid-template-columns:1fr 1fr}
+  .tx-linha{grid-template-columns:1fr 1fr}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -707,6 +822,15 @@ header.topo .muted{margin-top:4px;font-size:14px}
 </section>
 
 <section id="app" class="app">
+<div class="mob-bar"><img src="logo.png" alt=""><b id="mobTitulo">Dashboard</b><button onclick="mobMenu()">☰ Menu</button></div>
+<div class="mob-fundo" onclick="mobMenu(false)"></div>
+<div class="mob-tabs" id="mobTabs">
+  <button data-id="dashboard" class="ativo" onclick="abrirPorId('dashboard')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Início</button>
+  <button data-id="orcamentos" onclick="abrirPorId('orcamentos')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Orçamentos</button>
+  <button data-id="os" onclick="abrirPorId('os')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>OS</button>
+  <button data-id="financeiro" onclick="abrirPorId('financeiro')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>Financeiro</button>
+  <button data-id="menu" onclick="mobMenu()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Mais</button>
+</div>
 <aside>
   <div class="brand">
     <img src='logo.png'>
@@ -1023,25 +1147,6 @@ header.topo .muted{margin-top:4px;font-size:14px}
 
 
 
-<div class="cp-modal-overlay" id="modalSoExtratoOverlay">
-  <!-- TEMPORÁRIO: botão para zerar as entradas/saídas e recomeçar pelo extrato. Depois de usar, pode ser removido. -->
-  <div class="cp-modal" style="max-width:640px">
-    <h3>🧹 Limpar entradas e saídas para recomeçar pelo extrato</h3>
-    <p class="muted" style="margin-top:4px">Tira do Financeiro <b>todas as entradas e saídas</b> do período. Depois você importa o extrato do banco desse período e fica só ele.</p>
-    <div class="tx-box" style="margin:10px 0"><b>Não muda nada em:</b> Orçamentos, Ordens de Serviço, Serviços Concluídos, recibos/PDFs, pagamentos registrados nas OS, Clientes, Contas a Pagar e Estoque.</div>
-    <div class="grid2">
-      <div><label>De</label><input type="date" id="seDe" onchange="seRender()"></div>
-      <div><label>Até</label><input type="date" id="seAte" onchange="seRender()"></div>
-    </div>
-    <div id="seTotal" style="margin-top:14px;font-size:15px"></div>
-    <div class="actions" style="justify-content:flex-end;margin-top:14px">
-      <button class="gray" onclick="document.getElementById('modalSoExtratoOverlay').classList.remove('aberto')">Cancelar</button>
-      <button class="dark" style="background:#b91c1c" onclick="seConfirmar()">Limpar entradas e saídas</button>
-    </div>
-    <div id="seArquivo" style="margin-top:18px"></div>
-  </div>
-</div>
-
 <div class="cp-modal-overlay" id="modalTaxaOverlay">
   <div class="cp-modal" style="max-width:720px">
     <h3>💳 Taxa da maquininha</h3>
@@ -1160,38 +1265,36 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <button onclick="abrirFinanceiro('finPagamentos', this)">Contas a Pagar</button>
       <button onclick="abrirFinanceiro('finReceber', this)">Contas a Receber</button>
       <button onclick="abrirFinanceiro('finMovimentacoes', this)">Entradas e Saídas</button>
-      <button class="fin-extrato-btn" onclick="abrirExtrato()">📥 Importar extrato</button>
-      <div class="fin-mais"><button class="fin-mais-btn" onclick="this.parentElement.classList.toggle('aberto')">Mais ▾</button>
-        <div class="fin-mais-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
-          <button onclick="abrirFinanceiro('finFluxo', this);this.closest('.fin-mais').classList.remove('aberto')">Fluxo de Caixa projetado</button>
-          <button onclick="abrirFinanceiro('finCalendario', this);this.closest('.fin-mais').classList.remove('aberto')">Calendário</button>
-          <button onclick="abrirFinanceiro('finCategorias', this);this.closest('.fin-mais').classList.remove('aberto')">Categorias</button>
-          <button onclick="abrirFinanceiro('finRelatorios', this);this.closest('.fin-mais').classList.remove('aberto')">Relatórios</button>
-          <button onclick="abrirRegrasExtrato();this.closest('.fin-mais').classList.remove('aberto')">📌 Regras do extrato</button>
-          <button onclick="abrirSoExtrato();this.closest('.fin-mais').classList.remove('aberto')">🧹 Limpar entradas e saídas (recomeçar pelo extrato)</button>
-          <button onclick="gerarRelatorioMensal();this.closest('.fin-mais').classList.remove('aberto')">📄 Relatório mensal (PDF)</button>
-        </div>
-      </div>
+      <button onclick="abrirFinanceiro('finCalendario', this)">Calendário</button>
+      <button onclick="abrirFinanceiro('finRelatorios', this)">Relatórios</button>
+    </div>
+    <div class="fin-ferr">
+      <span class="fin-ferr-tit">Ferramentas</span>
+      <button class="fin-ferr-destaque" onclick="abrirExtrato()">📥 Importar extrato</button>
+      <button onclick="abrirRegrasExtrato()">📌 Regras do extrato</button>
+      <button onclick="abrirFinanceiro('finFluxo', null)">📈 Fluxo de caixa projetado</button>
+      <button onclick="abrirFinanceiro('finCategorias', null)">🏷 Categorias</button>
+      <button onclick="gerarRelatorioMensal()">📄 Relatório do mês (PDF)</button>
     </div>
   </div>
 
   <div id="finPainel" class="finance-subsection active">
     <div id="dupAvisoResumo" class="dup-aviso" style="display:none" onclick="abrirFinanceiro('finMovimentacoes',[...document.querySelectorAll('.finance-tabs button')].find(b=>(b.getAttribute('onclick')||'').includes(&quot;'finMovimentacoes'&quot;)))"></div>
     <div class="fin-kpis">
-      <div class="fin-kpi" onclick="pgAbrirContasAPagar('mes')"><small>A pagar no mês</small><strong id="pgCapMes">R$ 0,00</strong><span>Contas pendentes do mês</span></div>
-      <div class="fin-kpi vermelho" onclick="pgAbrirControle('vencidas')"><small>Vencidas</small><strong id="pgCcVencidas">R$ 0,00</strong><span>Pendentes com data passada</span></div>
-      <div class="fin-kpi verde" onclick="pgAbrirContasRecebidas('mes')"><small>Recebido no mês</small><strong id="pgCrMes">R$ 0,00</strong><span>Entradas do mês</span></div>
-      <div class="fin-kpi escuro" onclick="pgAbrirRenda()"><small>Resultado das OS (mês)</small><strong id="pgRendaLiquido">R$ 0,00</strong><span>Recebido das OS menos custos</span></div>
+      <div class="fin-kpi verde" onclick="pgAbrirContasRecebidas('mes')" title="Ver o que entrou"><small>Entrou no mês</small><strong id="pgCrMes">R$ 0,00</strong><span>Tudo que entrou na conta</span></div>
+      <div class="fin-kpi vermelho" onclick="pgAbrirControle('pagas')" title="Ver o que saiu"><small>Saiu no mês</small><strong id="pgSaiuMes">R$ 0,00</strong><span>Tudo que saiu da conta</span></div>
+      <div class="fin-kpi escuro" onclick="abrirFinanceiro('finMovimentacoes',[...document.querySelectorAll('.finance-tabs button')].find(b=>(b.getAttribute('onclick')||'').includes('finMovimentacoes')))" title="Ver entradas e saídas"><small>Saldo do mês</small><strong id="pgSaldoMes">R$ 0,00</strong><span>Entrou − saiu</span></div>
+      <div class="fin-kpi" onclick="pgAbrirContasAPagar('mes')" title="Ver contas a pagar"><small>Falta pagar no mês</small><strong id="pgCapMes">R$ 0,00</strong><span id="pgVencidasTxt">Contas pendentes do mês</span></div>
     </div>
     <!-- valores que o painel calcula mas não aparecem mais na tela (mantidos para não quebrar nada) -->
     <div style="display:none">
       <span id="pgCapSemana"></span><span id="pgCapHoje"></span><span id="pgCrSemana"></span><span id="pgCrHoje"></span>
-      <span id="pgCcPagas"></span><span id="pgCcAVencer"></span><span id="pgRendaBruto"></span><span id="pgRendaMargem"></span>
+      <span id="pgCcPagas"></span><span id="pgCcAVencer"></span><span id="pgRendaBruto"></span><span id="pgRendaMargem"></span><span id="pgCcVencidas"></span><span id="pgRendaLiquido"></span>
       <div id="pgGraficoCategorias"></div>
     </div>
 
     <div class="panel" style="margin-top:16px" id="pgGraficosWrap">
-      <h4 style="margin-bottom:10px">Entradas × Saídas (últimos 6 meses)</h4>
+      <h4 style="margin-bottom:6px">Últimos 6 meses</h4>
       <div id="pgGraficoFluxo"></div>
     </div>
 
@@ -1959,10 +2062,34 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 </div>
 <section id="funcionarios" class="section">
-  <div class="panel">
-    <h3 id="funcionarioTitulo">Cadastro de funcionários</h3>
+  <div class="cl-topo">
+    <div class="cl-resumo">
+      <div class="cl-chip ativo" data-filtro="" onclick="fnFiltrar(this)"><strong id="fnQtdTodos">0</strong><span>Todos</span></div>
+      <div class="cl-chip" data-filtro="semanal" onclick="fnFiltrar(this)"><strong id="fnQtdSemanal">0</strong><span>Com pagamento semanal</span></div>
+      <div class="cl-chip" data-filtro="sem" onclick="fnFiltrar(this)"><strong id="fnQtdSem">0</strong><span>Sem pagamento semanal</span></div>
+    </div>
+    <div class="cl-ferramentas">
+      <input id="fnBusca" class="cl-busca" placeholder="Buscar por nome ou cargo..." oninput="renderFuncionarios()">
+      <button class="orc-btn-novo" onclick="abrirNovoFuncionario()">+ Novo funcionário</button>
+    </div>
+  </div>
+  <div class="et-kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div><small>Pagamento semanal (todos)</small><b id="fnFolhaSemanal">R$ 0,00</b><span>soma do que é pago por semana</span></div>
+    <div><small>Produção da semana</small><b id="fnProdSemana">R$ 0,00</b><span id="fnProdSemanaSub">mão de obra e lavagens da semana</span></div>
+    <div><small>Pago aos funcionários no mês</small><b id="fnPagoMes">R$ 0,00</b><span>pagamentos semanais já pagos</span></div>
+  </div>
+  <div class="ls-wrap">
+    <table class="ls-tabela fn-tabela">
+      <thead><tr><th>Funcionário</th><th>Contato</th><th>Pagamento</th><th>Produção da semana</th><th>Total produzido</th><th></th></tr></thead>
+      <tbody id="listaFuncionarios"></tbody>
+    </table>
+  </div>
+
+  <div class="cp-modal-overlay" id="modalFuncionarioOverlay">
+  <div class="cp-modal wide cl-modal" style="max-width:980px">
+  <div class="panel" style="box-shadow:none;border:0;padding:0;margin:0">
+    <div class="cl-modal-cab"><h3 id="funcionarioTitulo">Novo funcionário</h3><button class="cl-fechar" onclick="limparFuncionario()" title="Fechar">×</button></div>
     <div id="funcionarioAviso"></div>
-    <p class="muted">Cadastre os funcionários para vincular nas ordens de serviço e gerar o pagamento semanal automático.</p>
     <div class="grid">
       <div><label>Nome do funcionário</label><input id="fnNome" placeholder="Nome"></div>
       <div><label>Telefone / WhatsApp</label><input id="fnTelefone" placeholder="Telefone"></div>
@@ -1979,13 +2106,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <label for="fnGeraSemanal" style="margin:0">Gerar conta de pagamento semanal automaticamente em Contas a Pagar</label>
       </div>
     </div>
-    <div class="actions">
+    <div class="actions" style="justify-content:flex-end">
+      <button class="gray" onclick="limparFuncionario()">Cancelar</button>
       <button class="dark" onclick="salvarFuncionario()" id="btnSalvarFuncionario">Salvar funcionário</button>
-      <button class="gray" onclick="limparFuncionario()">Cancelar / Limpar</button>
     </div>
   </div>
 
-  <div class="panel" id="produtividadeFuncionarioPanel" style="display:none">
+  <div class="panel" id="produtividadeFuncionarioPanel" style="display:none;box-shadow:none;border:0;border-top:1px solid #eef0f3;border-radius:0;padding:16px 0 0;margin:16px 0 0">
     <h3>Produtividade</h3>
     <p class="muted">Calculado automaticamente a partir dos itens "Lavagem de Veículo" e "Mão de Obra Mecânica" nas Ordens de Serviço concluídas em que este funcionário foi marcado como responsável. Os indicadores de semana e mês são sempre da semana/mês atual — reiniciam sozinhos, sem precisar zerar nada na mão.</p>
     <div class="cp-cards" style="grid-template-columns:repeat(2,1fr)">
@@ -2013,9 +2140,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
   </div>
 
-  <div class="panel">
-    <h3>Funcionários cadastrados</h3>
-    <div id="listaFuncionarios"></div>
+  </div>
   </div>
 </section>
 
@@ -2404,7 +2529,14 @@ function renderTudo(){
   if(typeof renderCadastroRapido==='function') renderCadastroRapido();
   atualizarDashboard();
 }
-function abrir(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='notas'){try{renderNotas()}catch(e){}};if(id==='financeiro'){setTimeout(()=>{try{_finRenderAbaAtiva()}catch(e){}},0)};titulo.innerText={dashboard:'Dashboard',orcamentos:'Orçamentos',os:'Ordens de Serviço',concluidos:'Serviços Concluídos',notas:'Nota Fiscal',fiados:'Fiados e Acordos',financeiro:'Financeiro',estoque:'Estoque',fornecedores:'Fornecedores',funcionarios:'Funcionários',clientes:'Clientes'}[id]}
+function abrir(id,btn){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='notas'){try{renderNotas()}catch(e){}};if(id==='financeiro'){setTimeout(()=>{try{_finRenderAbaAtiva()}catch(e){}},0)};titulo.innerText={dashboard:'Dashboard',orcamentos:'Orçamentos',os:'Ordens de Serviço',concluidos:'Serviços Concluídos',notas:'Nota Fiscal',fiados:'Fiados e Acordos',financeiro:'Financeiro',estoque:'Estoque',fornecedores:'Fornecedores',funcionarios:'Funcionários',clientes:'Clientes'}[id];try{_mobAposAbrir(id)}catch(e){}}
+function mobMenu(abrirMenu){ const b=document.body; const v = abrirMenu===undefined ? !b.classList.contains('mob-menu-aberto') : !!abrirMenu; b.classList.toggle('mob-menu-aberto', v); }
+function _mobAposAbrir(id){
+  document.body.classList.remove('mob-menu-aberto');
+  const t=document.getElementById('mobTitulo'); if(t && window.titulo) t.innerText=titulo.innerText;
+  document.querySelectorAll('#mobTabs button').forEach(b=>b.classList.toggle('ativo', b.dataset.id===id));
+  if(window.innerWidth<=950) window.scrollTo(0,0);
+}
 function abrirPorId(id){const btn=[...document.querySelectorAll('nav button')].find(b=>b.getAttribute('onclick')?.includes("'" + id + "'"));abrir(id,btn)}
 
 function abrirFinanceiroHoje(){
@@ -4938,7 +5070,20 @@ function renderPainelGeral(){
   for(let i=0;i<6;i++){ linhas6.push({m, ent:_entradasDoMes(m), sai:_saidasDoMes(m)}); m=_mesAnteriorISO(m); }
   linhas6.reverse();
   const maxFluxo=Math.max(1,...linhas6.map(l=>Math.max(l.ent,l.sai)));
-  document.getElementById('pgGraficoFluxo').innerHTML = linhas6.map(l=>{
+  // cartões do topo: entrou, saiu, saldo, falta pagar (+ vencidas)
+  { const ent=_entradasDoMes(mesRef), sai=_saidasDoMes(mesRef), venc=_cardVencidas().total;
+    setTxt('pgSaiuMes', moeda(sai)); setTxt('pgSaldoMes', moeda(ent-sai));
+    const vt=document.getElementById('pgVencidasTxt');
+    if(vt) vt.innerHTML = venc>0 ? `<b style="color:#b91c1c;cursor:pointer" onclick="event.stopPropagation();pgAbrirControle('vencidas')">⚠ ${moeda(venc)} vencidas</b>` : 'Nenhuma conta vencida ✓'; }
+  document.getElementById('pgGraficoFluxo').innerHTML = `<table class="pg-meses"><thead><tr><th>Mês</th><th>Entrou</th><th>Saiu</th><th>Saldo</th></tr></thead><tbody>`+[...linhas6].reverse().map(l=>{
+    const pe=Math.round(l.ent/maxFluxo*100), ps=Math.round(l.sai/maxFluxo*100), sal=l.ent-l.sai;
+    const nome=_mesLabelPt(l.m); 
+    return `<tr class="${l.m===mesRef?'atual':''}"><td><b>${nome.charAt(0).toUpperCase()+nome.slice(1)}</b>${l.m===mesRef?' <small class="ls-sub" style="display:inline">(atual)</small>':''}</td>
+      <td style="width:28%"><span class="e">${moeda(l.ent)}</span><span class="barra" style="background:#16a34a;width:${pe}%"></span></td>
+      <td style="width:28%"><span class="s">${moeda(l.sai)}</span><span class="barra" style="background:#ef4444;width:${ps}%"></span></td>
+      <td><span class="sal ${sal<0?'neg':''}">${moeda(sal)}</span></td></tr>`;
+  }).join('')+'</tbody></table>';
+  if(false) document.getElementById('pgGraficoFluxo').innerHTML = linhas6.map(l=>{
     const mlbl=_mesLabelPt(l.m).slice(0,3);
     const pctE=Math.round((l.ent/maxFluxo)*100), pctS=Math.round((l.sai/maxFluxo)*100);
     return `<div style="margin-bottom:10px">
@@ -5225,71 +5370,6 @@ function _noPeriodoSoExtrato(data){
   return (periodosSoExtrato||[]).some(p=>d>=p.de && d<=p.ate);
 }
 function _seChave(x){ return [String(x.data||'').slice(0,10), Number(x.valor||0).toFixed(2), _itNorm(x.descricao||'').replace(/\s+/g,' ').trim(), x.contaCaixa||''].join('|'); }
-function _seAnalisar(de,ate){
-  const dentro=x=>{ const d=String(x.data||'').slice(0,10); return d && d>=de && d<=ate; };
-  const r={entExt:[], entArq:[], saiExt:[], saiArq:[], repetidos:[]};
-  entradas.filter(dentro).forEach(x=>(_doExtrato(x)?r.entExt:r.entArq).push(x));
-  saidas.filter(dentro).forEach(x=>(_doExtrato(x)?r.saiExt:r.saiArq).push(x));
-  [['entrada',r.entExt],['saida',r.saiExt]].forEach(([tipo,lista])=>{
-    const vistos={};
-    [...lista].sort((a,b)=>Number(a.id||0)-Number(b.id||0)).forEach(x=>{ const k=_seChave(x); if(vistos[k]) r.repetidos.push({tipo,x}); else vistos[k]=1; });
-  });
-  return r;
-}
-function abrirSoExtrato(){
-  const de=document.getElementById('seDe'), ate=document.getElementById('seAte');
-  if(!de.value) de.value='2026-09-01';
-  if(!ate.value) ate.value=dataHojeISO();
-  seRender();
-  document.getElementById('modalSoExtratoOverlay').classList.add('aberto');
-}
-function _seDoPeriodo(){
-  const de=seDe.value, ate=seAte.value;
-  const dentro=x=>{ const d=String(x.data||'').slice(0,10); return d && d>=de && d<=ate; };
-  return {de, ate, ent:entradas.filter(dentro), sai:saidas.filter(dentro)};
-}
-function seRender(){
-  const r=_seDoPeriodo(), el=document.getElementById('seTotal');
-  if(!r.de||!r.ate||r.de>r.ate){ el.innerHTML='Escolha o período.'; seArquivoRender(); return; }
-  const soma=l=>l.reduce((t,x)=>t+Number(x.valor||0),0);
-  el.innerHTML = `Vão sair do Financeiro: <b>${r.ent.length} entradas</b> (${moeda(soma(r.ent))}) e <b>${r.sai.length} saídas</b> (${moeda(soma(r.sai))}), de ${dataBR(r.de)} a ${dataBR(r.ate)}.`;
-  seArquivoRender();
-}
-async function seConfirmar(){
-  const r=_seDoPeriodo(); if(!r.de||!r.ate||r.de>r.ate) return;
-  if(!r.ent.length && !r.sai.length){ alert('Não há entradas nem saídas nesse período.'); return; }
-  if(!confirm(`Tirar ${r.ent.length} entradas e ${r.sai.length} saídas do Financeiro (${dataBR(r.de)} a ${dataBR(r.ate)})?\n\nDepois importe o extrato desse período.\nOrçamentos, OS, Serviços Concluídos e recibos não mudam.`)) return;
-  const lote=Date.now(), setE=new Set(r.ent), setS=new Set(r.sai);
-  // guardado à parte (backup), caso precise voltar
-  r.ent.forEach(x=>financeiroArquivado.push({lote, tipo:'entrada', item:x}));
-  r.sai.forEach(x=>financeiroArquivado.push({lote, tipo:'saida', item:x}));
-  entradas=entradas.filter(x=>!setE.has(x)); saidas=saidas.filter(x=>!setS.has(x));
-  periodosSoExtrato.push({lote, de:r.de, ate:r.ate, em:dataHojeISO(), entradas:r.ent.length, saidas:r.sai.length});
-  try{ renderFinanceiro(); _finRenderAbaAtiva(); renderEntradas(); atualizarDashboard(); renderConcluidos(); }catch(e){}
-  seRender();
-  const ok=await salvarAgora();
-  alert(ok?'Pronto! Entradas e saídas do período foram tiradas. Agora importe o extrato (📥 Importar extrato).':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
-}
-function seArquivoRender(){
-  const el=document.getElementById('seArquivo'); if(!el) return;
-  const ps=[...(periodosSoExtrato||[])].sort((a,b)=>b.lote-a.lote);
-  el.innerHTML = ps.length ? `<h4 style="margin:0 0 8px">Limpezas feitas (backup)</h4>`+ps.map(p=>{
-    const n=financeiroArquivado.filter(a=>a.lote===p.lote).length;
-    return `<div class="et-compra"><div><b>${dataBR(p.de)} a ${dataBR(p.ate)}</b> <small>· feita em ${dataBR(p.em)} · ${n} lançamento(s) guardados</small></div><button class="gray" onclick="seDesfazer(${p.lote})">Desfazer</button></div>`;
-  }).join('') : '';
-}
-async function seDesfazer(lote){
-  const itens=financeiroArquivado.filter(a=>a.lote===lote);
-  if(!confirm(`Desfazer? ${itens.length} lançamento(s) voltam para o Financeiro e o período deixa de usar só o extrato.`)) return;
-  itens.forEach(a=>{ const lista=a.tipo==='entrada'?entradas:saidas; if(!lista.some(x=>String(x.id)===String(a.item.id))) lista.push(a.item); });
-  financeiroArquivado=financeiroArquivado.filter(a=>a.lote!==lote);
-  periodosSoExtrato=periodosSoExtrato.filter(p=>p.lote!==lote);
-  try{ renderFinanceiro(); _finRenderAbaAtiva(); renderEntradas(); atualizarDashboard(); renderConcluidos(); }catch(e){}
-  seRender();
-  const ok=await salvarAgora();
-  alert(ok?'Desfeito. Os lançamentos voltaram para o Financeiro.':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
-}
-
 /* ===== Taxa da maquininha ===== */
 function opTaxaMostrar(){
   const w=document.getElementById('opTaxaWrap'); if(!w) return;
@@ -6008,12 +6088,22 @@ function salvarFuncionario(){
   renderFuncionarios(); renderOS(); atualizarDashboard(); salvarAgora();
 }
 
+function abrirNovoFuncionario(){
+  limparFuncionario();
+  document.getElementById('modalFuncionarioOverlay').classList.add('aberto');
+  setTimeout(()=>fnNome.focus(),60);
+}
+function fnFiltrar(el){
+  document.querySelectorAll('#funcionarios .cl-chip').forEach(x=>x.classList.remove('ativo'));
+  el.classList.add('ativo'); window.fnFiltroAtual=el.getAttribute('data-filtro')||''; renderFuncionarios();
+}
 function limparFuncionario(){
   editingFuncId=null;
+  const _ov=document.getElementById('modalFuncionarioOverlay'); if(_ov) _ov.classList.remove('aberto');
   ['fnNome','fnTelefone','fnEndereco','fnCargo','fnSalario','fnSemanal','fnAdmissao','fnNascimento','fnObs'].forEach(id=>{const el=document.getElementById(id); if(el) el.value='';});
   if(document.getElementById('fnFormaPgto')) fnFormaPgto.value='Dinheiro';
   if(document.getElementById('fnGeraSemanal')) fnGeraSemanal.checked=true;
-  if(document.getElementById('funcionarioTitulo')) funcionarioTitulo.innerText='Cadastro de funcionários';
+  if(document.getElementById('funcionarioTitulo')) funcionarioTitulo.innerText='Novo funcionário';
   if(document.getElementById('btnSalvarFuncionario')) btnSalvarFuncionario.innerText='Salvar funcionário';
   if(document.getElementById('funcionarioAviso')) funcionarioAviso.innerHTML='';
   renderProdutividadeFuncionario(null);
@@ -6030,7 +6120,7 @@ function editarFuncionario(id){
   if(document.getElementById('funcionarioTitulo')) funcionarioTitulo.innerText='Editando: '+(f.nome||'funcionário');
   if(document.getElementById('btnSalvarFuncionario')) btnSalvarFuncionario.innerText='Salvar alterações';
   renderProdutividadeFuncionario(f);
-  if(document.getElementById('funcionarioTitulo')) funcionarioTitulo.scrollIntoView({behavior:'smooth'});
+  document.getElementById('modalFuncionarioOverlay').classList.add('aberto');
 }
 
 function excluirFuncionario(id){
@@ -6048,6 +6138,13 @@ function historicoFuncionario(id){
   const contas=finance.filter(c=>c.origem==='FuncionarioSemanal' && String(c.funcId)===String(id))
     .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
   if(contas.length===0){ alert('Ainda não há pagamentos semanais gerados para '+(f.nome||'')+'.'); return; }
+  if(typeof abrirListagem==='function'){
+    const lista=contas.map(c=>({data:c.data, descricao:c.descricao||('Pagamento semanal — '+(f.nome||'')), categoria:c.formaPagamento||f.formaPagamento||'-', valor:Number(c.valor||0), status:statusAutomaticoConta(c), acao:null}));
+    const pago=contas.filter(c=>statusAutomaticoConta(c)==='Pago').reduce((t,c)=>t+Number(c.valor||0),0);
+    abrirListagem('Pagamentos de '+(f.nome||''), `${contas.length} pagamento(s) · já pago ${moeda(pago)}`, _tabelaListagemContas(lista),
+      {titulo:'Pagamentos de '+(f.nome||''), periodoTxt:'Pagamentos semanais', totalTxt:moeda(pago)+' pago', qtd:lista.length, colunas:['Data','Descrição','Forma','Valor','Status'], linhasHtml:_linhasPdfContas(lista)});
+    return;
+  }
   const linhas=contas.map(c=>`${dataBR(c.data)}  —  ${moeda(c.valor)}  —  ${statusAutomaticoConta(c)}`).join('\n');
   alert('Histórico de pagamentos semanais de '+(f.nome||'')+':\n\n'+linhas);
 }
@@ -6292,31 +6389,52 @@ function ppmGerarSelecionadas(){
 }
 
 function renderFuncionarios(){
-  if(!document.getElementById('listaFuncionarios'))return;
+  const lista=document.getElementById('listaFuncionarios'); if(!lista)return;
+  const setTxt=(id,t)=>{const el=document.getElementById(id); if(el) el.innerText=t;};
+  const temSemanal=f=>f.geraSemanal!==false && Number(f.valorSemanal||0)>0;
+  setTxt('fnQtdTodos', funcionarios.length);
+  setTxt('fnQtdSemanal', funcionarios.filter(temSemanal).length);
+  setTxt('fnQtdSem', funcionarios.filter(f=>!temSemanal(f)).length);
+  const hoje=new Date(), inicioSemana=_inicioSemanaISO(hoje), fimSemana=_fimSemanaISO(inicioSemana), mes=mesAtualISO();
+  setTxt('fnFolhaSemanal', moeda(funcionarios.filter(temSemanal).reduce((t,f)=>t+Number(f.valorSemanal||0),0)));
+  const pagoMes=finance.filter(c=>c.origem==='FuncionarioSemanal' && statusAutomaticoConta(c)==='Pago' && String((c.pagamento&&c.pagamento.data)||c.data||'').slice(0,7)===mes).reduce((t,c)=>t+Number(c.valor||0),0);
+  setTxt('fnPagoMes', moeda(pagoMes));
+  let prodSemTot=0, prodSemQtd=0;
+  const termo=_itNorm(document.getElementById('fnBusca')?.value||'').trim(), filtro=window.fnFiltroAtual||'';
   const ordenados=[...funcionarios].sort((a,b)=>(a.nome||'').localeCompare((b.nome||''),'pt',{sensitivity:'base'}));
-  if(ordenados.length===0){ listaFuncionarios.innerHTML='<p class="muted">Nenhum funcionário cadastrado.</p>'; return; }
-  listaFuncionarios.innerHTML = ordenados.map(f=>{
-    const auto = (f.geraSemanal!==false && Number(f.valorSemanal||0)>0)
-      ? `<span class="badge green">Pgto semanal: ${moeda(f.valorSemanal)}</span>`
-      : '<span class="badge" style="background:#e5e7eb;color:#374151">Sem pgto semanal automático</span>';
-    const producaoTotal=_producaoTotalFuncionario(f.id);
-    const recebido=_recebidoFuncionario(f.id);
-    const hoje=new Date();
-    const inicioSemana=_inicioSemanaISO(hoje);
-    const fimSemana=_fimSemanaISO(inicioSemana);
+  ordenados.forEach(f=>{ const sm=_producaoFuncionarioPeriodo(f.id, inicioSemana, fimSemana); prodSemTot+=sm.valor; prodSemQtd+=sm.qtd; });
+  setTxt('fnProdSemana', moeda(prodSemTot)); setTxt('fnProdSemanaSub', prodSemQtd+(prodSemQtd===1?' serviço':' serviços')+' nesta semana');
+  const visiveis=ordenados.filter(f=>{
+    if(termo && !_itNorm((f.nome||'')+' '+(f.cargo||'')).includes(termo)) return false;
+    if(filtro==='semanal') return temSemanal(f);
+    if(filtro==='sem') return !temSemanal(f);
+    return true;
+  });
+  if(!visiveis.length){ lista.innerHTML=`<tr><td colspan="6" class="ls-vazio">${funcionarios.length?'Nenhum funcionário encontrado.':'Nenhum funcionário cadastrado. Use “+ Novo funcionário”.'}</td></tr>`; return; }
+  lista.innerHTML = visiveis.map(f=>{
+    const id=String(f.id).replace(/'/g,'');
     const semana=_producaoFuncionarioPeriodo(f.id, inicioSemana, fimSemana);
-    const metaSemanal=Number(f.valorSemanal||0);
-    const faltaSemanaTxt = metaSemanal>0 ? (semana.valor>=metaSemanal ? 'Meta batida ✓' : moeda(metaSemanal-semana.valor)) : 'Sem meta cadastrada';
-    return `<div class="client-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>${escapeHtml(f.nome)}</strong> ${auto}</div>
-      <small>Cargo: ${escapeHtml(f.cargo||'-')} | Tel: ${escapeHtml(f.telefone||'-')} | Admissão: ${f.admissao?dataBR(f.admissao):'-'} | Salário: ${f.salarioMensal?moeda(f.salarioMensal):'-'}</small><br>
-      <small style="display:block;margin-top:4px"><strong>Produção da semana:</strong> ${moeda(semana.valor)} (${semana.qtd} ${semana.qtd===1?'serviço':'serviços'}) &nbsp;·&nbsp; <strong>Falta pra meta semanal:</strong> ${faltaSemanaTxt} &nbsp;·&nbsp; <strong>Produzido no total:</strong> ${moeda(producaoTotal.valor)} &nbsp;·&nbsp; <strong>Recebeu:</strong> ${moeda(recebido)}</small>
-      <div class="actions">
-        <button onclick="editarFuncionario('${f.id}')">Abrir / Editar</button>
-        <button onclick="historicoFuncionario('${f.id}')">Histórico</button>
-        <button class="red" onclick="excluirFuncionario('${f.id}')">Excluir</button>
-      </div>
-    </div>`;
+    const total=_producaoTotalFuncionario(f.id), recebido=_recebidoFuncionario(f.id);
+    const meta=Number(f.valorSemanal||0);
+    const pct = meta>0 ? Math.min(100, Math.round(semana.valor/meta*100)) : 0;
+    const tel=String(f.telefone||'').replace(/\D/g,'');
+    const metaTxt = meta>0 ? (semana.valor>=meta ? '<small class="ls-sub" style="color:#15803d;font-weight:700">Meta batida ✓</small>' : `<small class="ls-sub">Falta ${moeda(meta-semana.valor)} p/ a meta</small>`) : '';
+    return `<tr class="${temSemanal(f)?'':'fn-sem'}" onclick="editarFuncionario('${id}')">
+      <td><div class="ls-nome">${escapeHtml(f.nome||'-')}</div><small class="ls-sub">${escapeHtml(f.cargo||'Sem cargo')}${f.admissao?' · desde '+dataBR(f.admissao):''}</small></td>
+      <td onclick="event.stopPropagation()">${tel?`<a class="fn-wpp" href="https://wa.me/${tel.startsWith('55')?tel:'55'+tel}" target="_blank">WhatsApp</a><small class="ls-sub">${escapeHtml(f.telefone)}</small>`:'<span class="ls-sub">—</span>'}</td>
+      <td>${temSemanal(f)?`<strong>${moeda(f.valorSemanal)}</strong><small class="ls-sub">por semana · ${escapeHtml(f.formaPagamento||'Dinheiro')}</small>`:(f.salarioMensal?`<strong>${moeda(f.salarioMensal)}</strong><small class="ls-sub">por mês</small>`:'<span class="ls-sub">não definido</span>')}</td>
+      <td><strong>${moeda(semana.valor)}</strong> <small class="ls-sub" style="display:inline">${semana.qtd} ${semana.qtd===1?'serviço':'serviços'}</small>${meta>0?`<span class="fn-meta"><i class="${pct>=100?'ok':''}" style="width:${pct}%"></i></span>`:''}${metaTxt}</td>
+      <td><strong>${moeda(total.valor)}</strong><small class="ls-sub">recebeu ${moeda(recebido)}</small></td>
+      <td class="ls-acoes" onclick="event.stopPropagation()">
+        <button class="ls-b-cinza" onclick="editarFuncionario('${id}')">Abrir</button>
+        <button class="ls-b-cinza" onclick="historicoFuncionario('${id}')">Pagamentos</button>
+        <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
+          <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
+            <button class="ls-perigo" onclick="excluirFuncionario('${id}')">Excluir</button>
+          </div>
+        </div>
+      </td>
+    </tr>`;
   }).join('');
 }
 
