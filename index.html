@@ -1023,6 +1023,34 @@ header.topo .muted{margin-top:4px;font-size:14px}
 
 
 
+<div class="cp-modal-overlay" id="modalSoExtratoOverlay">
+  <div class="cp-modal wide" style="max-width:980px">
+    <h3>🗂 Usar só o extrato nos meses anteriores</h3>
+    <p class="muted" style="margin-top:4px">No período escolhido, o Financeiro passa a contar <b>só o que veio do extrato do banco</b>. Os outros lançamentos desse período (recebimentos lançados à mão, pagamentos de contas sem extrato, taxas etc.) vão para o <b>Arquivo</b> — não são apagados e dá para desfazer.<br>
+    <b>Não muda:</b> Orçamentos, Ordens de Serviço, Serviços Concluídos, recibos/PDFs, pagamentos registrados nas OS, Contas a Pagar e Estoque.</p>
+    <div class="grid2" style="max-width:520px;margin:12px 0">
+      <div><label>De</label><input type="date" id="seDe" onchange="seRender()"></div>
+      <div><label>Até (último dia do extrato)</label><input type="date" id="seAte" onchange="seRender()"></div>
+    </div>
+    <div class="ext-tabela-wrap"><table class="ls-tabela">
+      <thead><tr><th>Mês</th><th>Entradas do extrato</th><th>Entradas que vão p/ o arquivo</th><th>Saídas do extrato</th><th>Saídas que vão p/ o arquivo</th><th>Repetidas no extrato</th></tr></thead>
+      <tbody id="seLinhas"></tbody>
+    </table></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+      <label class="cl-check"><input type="checkbox" id="seEnt" checked onchange="seRender()"> <span>Arquivar as <b>entradas</b> que não vieram do extrato</span></label>
+      <label class="cl-check"><input type="checkbox" id="seSai" checked onchange="seRender()"> <span>Arquivar as <b>saídas</b> que não vieram do extrato</span></label>
+      <label class="cl-check"><input type="checkbox" id="seDup" onchange="seRender()"> <span>Arquivar também os lançamentos <b>repetidos do extrato</b> (mesma data, valor, descrição e banco — fica 1 de cada). Use se você importou o mesmo período mais de uma vez. <a href="#" onclick="seVerRepetidos();return false">Ver quais são</a></span></label>
+    </div>
+    <div id="seRepetidosLista" style="display:none;max-height:220px;overflow:auto;margin-top:8px;font-size:13px;background:#f9fafb;border:1px solid #eef0f3;border-radius:10px;padding:8px 12px"></div>
+    <div id="seTotal" class="tx-box" style="margin-top:12px"></div>
+    <div class="actions" style="justify-content:flex-end;margin-top:14px">
+      <button class="gray" onclick="document.getElementById('modalSoExtratoOverlay').classList.remove('aberto')">Fechar</button>
+      <button class="dark" onclick="seConfirmar()">Arquivar e usar só o extrato</button>
+    </div>
+    <div id="seArquivo" style="margin-top:18px"></div>
+  </div>
+</div>
+
 <div class="cp-modal-overlay" id="modalTaxaOverlay">
   <div class="cp-modal" style="max-width:720px">
     <h3>💳 Taxa da maquininha</h3>
@@ -1149,6 +1177,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
           <button onclick="abrirFinanceiro('finCategorias', this);this.closest('.fin-mais').classList.remove('aberto')">Categorias</button>
           <button onclick="abrirFinanceiro('finRelatorios', this);this.closest('.fin-mais').classList.remove('aberto')">Relatórios</button>
           <button onclick="abrirRegrasExtrato();this.closest('.fin-mais').classList.remove('aberto')">📌 Regras do extrato</button>
+          <button onclick="abrirSoExtrato();this.closest('.fin-mais').classList.remove('aberto')">🗂 Usar só o extrato (meses anteriores)</button>
           <button onclick="gerarRelatorioMensal();this.closest('.fin-mais').classList.remove('aberto')">📄 Relatório mensal (PDF)</button>
         </div>
       </div>
@@ -2088,7 +2117,9 @@ let saidas=[];
 let entradas=[];
 let dividasFornecedores=[];
 let regrasExtrato=[];      // regras do importador de extrato (ficam salvas online)
-let comprasEstoque=[];     // notas de compra que já deram entrada no estoque (ficam salvas online)
+let comprasEstoque=[];
+let financeiroArquivado=[];   // lançamentos tirados do Financeiro (não apagados) — dá para desfazer
+let periodosSoExtrato=[];     // períodos em que o Financeiro usa só o que veio do extrato     // notas de compra que já deram entrada no estoque (ficam salvas online)
 let extratoIgnorados=[];   // movimentos do extrato marcados como transferência/ignorados (não voltam a aparecer)
 let categoriasFin=[];
 let centrosCusto=[];
@@ -2165,6 +2196,8 @@ async function carregarDadosSalvos(){
     if(usar.regrasExtrato) regrasExtrato = usar.regrasExtrato;
     if(usar.extratoIgnorados) extratoIgnorados = usar.extratoIgnorados;
     if(usar.comprasEstoque) comprasEstoque = usar.comprasEstoque;
+    if(usar.financeiroArquivado) financeiroArquivado = usar.financeiroArquivado;
+    if(usar.periodosSoExtrato) periodosSoExtrato = usar.periodosSoExtrato;
     // Primeira vez que o sistema roda com o módulo de categorias: semeia as categorias
     // padrão da spec pra loja não começar do zero (pode editar/desativar depois).
     if(!categoriasFin || categoriasFin.length===0){ categoriasFin = JSON.parse(JSON.stringify(CATEGORIAS_PADRAO)); }
@@ -2191,7 +2224,7 @@ async function carregarDadosSalvos(){
 
 /* ===== Salvamento com aviso visível + cópia de segurança local ===== */
 function _coletarDados(){
-  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados, comprasEstoque};
+  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados, comprasEstoque, financeiroArquivado, periodosSoExtrato};
 }
 function _salvarBackupLocal(dados, ts){
   try{ localStorage.setItem('dubis_backup', JSON.stringify({dados, ts})); }catch(e){}
@@ -5104,7 +5137,7 @@ function renderOS(){
       <td class="ls-valor"><strong>${moeda(o.total)}</strong><div class="ls-barra"><div style="width:${pct}%"></div></div><small class="ls-sub">${saldo>0.009?'Falta '+moeda(saldo):'Pago ✓'}</small></td>
       <td><span class="badge ${cor}">${statusFin}</span></td>
       <td class="ls-acoes">
-        <button class="ls-b-escuro" onclick="gerarPDFOrdemServico(${i})" title="Imprimir guia da Ordem de Serviço">🖨 Imprimir</button>
+        <button class="ls-b-escuro" onclick="gerarPDFOrdemServico(${i})" title="Ordem de Serviço (Recibo) para entregar ao cliente">🧾 Recibo</button>
         <button class="ls-b-verde" onclick="abrirLancarPagamentoOS(${i})">Receber</button>
         <button class="ls-b-concluir" onclick="abrirConcluirOS(${i})">✓ Concluir</button>
         <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
@@ -5194,6 +5227,93 @@ function abrirLancarPagamentoPorQuoteId(quoteId){
   opTaxaMostrar();
   modalPagamentoOSOverlay.classList.add('aberto');
 }
+/* ===== Usar só o extrato nos meses anteriores (arquiva, não apaga) ===== */
+function _doExtrato(x){ return !!x.fitid || x.origem==='Extrato'; }
+function _noPeriodoSoExtrato(data){
+  const d=String(data||'').slice(0,10); if(!d) return false;
+  return (periodosSoExtrato||[]).some(p=>d>=p.de && d<=p.ate);
+}
+function _seChave(x){ return [String(x.data||'').slice(0,10), Number(x.valor||0).toFixed(2), _itNorm(x.descricao||'').replace(/\s+/g,' ').trim(), x.contaCaixa||''].join('|'); }
+function _seAnalisar(de,ate){
+  const dentro=x=>{ const d=String(x.data||'').slice(0,10); return d && d>=de && d<=ate; };
+  const r={entExt:[], entArq:[], saiExt:[], saiArq:[], repetidos:[]};
+  entradas.filter(dentro).forEach(x=>(_doExtrato(x)?r.entExt:r.entArq).push(x));
+  saidas.filter(dentro).forEach(x=>(_doExtrato(x)?r.saiExt:r.saiArq).push(x));
+  [['entrada',r.entExt],['saida',r.saiExt]].forEach(([tipo,lista])=>{
+    const vistos={};
+    [...lista].sort((a,b)=>Number(a.id||0)-Number(b.id||0)).forEach(x=>{ const k=_seChave(x); if(vistos[k]) r.repetidos.push({tipo,x}); else vistos[k]=1; });
+  });
+  return r;
+}
+function abrirSoExtrato(){
+  const ext=[...entradas,...saidas].filter(_doExtrato).map(x=>String(x.data||'').slice(0,10)).filter(Boolean).sort();
+  const de=document.getElementById('seDe'), ate=document.getElementById('seAte');
+  if(!de.value) de.value = ext.length ? ext[0].slice(0,8)+'01' : mesAtualISO()+'-01';
+  if(!ate.value) ate.value = ext.length ? ext[ext.length-1] : dataHojeISO();
+  document.getElementById('seRepetidosLista').style.display='none';
+  seRender();
+  document.getElementById('modalSoExtratoOverlay').classList.add('aberto');
+}
+function seRender(){
+  const de=seDe.value, ate=seAte.value;
+  const tb=document.getElementById('seLinhas');
+  if(!de||!ate||de>ate){ tb.innerHTML='<tr><td colspan="6" class="ls-vazio">Escolha o período.</td></tr>'; document.getElementById('seTotal').innerHTML=''; seArquivoRender(); return; }
+  const r=_seAnalisar(de,ate);
+  const meses=[...new Set([...r.entExt,...r.entArq,...r.saiExt,...r.saiArq].map(x=>String(x.data).slice(0,7)))].sort();
+  const soma=l=>l.reduce((t,x)=>t+Number(x.valor||0),0);
+  const cel=(l,m)=>{ const f=l.filter(x=>String(x.data).slice(0,7)===m); return f.length?`${f.length} <small class="ls-sub">${moeda(soma(f))}</small>`:'<span class="ls-sub">—</span>'; };
+  tb.innerHTML = meses.length ? meses.map(m=>`<tr><td><b>${_mesLabelPt(m)}</b></td><td>${cel(r.entExt,m)}</td><td>${cel(r.entArq,m)}</td><td>${cel(r.saiExt,m)}</td><td>${cel(r.saiArq,m)}</td><td>${cel(r.repetidos.map(z=>z.x),m)}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="ls-vazio">Nenhum lançamento nesse período.</td></tr>';
+  const vai=[...(seEnt.checked?r.entArq:[]),...(seSai.checked?r.saiArq:[]),...(seDup.checked?r.repetidos.map(z=>z.x):[])];
+  const fica=r.entExt.length+r.saiExt.length-(seDup.checked?r.repetidos.length:0);
+  const jaFechado=(periodosSoExtrato||[]).filter(p=>!(p.ate<de||p.de>ate));
+  document.getElementById('seTotal').innerHTML = `<b>${vai.length} lançamento(s) vão para o Arquivo</b> e ${fica} do extrato continuam no Financeiro.`+
+    `<br>Entradas no período depois disso: ${moeda(soma(r.entExt.filter(x=>!(seDup.checked&&r.repetidos.some(z=>z.x===x)))) + (seEnt.checked?0:soma(r.entArq)))} · Saídas: ${moeda(soma(r.saiExt.filter(x=>!(seDup.checked&&r.repetidos.some(z=>z.x===x)))) + (seSai.checked?0:soma(r.saiArq)))}`+
+    (jaFechado.length?`<br>⚠️ Parte desse período já foi fechada antes (${jaFechado.map(p=>dataBR(p.de)+' a '+dataBR(p.ate)).join(', ')}).`:'');
+  window.__seAnalise=r;
+  seArquivoRender();
+}
+function seVerRepetidos(){
+  const r=window.__seAnalise; const el=document.getElementById('seRepetidosLista'); if(!r) return;
+  el.style.display = el.style.display==='none' ? '' : 'none';
+  el.innerHTML = r.repetidos.length ? r.repetidos.map(z=>`<div>${dataBR(z.x.data)} · ${z.tipo==='entrada'?'Entrada':'Saída'} · ${escapeHtml(z.x.descricao||'')} · <b>${moeda(z.x.valor)}</b>${z.x.contaCaixa?' · '+escapeHtml(z.x.contaCaixa):''}</div>`).join('') : 'Nenhum lançamento repetido do extrato nesse período.';
+}
+async function seConfirmar(){
+  const de=seDe.value, ate=seAte.value, r=window.__seAnalise; if(!r||!de||!ate) return;
+  const vaiE=[...(seEnt.checked?r.entArq:[]), ...(seDup.checked?r.repetidos.filter(z=>z.tipo==='entrada').map(z=>z.x):[])];
+  const vaiS=[...(seSai.checked?r.saiArq:[]), ...(seDup.checked?r.repetidos.filter(z=>z.tipo==='saida').map(z=>z.x):[])];
+  if(!confirm(`Fechar o período de ${dataBR(de)} a ${dataBR(ate)} usando só o extrato?\n\n• ${vaiE.length} entrada(s) e ${vaiS.length} saída(s) vão para o Arquivo (não são apagadas).\n• Daqui pra frente, pagamento de OS lançado com data nesse período fica registrado na OS, mas não entra de novo no Financeiro.\n\nVocê pode desfazer depois em "Arquivados".`)) return;
+  const lote=Date.now();
+  const setE=new Set(vaiE), setS=new Set(vaiS);
+  vaiE.forEach(x=>financeiroArquivado.push({lote, tipo:'entrada', item:x}));
+  vaiS.forEach(x=>financeiroArquivado.push({lote, tipo:'saida', item:x}));
+  entradas=entradas.filter(x=>!setE.has(x)); saidas=saidas.filter(x=>!setS.has(x));
+  periodosSoExtrato.push({lote, de, ate, em:dataHojeISO(), entradas:vaiE.length, saidas:vaiS.length});
+  try{ renderFinanceiro(); _finRenderAbaAtiva(); renderEntradas(); atualizarDashboard(); renderConcluidos(); }catch(e){}
+  seRender();
+  const ok=await salvarAgora();
+  alert(ok?`Pronto! ${vaiE.length+vaiS.length} lançamento(s) arquivados. O Financeiro desse período agora usa só o extrato.`:'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
+function seArquivoRender(){
+  const el=document.getElementById('seArquivo'); if(!el) return;
+  const ps=[...(periodosSoExtrato||[])].sort((a,b)=>b.lote-a.lote);
+  el.innerHTML = ps.length ? `<h4 style="margin:0 0 8px">Arquivados</h4>`+ps.map(p=>{
+    const n=financeiroArquivado.filter(a=>a.lote===p.lote).length;
+    return `<div class="et-compra"><div><b>${dataBR(p.de)} a ${dataBR(p.ate)}</b> <small>· fechado em ${dataBR(p.em)} · ${n} lançamento(s) no arquivo</small></div><button class="gray" onclick="seDesfazer(${p.lote})">Desfazer</button></div>`;
+  }).join('') : '';
+}
+async function seDesfazer(lote){
+  const itens=financeiroArquivado.filter(a=>a.lote===lote);
+  if(!confirm(`Desfazer? ${itens.length} lançamento(s) voltam para o Financeiro e o período deixa de usar só o extrato.`)) return;
+  itens.forEach(a=>{ const lista=a.tipo==='entrada'?entradas:saidas; if(!lista.some(x=>String(x.id)===String(a.item.id))) lista.push(a.item); });
+  financeiroArquivado=financeiroArquivado.filter(a=>a.lote!==lote);
+  periodosSoExtrato=periodosSoExtrato.filter(p=>p.lote!==lote);
+  try{ renderFinanceiro(); _finRenderAbaAtiva(); renderEntradas(); atualizarDashboard(); renderConcluidos(); }catch(e){}
+  seRender();
+  const ok=await salvarAgora();
+  alert(ok?'Desfeito. Os lançamentos voltaram para o Financeiro.':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
+
 /* ===== Taxa da maquininha ===== */
 function opTaxaMostrar(){
   const w=document.getElementById('opTaxaWrap'); if(!w) return;
@@ -5220,6 +5340,7 @@ function _lancarTaxaPagamento(os, pag, taxa){
   if(pag.taxaSaidaId) saidas = saidas.filter(x=>String(x.id)!==String(pag.taxaSaidaId));
   delete pag.taxaSaidaId; delete pag.taxa;
   taxa=+Number(taxa||0).toFixed(2);
+  if(taxa>0 && _noPeriodoSoExtrato(pag.data)){ pag.taxa=taxa; return; } // extrato já mostra o valor líquido
   if(taxa>0){
     const id=Date.now()+Math.floor(Math.random()*100000);
     saidas.push({id, data:String(pag.data||dataHojeISO()).slice(0,10), descricao:'Taxa maquininha — OS #'+os.quoteId+' '+(os.cliente||''), categoria:'Taxas de cartão',
@@ -5296,7 +5417,9 @@ async function confirmarPagamentoOS(){
     }
 
     // lança a entrada financeira exatamente na data do recebimento, sem duplicar
-    entradas.push({
+    // (em período fechado pelo extrato o banco já tem esse valor, então não entra de novo)
+    if(_noPeriodoSoExtrato(data)){ delete os.pagamentos[os.pagamentos.length-1].entradaId; alert('Pagamento registrado na OS. Como essa data está num período fechado pelo extrato, ele não entra de novo no Financeiro.'); }
+    else entradas.push({
       id:entradaId,
       data:data,
       descricao:'OS - '+os.cliente+' - '+(os.veiculo||'')+' '+(os.placa||''),
@@ -5610,7 +5733,7 @@ function renderConcluidos(){
       <td>${_badgeStatusFinanceiro(_statusFinanceiroOS(s))}</td>
       <td class="ls-acoes">
         ${saldo>0.009?`<button class="ls-b-verde" onclick="abrirLancarPagamentoPorQuoteId(${JSON.stringify(s.quoteId).replace(/"/g,'&quot;')})">Receber</button>`:''}
-        <button class="ls-b-escuro" onclick="gerarPDFConcluido(${s.id})" title="Ordem de Serviço (Recibo) para entregar ao cliente">🖨 Recibo</button>
+        <button class="ls-b-escuro" onclick="gerarPDFConcluido(${s.id})">🖨 PDF</button>
         <button class="ls-b-cinza" onclick="abrirDetalheOS('${s.quoteId}')">Detalhes</button>
         <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
           <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
@@ -5652,6 +5775,7 @@ function _cfAnalisar(mes){
   const semEntrada=[], mesDiferente=[];
   servs.forEach(s=>{
     (s.pagamentos||[]).forEach(p=>{
+      if(_noPeriodoSoExtrato(p.data)) return; // período fechado pelo extrato: o banco já tem esse recebimento
       const temPorId = p.entradaId && entradas.some(e=>String(e.id)===String(p.entradaId));
       const temParecida = entradas.some(e=>String(e.osRef)===String(s.quoteId) && Math.abs(Number(e.valor||0)-Number(p.valor||0))<0.01);
       if(!temPorId && !temParecida) semEntrada.push({s,p});
@@ -6223,7 +6347,7 @@ function renderFuncionarios(){
 function gerarPDF(id, modo){
   const q=quotes.find(x=>x.id===id); if(!q)return;
   const ehOS = modo==='os' || modo==='concluido';
-  const tituloDoc = modo==='concluido' ? 'ORDEM DE SERVIÇO #'+q.number+' (RECIBO)' : (ehOS ? 'ORDEM DE SERVIÇO #'+q.number : 'ORÇAMENTO #'+q.number);
+  const tituloDoc = modo==='concluido' ? 'ORDEM DE SERVIÇO #'+q.number+' — SERVIÇO CONCLUÍDO' : (ehOS ? 'ORDEM DE SERVIÇO #'+q.number+' (RECIBO)' : 'ORÇAMENTO #'+q.number);
   const pagoOS = ehOS ? (q.pagamentos||[]).reduce((s,p)=>s+Number(p.valor||0),0) : 0;
 
   const itens=q.items.map((it, idx)=>`
@@ -6238,7 +6362,7 @@ function gerarPDF(id, modo){
 
   const linhasVazias = ''; // PDF mostra só as linhas dos itens lançados
 
-  const pdf=`<html><head><title>${modo==='concluido'?'Ordem de Serviço (Recibo)':(ehOS?'Ordem de Serviço':'Orçamento')} #${q.number}</title>
+  const pdf=`<html><head><title>${modo==='os'?'Ordem de Serviço (Recibo)':(ehOS?'Ordem de Serviço':'Orçamento')} #${q.number}</title>
   <style>
     @page{ size:auto; margin:0; }
     *{box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact}
