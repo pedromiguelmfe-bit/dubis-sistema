@@ -3840,7 +3840,8 @@ async function aprovarOrcamento(id, dataAprovacao, equipe){
         funcionarioId:'',
         pagamentos:[],
         createdAt:q.createdAt,
-        dataAprovacao:q.dataAprovacao
+        dataAprovacao:q.dataAprovacao,
+        aprovadoEm:Date.now()
       });
       const novaOS=serviceOrders[serviceOrders.length-1];
       if(Array.isArray(equipe)) _aplicarEquipeOS(novaOS, equipe);
@@ -5073,10 +5074,13 @@ function renderOS(){
       + `<button class="cp-mes-card ${window.osMes==='todas'?'ativo':''}" onclick="window.osMes='todas';renderOS()">Todas <span style="opacity:.6">(${serviceOrders.length})</span></button>`;
   }
   if(barra) barra.style.display='none'; // OS mostra só as abertas, sem separar por mês
+  // a última aprovada fica sempre na primeira linha (ordem de chegada, não alfabética)
   const lista = serviceOrders.filter(o=>{
     if(!termo) return true;
     return normalizarTextoBusca(o.cliente).includes(termo) || normalizarTextoBusca(o.placa).includes(termo) || normalizarTextoBusca(String(o.quoteId||'')).includes(termo);
-  });
+  }).sort((a,b)=>(Number(b.aprovadoEm||0)-Number(a.aprovadoEm||0))
+              || String(b.dataAprovacao||b.createdAt||'').localeCompare(String(a.dataAprovacao||a.createdAt||''))
+              || (Number(b.quoteId||0)-Number(a.quoteId||0)));
 
   if(lista.length===0){
     cont.innerHTML = serviceOrders.length===0
@@ -5594,7 +5598,7 @@ function renderConcluidos(){
     cont.innerHTML='<tr><td colspan="7" class="ls-vazio">Nenhum serviço concluído neste mês ainda.</td></tr>';
     return;
   }
-  cont.innerHTML = [...lista].sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))).map(s=>{
+  cont.innerHTML = [...lista].sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')) || (Number(b.id||0)-Number(a.id||0))).map(s=>{
     const num=(quotes.find(x=>x.id===s.quoteId)||{}).number||s.quoteId||'-';
     const saldo=Math.max(0, Number(s.total||0)-_totalPagoOS(s));
     return `<tr>
@@ -5606,7 +5610,7 @@ function renderConcluidos(){
       <td>${_badgeStatusFinanceiro(_statusFinanceiroOS(s))}</td>
       <td class="ls-acoes">
         ${saldo>0.009?`<button class="ls-b-verde" onclick="abrirLancarPagamentoPorQuoteId(${JSON.stringify(s.quoteId).replace(/"/g,'&quot;')})">Receber</button>`:''}
-        <button class="ls-b-escuro" onclick="gerarPDFConcluido(${s.id})">🖨 PDF</button>
+        <button class="ls-b-escuro" onclick="gerarPDFConcluido(${s.id})" title="Ordem de Serviço (Recibo) para entregar ao cliente">🖨 Recibo</button>
         <button class="ls-b-cinza" onclick="abrirDetalheOS('${s.quoteId}')">Detalhes</button>
         <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
           <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
@@ -6219,7 +6223,7 @@ function renderFuncionarios(){
 function gerarPDF(id, modo){
   const q=quotes.find(x=>x.id===id); if(!q)return;
   const ehOS = modo==='os' || modo==='concluido';
-  const tituloDoc = modo==='concluido' ? 'ORDEM DE SERVIÇO #'+q.number+' — SERVIÇO CONCLUÍDO' : (ehOS ? 'ORDEM DE SERVIÇO #'+q.number : 'ORÇAMENTO #'+q.number);
+  const tituloDoc = modo==='concluido' ? 'ORDEM DE SERVIÇO #'+q.number+' (RECIBO)' : (ehOS ? 'ORDEM DE SERVIÇO #'+q.number : 'ORÇAMENTO #'+q.number);
   const pagoOS = ehOS ? (q.pagamentos||[]).reduce((s,p)=>s+Number(p.valor||0),0) : 0;
 
   const itens=q.items.map((it, idx)=>`
@@ -6234,7 +6238,7 @@ function gerarPDF(id, modo){
 
   const linhasVazias = ''; // PDF mostra só as linhas dos itens lançados
 
-  const pdf=`<html><head><title>${ehOS?'Ordem de Serviço':'Orçamento'} #${q.number}</title>
+  const pdf=`<html><head><title>${modo==='concluido'?'Ordem de Serviço (Recibo)':(ehOS?'Ordem de Serviço':'Orçamento')} #${q.number}</title>
   <style>
     @page{ size:auto; margin:0; }
     *{box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact}
