@@ -6108,12 +6108,16 @@ function editarOrdemServico(i){
 async function voltarOrdemParaOrcamento(i){
   const os = serviceOrders[i];
   if(!os)return;
-  if(!confirm('Tem certeza de que deseja voltar esta Ordem de Serviço para orçamento?\n\nCliente: '+(os.cliente||'-')+'\nVeículo: '+(os.veiculo||'-')+' '+(os.placa||'-')+'\n\nEla sairá da lista de OS em andamento e voltará para Orçamentos em aberto.')) return;
+  const pecas=(os.pecasUsadas||[]);
+  if(!confirm('Tem certeza de que deseja voltar esta Ordem de Serviço para orçamento?\n\nCliente: '+(os.cliente||'-')+'\nVeículo: '+(os.veiculo||'-')+' '+(os.placa||'-')+'\n\nEla sairá da lista de OS em andamento e voltará para Orçamentos em aberto.'+(pecas.length?'\n\nAs '+pecas.length+' peça(s) do estoque vinculadas a ela voltam para o estoque.':''))) return;
   try{
+    // devolve ao estoque as peças vinculadas a esta OS (elas não foram usadas)
+    pecas.forEach(p=>{ const pe=estoque.find(x=>String(x.id)===String(p.estoqueId)); if(pe && pe.tipo==='Peça') pe.quantidade=+(Number(pe.quantidade||0)+Number(p.qtd||0)).toFixed(3); });
+    os.pecasUsadas=[];
     const q = quotes.find(x=>x.id===os.quoteId);
     if(q) q.status='Aberto';
     serviceOrders.splice(i,1);
-    renderQuotes(); renderOS(); atualizarDashboard();
+    renderQuotes(); renderOS(); atualizarDashboard(); try{ renderEstoque(); }catch(e){}
     const ok = await salvarAgora();
     if(!ok){
       alert('ATENÇÃO: essa mudança NÃO foi salva no servidor (falha de conexão). Não feche o navegador — verifique sua internet e tente novamente.\n\nMotivo técnico: '+window._ultimoErroSalvamento);
