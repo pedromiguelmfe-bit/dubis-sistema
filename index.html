@@ -1202,6 +1202,25 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 </div>
 
+<div class="cp-modal-overlay" id="modalFiadoAvulsoOverlay">
+  <div class="cp-modal" style="max-width:620px">
+    <h3>+ Registrar fiado (sem orçamento)</h3>
+    <p class="muted" style="margin-top:4px">Para clientes que já devem e não têm orçamento/OS no sistema. Fica em Fiados e Acordos, e você recebe por lá normalmente.</p>
+    <div class="grid2" style="margin-top:10px">
+      <div style="grid-column:1/-1"><label>Cliente</label><input id="faCliente" list="faListaClientes" placeholder="Nome do cliente"><datalist id="faListaClientes"></datalist></div>
+      <div><label>Valor que deve (R$)</label><input id="faValor" type="number" step="0.01" min="0" placeholder="0,00"></div>
+      <div><label>Data prevista para pagar <small class="muted">(opcional)</small></label><input id="faData" type="date"></div>
+      <div><label>Veículo <small class="muted">(opcional)</small></label><input id="faVeiculo"></div>
+      <div><label>Placa <small class="muted">(opcional)</small></label><input id="faPlaca"></div>
+      <div style="grid-column:1/-1"><label>Do que é <small class="muted">(opcional)</small></label><input id="faDesc" placeholder="Ex: serviço de embreagem feito em outubro"></div>
+    </div>
+    <div class="actions" style="justify-content:flex-end;margin-top:14px">
+      <button class="gray" onclick="document.getElementById('modalFiadoAvulsoOverlay').classList.remove('aberto')">Cancelar</button>
+      <button class="dark" onclick="salvarFiadoAvulso()">Registrar fiado</button>
+    </div>
+  </div>
+</div>
+
 <div class="cp-modal-overlay" id="modalTaxaOverlay">
   <div class="cp-modal" style="max-width:720px">
     <h3>💳 Taxa da maquininha</h3>
@@ -1292,6 +1311,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
     <div class="os-ferramentas">
       <input class="os-busca" id="fiBusca" placeholder="Pesquisar cliente, placa ou OS..." oninput="renderFiados()">
+      <button class="orc-btn-novo" onclick="abrirFiadoAvulso()">+ Registrar fiado</button>
     </div>
   </div>
 
@@ -4485,6 +4505,28 @@ function _listaFiados(){
   // enviar de propósito, o que já move ela pra Serviços Concluídos.
   return servicosConcluidos.filter(s=>s.enviadoParaFiados && Math.max(0, Number(s.total||0)-_totalPagoOS(s))>0.009);
 }
+function abrirFiadoAvulso(){
+  ['faCliente','faValor','faData','faVeiculo','faPlaca','faDesc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('faListaClientes').innerHTML=[...clients].sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt')).map(c=>`<option value="${escapeHtml(c.nome||'')}">`).join('');
+  document.getElementById('modalFiadoAvulsoOverlay').classList.add('aberto');
+  setTimeout(()=>faCliente.focus(),60);
+}
+async function salvarFiadoAvulso(){
+  const nome=faCliente.value.trim(), valor=Number(faValor.value||0);
+  if(!nome){ alert('Coloque o nome do cliente.'); return; }
+  if(!(valor>0)){ alert('Coloque o valor que ele deve.'); return; }
+  const cli=clients.find(c=>_itNorm(c.nome||'').trim()===_itNorm(nome).trim());
+  const id=Date.now();
+  const desc=faDesc.value.trim()||'Saldo em aberto (fiado registrado)';
+  servicosConcluidos.push({id, quoteId:id, data:dataHojeISO(), cliente:cli?cli.nome:nome, clientId:cli?cli.id:null,
+    veiculo:faVeiculo.value.trim(), placa:faPlaca.value.trim().toUpperCase(), km:'', total:+valor.toFixed(2), desconto:0,
+    items:[{desc, qtd:1, valor:+valor.toFixed(2)}], pagamentos:[], statusServico:'Concluído', enviadoParaFiados:true, fiadoAvulso:true,
+    parcelasAcordo: faData.value ? [{id:id+1, data:faData.value, valor:+valor.toFixed(2), pago:false}] : [], obs:desc});
+  document.getElementById('modalFiadoAvulsoOverlay').classList.remove('aberto');
+  renderFiados(); try{ atualizarDashboard(); }catch(e){}
+  const ok=await salvarAgora();
+  if(!ok) alert('ATENÇÃO: o fiado NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
 function renderFiados(){
   const cont=document.getElementById('listaFiados');
   if(!cont)return;
@@ -4521,7 +4563,7 @@ function renderFiados(){
       <div class="os-card-top">
         <div>
           <div class="os-cliente-nome">${escapeHtml(o.cliente)}</div>
-          <div class="os-veiculo-linha">${escapeHtml(o.veiculo||'-')} · Placa ${escapeHtml(o.placa||'-')} · OS #${escapeHtml(String(o.quoteId))}</div>
+          <div class="os-veiculo-linha">${o.fiadoAvulso ? `Fiado registrado em ${dataBR(o.data)}${o.veiculo||o.placa?' · '+escapeHtml([o.veiculo,o.placa].filter(Boolean).join(' ')):''}${o.obs?' · '+escapeHtml(o.obs):''}` : `${escapeHtml(o.veiculo||'-')} · Placa ${escapeHtml(o.placa||'-')} · OS #${escapeHtml(String(o.quoteId))}`}</div>
         </div>
         <span class="badge ${corBadge}">${rotulo}</span>
       </div>
@@ -5880,6 +5922,46 @@ async function poRemover(k){
   await salvarAgora();
 }
 
+/* ===== Colar valor e data em qualquer campo =====
+   Valor: aceita "R$ 1.234,56", "1234,56", "1,234.56", "-50,00"… vira o número certo.
+   Data: aceita "15/12/2026", "15/12/26", "15-12-2026", "15.12.2026", "2026-12-15" ou "15/12" (ano atual). */
+function _lerValorColado(t){
+  let x=String(t||'').replace(/\s|R\$|\u00a0/gi,'').replace(/[^0-9,.\-]/g,'');
+  if(!x) return null;
+  const neg=x.startsWith('-'); x=x.replace(/-/g,'');
+  const ul=Math.max(x.lastIndexOf(','), x.lastIndexOf('.'));
+  if(ul>=0){
+    const dec=x.slice(ul+1), ent=x.slice(0,ul).replace(/[.,]/g,'');
+    // "1.234" (3 dígitos depois do ponto e nenhuma vírgula) é milhar, não decimal
+    if(dec.length===3 && x[ul]==='.' && !x.includes(',')) x=ent+dec; else x=ent+'.'+dec;
+  }
+  const n=Number(x); return isNaN(n)?null:(neg?-n:n);
+}
+function _lerDataColada(t){
+  t=String(t||'').trim();
+  let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?/);
+  if(!m) return null;
+  let a=m[3]?Number(m[3]):new Date().getFullYear(); if(a<100) a+=2000;
+  const d=Number(m[1]), mes=Number(m[2]);
+  if(mes<1||mes>12||d<1||d>31) return null;
+  return `${a}-${String(mes).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+document.addEventListener('paste', e=>{
+  const el=e.target; if(!el || el.tagName!=='INPUT') return;
+  const txt=(e.clipboardData||window.clipboardData)?.getData('text'); if(!txt) return;
+  let v=null;
+  if(el.type==='number'){ const n=_lerValorColado(txt); if(n!=null) v=String(n); }
+  else if(el.type==='date'){ v=_lerDataColada(txt); }
+  else return;
+  if(v==null) return;
+  e.preventDefault();
+  el.value=v;
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  el.dispatchEvent(new Event('change',{bubbles:true}));
+}, true);
+
 /* ===== Taxa da maquininha ===== */
 function opTaxaMostrar(){
   const w=document.getElementById('opTaxaWrap'); if(!w) return;
@@ -6265,15 +6347,16 @@ function renderConcluidos(){
   if(barra){
     const h=new Date(); const ms=[];
     for(let k=5;k>=0;k--){ const d=new Date(h.getFullYear(),h.getMonth()-k,1); ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
-    barra.innerHTML=ms.map(m=>{ const l=_mesLabelPt(m); const n=servicosConcluidos.filter(x=>String(x.data||'').slice(0,7)===m).length;
+    barra.innerHTML=ms.map(m=>{ const l=_mesLabelPt(m); const n=servicosConcluidos.filter(x=>!x.fiadoAvulso && String(x.data||'').slice(0,7)===m).length;
       return `<button class="cp-mes-card ${m===mesAtual?'ativo':''}" onclick="window.scMes='${m}';renderConcluidos()">${l.charAt(0).toUpperCase()+l.slice(1)} <span style="opacity:.6">(${n})</span></button>`; }).join('');
   }
   const lista = servicosConcluidos.filter(s=>{
+    if(s.fiadoAvulso) return false;
     if(String(s.data||'').slice(0,7)!==mesAtual) return false;
     if(!termo) return true;
     return normalizarTextoBusca(s.cliente).includes(termo) || normalizarTextoBusca(s.placa).includes(termo) || normalizarTextoBusca(s.veiculo).includes(termo);
   });
-  const doMes = servicosConcluidos.filter(s=>String(s.data||'').slice(0,7)===mesAtual);
+  const doMes = servicosConcluidos.filter(s=>!s.fiadoAvulso && String(s.data||'').slice(0,7)===mesAtual);
   const setTxt=(id,t)=>{const el=document.getElementById(id); if(el) el.innerText=t;};
   const tot=doMes.reduce((a,s)=>a+Number(s.total||0),0), rec=doMes.reduce((a,s)=>a+_totalPagoOS(s),0);
   setTxt('scQtd', doMes.length); setTxt('scTotal', moeda(tot)); setTxt('scRecebido', moeda(rec)); setTxt('scAReceber', moeda(Math.max(0,tot-rec)));
@@ -6333,7 +6416,7 @@ async function reorganizarMesesConcluidos(){
   alert(ok?'Pronto! Serviços reorganizados pelo mês da aprovação.':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
 }
 function _cfAnalisar(mes){
-  const servs=servicosConcluidos.filter(s=>String(s.data||'').slice(0,7)===mes);
+  const servs=servicosConcluidos.filter(s=>!s.fiadoAvulso && String(s.data||'').slice(0,7)===mes);
   const semEntrada=[], mesDiferente=[];
   // OS ainda abertas também entram, pelos pagamentos feitos neste mês
   serviceOrders.forEach(o=>(o.pagamentos||[]).forEach(p=>{
