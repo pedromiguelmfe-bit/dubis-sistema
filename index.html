@@ -2338,7 +2338,7 @@ async function carregarDadosSalvos(){
       .select('dados, atualizado_em').eq('id', ESTADO_ID).maybeSingle();
     if(error) throw error;
     supaOk = true;
-    if(data && data.dados){ supaDados=data.dados; supaTs=Date.parse(data.atualizado_em)||0; }
+    if(data && data.dados){ supaDados=data.dados; supaTs=Date.parse(data.atualizado_em)||0; window.__tsTextoCarregado=data.atualizado_em; }
   }catch(e){
     console.error('Erro ao carregar do Supabase:', e);
     mostrarStatus('err','Sem conexão com o servidor. Usando a cópia local, se houver.');
@@ -2365,6 +2365,11 @@ async function carregarDadosSalvos(){
   }
 
   if(usar){
+    _aplicarDados(usar);
+    window._base = JSON.parse(JSON.stringify(_coletarDados()));
+    window._tsRemotoTexto = (supaOk && supaDados) ? window.__tsTextoCarregado : null;
+  }
+  if(usar && false){
     if(usar.quotes) quotes = usar.quotes;
     if(usar.serviceOrders) serviceOrders = usar.serviceOrders;
     if(usar.clients) clients = usar.clients;
@@ -2408,6 +2413,125 @@ async function carregarDadosSalvos(){
     await enviarParaSupabase(); // nada no servidor: grava o estado atual (vazio) como inicial
   }
 }
+
+/* ===== Trabalhar em dois computadores ao mesmo tempo =====
+   Os dados ficam num registro só no Supabase. Antes de gravar, o sistema busca o que o outro
+   computador salvou e JUNTA item por item (orçamento, OS, conta, entrada...) — nada é apagado
+   por cima. E a cada poucos segundos confere se o outro salvou algo, para atualizar a tela. */
+function _aplicarDados(usar){
+  if(usar.quotes) quotes = usar.quotes;
+  if(usar.serviceOrders) serviceOrders = usar.serviceOrders;
+  if(usar.clients) clients = usar.clients;
+  if(usar.finance) finance = usar.finance;
+  if(usar.recorrentes) recorrentes = usar.recorrentes;
+  if(usar.estoque) estoque = usar.estoque;
+  if(usar.funcionarios) funcionarios = usar.funcionarios;
+  if(usar.servicosConcluidos) servicosConcluidos = usar.servicosConcluidos;
+  if(usar.entradas) entradas = usar.entradas;
+  if(usar.saidas) saidas = usar.saidas;
+  if(usar.dividasFornecedores) dividasFornecedores = usar.dividasFornecedores;
+  if(usar.categoriasFin) categoriasFin = usar.categoriasFin;
+  if(usar.centrosCusto) centrosCusto = usar.centrosCusto;
+  if(usar.contasReceber) contasReceber = usar.contasReceber;
+  if(usar.regrasExtrato) regrasExtrato = usar.regrasExtrato;
+  if(usar.extratoIgnorados) extratoIgnorados = usar.extratoIgnorados;
+  if(usar.comprasEstoque) comprasEstoque = usar.comprasEstoque;
+  if(usar.fornecedoresCad) fornecedoresCad = usar.fornecedoresCad;
+  if(usar.financeiroArquivado) financeiroArquivado = usar.financeiroArquivado;
+  if(usar.periodosSoExtrato) periodosSoExtrato = usar.periodosSoExtrato;
+  if(!categoriasFin || categoriasFin.length===0){ categoriasFin = JSON.parse(JSON.stringify(CATEGORIAS_PADRAO)); }
+  if(dividasFornecedores.some(d=>Array.isArray(d.parcelas))){
+    const migrado=[];
+    dividasFornecedores.forEach(d=>{
+      if(Array.isArray(d.parcelas)){
+        d.parcelas.forEach(p=>{ migrado.push({id:p.id||(Date.now()+Math.floor(Math.random()*100000)), fornecedor:d.fornecedor, data:p.data, descricao:d.descricao||'', valor:p.valor, pago:!!p.pago, dataPagamento:p.dataPagamento||null, saidaId:p.saidaId||null}); });
+      } else migrado.push(d);
+    });
+    dividasFornecedores = migrado;
+  }
+}
+const _js=x=>JSON.stringify(x===undefined?null:x);
+function _chaveItem(x){
+  if(x && typeof x==='object'){
+    if(x.id!==undefined && x.id!==null && x.id!=='') return 'id:'+x.id;
+    if(x.quoteId!==undefined && x.quoteId!==null) return 'q:'+x.quoteId;
+  }
+  return 'v:'+_js(x);
+}
+// junta campo a campo: o que você mudou vale; o que só o outro mudou também entra
+function _juntarObjeto(b, l, r){
+  if(!b || typeof b!=='object' || Array.isArray(b) || !l || typeof l!=='object' || Array.isArray(l) || !r || typeof r!=='object' || Array.isArray(r)) return l;
+  const out={};
+  new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)]).forEach(k=>{
+    const mudouLocal = _js(l[k])!==_js(b[k]);
+    const v = mudouLocal ? l[k] : r[k];
+    if(v!==undefined) out[k]=v;
+  });
+  return out;
+}
+function _juntarLista(base, local, remoto){
+  base=Array.isArray(base)?base:[]; local=Array.isArray(local)?local:[]; remoto=Array.isArray(remoto)?remoto:[];
+  const B=new Map(base.map(x=>[_chaveItem(x),x])), L=new Map(local.map(x=>[_chaveItem(x),x])), R=new Map(remoto.map(x=>[_chaveItem(x),x]));
+  const out=[], usados=new Set();
+  const decidir=k=>{
+    const b=B.get(k), l=L.get(k), r=R.get(k);
+    const temB=B.has(k), temL=L.has(k), temR=R.has(k);
+    if(!temB){ return temL ? l : r; }                       // novo (de um lado ou do outro)
+    const mudouL = !temL || _js(l)!==_js(b), mudouR = !temR || _js(r)!==_js(b);
+    if(!mudouL) return temR ? r : undefined;                  // só o outro mexeu (ou apagou)
+    if(!mudouR) return temL ? l : undefined;                  // só você mexeu (ou apagou)
+    if(!temL || !temR) return temL ? l : r;                   // um apagou e o outro editou: mantém a edição
+    return _juntarObjeto(b, l, r);                            // os dois mexeram: junta campo a campo
+  };
+  remoto.forEach(x=>{ const k=_chaveItem(x); if(usados.has(k)) return; usados.add(k); const v=decidir(k); if(v!==undefined) out.push(v); });
+  local.forEach(x=>{ const k=_chaveItem(x); if(usados.has(k)) return; usados.add(k); const v=decidir(k); if(v!==undefined) out.push(v); });
+  return out;
+}
+function _juntarDados(base, local, remoto){
+  const out={};
+  Object.keys(local).forEach(k=>{ out[k]=_juntarLista(base&&base[k], local[k], remoto&&remoto[k]); });
+  Object.keys(remoto||{}).forEach(k=>{ if(!(k in out)) out[k]=remoto[k]; });
+  return out;
+}
+function _reRenderTudo(){
+  const fns=['renderQuotes','renderOS','renderConcluidos','renderFiados','renderClientes','renderFuncionarios','renderEstoque','renderFornecedores','renderFinanceiro','renderEntradas','_finRenderAbaAtiva','renderNotas','atualizarDashboard'];
+  fns.forEach(n=>{ try{ if(typeof window[n]==='function') window[n](); }catch(e){} });
+}
+function _usuarioEditando(){
+  const a=document.activeElement;
+  if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  if(document.querySelector('.cp-modal-overlay.aberto')) return true;
+  const f=document.getElementById('formOrcamento'); if(f && f.offsetParent!==null && f.style.display!=='none') return true;
+  return false;
+}
+// confere se o outro computador salvou e, se puder, traz para a tela
+async function _sincronizar(forcar){
+  if(window.__sincronizando || _temPendencia) return;
+  if(!forcar && _usuarioEditando()) return;
+  window.__sincronizando=true;
+  try{
+    const { data: cab, error } = await sb.from('estado_sistema').select('atualizado_em').eq('id', ESTADO_ID).maybeSingle();
+    if(error || !cab || !cab.atualizado_em) return;
+    if(cab.atualizado_em===window._tsRemotoTexto) return;
+    const { data: tudo } = await sb.from('estado_sistema').select('dados, atualizado_em').eq('id', ESTADO_ID).maybeSingle();
+    if(!tudo || !tudo.dados || _temPendencia) return;
+    const juntos=_juntarDados(window._base, _coletarDados(), tudo.dados);
+    _aplicarDados(juntos);
+    window._base=JSON.parse(JSON.stringify(tudo.dados));
+    window._tsRemotoTexto=tudo.atualizado_em;
+    window._ultimoTsConhecido=Date.parse(tudo.atualizado_em)||0;
+    _reRenderTudo();
+    _avisoAtualizado();
+  }catch(e){ console.warn('sincronizar', e); }
+  finally{ window.__sincronizando=false; }
+}
+function _avisoAtualizado(){
+  const t=document.createElement('div'); t.textContent='↻ Atualizado com o que o outro computador salvou';
+  t.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#111827;color:#fbbf24;font-weight:800;padding:9px 16px;border-radius:10px;z-index:99999;font-size:13.5px;box-shadow:0 6px 20px rgba(0,0,0,.2)';
+  document.body.appendChild(t); setTimeout(()=>t.remove(),2600);
+}
+setInterval(()=>{ if(!document.hidden && window._base) _sincronizar(false); }, 15000);
+window.addEventListener('focus', ()=>{ if(window._base) _sincronizar(false); });
 
 /* ===== Salvamento com aviso visível + cópia de segurança local ===== */
 function _coletarDados(){
@@ -2457,35 +2581,49 @@ async function enviarParaSupabase(){
   const dados=_coletarDados();
   _salvarBackupLocal(dados, ts);
   try{
-    // TRAVA DE SEGURANÇA CONTRA PERDA DE DADOS ENTRE APARELHOS:
-    // antes de gravar, confere se o servidor já tem algo mais novo do que esta aba
-    // conhece. Se tiver, significa que outra pessoa (ou outro computador) salvou
-    // enquanto esta aba estava aberta com dados velhos. Nesse caso NÃO grava, senão
-    // o trabalho da outra pessoa seria apagado. Apenas avisa e pede pra atualizar.
-    // (Não recarrega sozinho de propósito: recarregar automaticamente descartaria o
-    // que o usuário acabou de digitar nesta aba.)
-    const { data: atual, error: erroCheck } = await sb.from('estado_sistema')
-      .select('atualizado_em').eq('id', ESTADO_ID).maybeSingle();
-    if(!erroCheck && atual && atual.atualizado_em){
-      const tsRemoto = Date.parse(atual.atualizado_em)||0;
-      const tsConhecido = window._ultimoTsConhecido||0;
-      if(tsRemoto > tsConhecido + 1000){
-        mostrarStatus('err');
-        window._ultimoErroSalvamento = 'Outro computador salvou dados mais recentes.';
-        alert('ATENÇÃO — este lançamento NÃO foi salvo.\n\nOutro computador (ou outra aba) salvou informações mais recentes no sistema enquanto esta tela estava aberta com dados antigos.\n\nPara não apagar o trabalho da outra pessoa, o sistema bloqueou a gravação.\n\nO QUE FAZER: atualize a página (F5), confira o que já está lá e refaça este lançamento.');
-        return false;
+    // Grava SEM apagar o que o outro computador salvou: busca o que está no servidor,
+    // junta item por item com o que foi feito aqui e grava só se ninguém salvou no meio
+    // (se salvou, busca de novo e junta outra vez).
+    let gravou=false, dadosGravados=dados;
+    for(let tentativa=0; tentativa<4 && !gravou; tentativa++){
+      const { data: atual, error: erroCheck } = await sb.from('estado_sistema').select('dados, atualizado_em').eq('id', ESTADO_ID).maybeSingle();
+      if(erroCheck) throw erroCheck;
+      let paraGravar=_coletarDados();
+      if(atual && atual.dados && window._base && atual.atualizado_em!==window._tsRemotoTexto){
+        paraGravar=_juntarDados(window._base, paraGravar, atual.dados);
+        _aplicarDados(paraGravar);
+        window.__juntouAgora=true;
+      }
+      const novoTs=new Date(Math.max(Date.now(), (Date.parse(atual&&atual.atualizado_em)||0)+1)).toISOString();
+      let res;
+      if(atual && atual.atualizado_em){
+        res = await sb.from('estado_sistema').update({ dados: paraGravar, atualizado_em: novoTs }).eq('id', ESTADO_ID).eq('atualizado_em', atual.atualizado_em).select();
+      } else {
+        res = await sb.from('estado_sistema').upsert({ id: ESTADO_ID, dados: paraGravar, atualizado_em: novoTs }).select();
+      }
+      if(res.error) throw res.error;
+      if(res.data && res.data.length){
+        gravou=true; dadosGravados=paraGravar;
+        window._tsRemotoTexto = (res.data[0] && res.data[0].atualizado_em) || novoTs;
+      } else {
+        // ninguém gravou no meio mas não atualizou (formato da data/permissão): grava do jeito antigo
+        const { data: conf } = await sb.from('estado_sistema').select('atualizado_em').eq('id', ESTADO_ID).maybeSingle();
+        if(conf && atual && conf.atualizado_em===atual.atualizado_em){
+          const up = await sb.from('estado_sistema').upsert({ id: ESTADO_ID, dados: paraGravar, atualizado_em: novoTs }).select();
+          if(up.error) throw up.error;
+          if(!up.data || !up.data.length) throw new Error('Nenhuma linha foi gravada no banco (possível bloqueio de permissão/RLS).');
+          gravou=true; dadosGravados=paraGravar; window._tsRemotoTexto=(up.data[0]&&up.data[0].atualizado_em)||novoTs;
+        } else {
+          // alguém gravou entre a leitura e a gravação: tenta de novo, juntando outra vez
+          await new Promise(r=>setTimeout(r, 300+Math.random()*400));
+        }
       }
     }
+    if(!gravou) throw new Error('Não consegui gravar (o outro computador estava salvando ao mesmo tempo). Tente de novo.');
+    window._base = JSON.parse(JSON.stringify(dadosGravados));
+    _salvarBackupLocal(dadosGravados, ts);
+    if(window.__juntouAgora){ window.__juntouAgora=false; setTimeout(()=>{ _reRenderTudo(); _avisoAtualizado(); },0); }
 
-    const { data, error } = await sb.from('estado_sistema')
-      .upsert({ id: ESTADO_ID, dados, atualizado_em: new Date(ts).toISOString() })
-      .select();
-    if(error) throw error;
-    if(!data || data.length===0){
-      // O Supabase respondeu sem erro, mas nenhuma linha foi realmente gravada —
-      // geralmente sinal de bloqueio de permissão (RLS) silencioso. Trata como falha.
-      throw new Error('Nenhuma linha foi gravada no banco (possível bloqueio de permissão/RLS).');
-    }
     _temPendencia=false;
     window._ultimoTsConhecido = ts;
     mostrarStatus('ok');
