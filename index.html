@@ -620,6 +620,10 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .cp-codigo code{background:#f3f4f6;border:1px solid #e5e7eb;border-radius:8px;padding:4px 8px;font-size:12.5px;letter-spacing:.02em;color:#111827;word-break:break-all}
 .cp-codigo button{background:#111827;color:#fbbf24;font-weight:800;font-size:12px;padding:5px 12px;border-radius:8px}
 .cp-mes-card.cp-mes-apagar{border-color:#f59e0b}
+.cp-mes-card.cp-mes-vencidas{border-color:#dc2626;color:#b91c1c}
+.cp-mes-card.cp-mes-vencidas.ativo{background:#dc2626;color:#fff;border-color:#dc2626}
+.cp-mes-card.cp-mes-vencidas b{background:#dc2626;color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px;font-size:12px}
+.cp-mes-card.cp-mes-vencidas.ativo b{background:#fff;color:#b91c1c}
 .cp-mes-card.cp-mes-apagar b{background:#f59e0b;color:#111827;border-radius:999px;padding:1px 8px;margin-left:4px;font-size:12px}
 .dash-pagar-btn{background:#16a34a;color:#fff;font-weight:800;font-size:12.5px;padding:6px 12px;border-radius:8px;white-space:nowrap}
 .dash-pagar-btn:hover{background:#15803d}
@@ -1515,7 +1519,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <div class="cp-acoes">
           <button class="btn-nova" onclick="finToggleCadastro(true)">+ Nova Conta</button>
           <button class="btn-soon" onclick="abrirBoleto()" style="background:#111827;color:#fff">🧾 Lançar boleto</button>
-          <button class="btn-soon" onclick="abrirRecorrentes()" style="background:#fff;color:#374151;border:1px solid #d1d5db">Contas Recorrentes</button>
+          <button class="btn-soon" onclick="abrirRecorrentes()" style="background:#fff;color:#374151;border:1px solid #d1d5db">📌 Contas fixas</button>
         </div>
       </div>
 
@@ -1715,19 +1719,21 @@ header.topo .muted{margin-top:4px;font-size:14px}
 
   <div class="cp-modal-overlay" id="modalRecorrentesOverlay">
     <div class="cp-modal wide">
-      <h3>Contas Recorrentes</h3>
-      <p class="muted">Cadastre aqui despesas fixas do mês a mês: aluguel, água, energia, internet, contador, salários, etc. Pausar ou excluir uma recorrência não apaga as contas já geradas.</p>
+      <h3>📌 Contas fixas</h3>
+      <p class="muted">Contas que se repetem: aluguel, luz, água, internet, contadora… — <b>todo mês</b> num dia, ou <b>toda semana</b> num dia da semana. O sistema já deixa as próximas lançadas em Contas a Pagar. <b>Salário semanal dos funcionários</b> não precisa ser cadastrado aqui: ele já é gerado todo sábado pelo "Valor do pagamento semanal" no cadastro de cada funcionário.</p>
       <table class="rec-table">
-        <thead><tr><th>Descrição</th><th>Dia venc.</th><th>Valor padrão</th><th>Situação</th><th>Ações</th></tr></thead>
+        <thead><tr><th>Descrição</th><th>Repete</th><th>Valor padrão</th><th>Situação</th><th>Ações</th></tr></thead>
         <tbody id="listaRecorrentes"></tbody>
       </table>
       <hr style="margin:16px 0;border:none;border-top:1px solid #e5e7eb">
-      <h3 id="mrTitulo" style="font-size:16px">Nova recorrência</h3>
+      <h3 id="mrTitulo" style="font-size:16px">Nova conta fixa</h3>
       <input type="hidden" id="mrIndex">
       <div class="grid2">
         <div style="grid-column:1/-1"><label>Descrição</label><input id="mrDescricao" placeholder="Ex: Aluguel, Água, Energia, Internet, Contador..."></div>
         <div><label>Categoria</label><input id="mrCategoria" placeholder="Ex: Estrutura, Conta fixa"></div>
-        <div><label>Dia do vencimento</label><input id="mrDia" type="number" min="1" max="31" placeholder="Ex: 10"></div>
+        <div><label>Repete</label><select id="mrFrequencia" onchange="mrAtualizarFreq()"><option value="mensal">Todo mês</option><option value="semanal">Toda semana</option></select></div>
+        <div id="mrCampoDia"><label>Dia do vencimento (no mês)</label><input id="mrDia" type="number" min="1" max="31" placeholder="Ex: 10"></div>
+        <div id="mrCampoSemana" style="display:none"><label>Dia da semana</label><select id="mrDiaSemana"><option value="1">Segunda-feira</option><option value="2">Terça-feira</option><option value="3">Quarta-feira</option><option value="4">Quinta-feira</option><option value="5">Sexta-feira</option><option value="6" selected>Sábado</option><option value="0">Domingo</option></select></div>
         <div><label>Valor</label><input id="mrValor" type="number" step="0.01" placeholder="Deixe em branco se o valor variar"></div>
         <div><label>Forma de pagamento</label><select id="mrFormaPagamento"><option>Dinheiro</option><option>Pix</option><option>Transferência</option><option>Cartão</option><option>Boleto</option></select></div>
         <div><label>Data inicial</label><input id="mrDataInicial" type="date"></div>
@@ -1735,7 +1741,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       </div>
       <div class="actions">
         <button class="gray" onclick="limparFormRecorrente()">Limpar</button>
-        <button class="dark" onclick="salvarRecorrente()">Salvar recorrência</button>
+        <button class="dark" onclick="salvarRecorrente()">Salvar conta fixa</button>
       </div>
       <div class="actions" style="justify-content:flex-start;margin-top:4px">
         <button class="gray" onclick="fecharModalRecorrentes()">Fechar</button>
@@ -6821,13 +6827,46 @@ function _proximoMesISO(mesRefISO){
   const d=new Date(ano, mes, 1);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 }
+const _NOMES_DIA=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function mrAtualizarFreq(){
+  const sem=document.getElementById('mrFrequencia').value==='semanal';
+  document.getElementById('mrCampoDia').style.display=sem?'none':'';
+  document.getElementById('mrCampoSemana').style.display=sem?'':'none';
+}
+// contas fixas semanais: gera as próximas semanas (no dia da semana escolhido)
+function gerarRecorrentesSemanais(semanasAFrente=8){
+  let criou=false;
+  const hoje=dataHojeISO();
+  recorrentes.forEach(r=>{
+    if(r.ativa===false || r.frequencia!=='semanal') return;
+    const alvo=Number(r.diaSemana??6);
+    const d=new Date(hoje+'T12:00:00');
+    while(d.getDay()!==alvo) d.setDate(d.getDate()+1);
+    for(let k=0;k<semanasAFrente;k++){
+      const iso=d.toISOString().slice(0,10);
+      if(!(r.dataInicial && iso<r.dataInicial) && !(r.dataFinal && iso>r.dataFinal)){
+        const ja=finance.some(c=>c.origem==='Recorrente' && String(c.recorrenteId)===String(r.id) && String(c.data).slice(0,10)===iso);
+        if(!ja){
+          const valor=(r.valor===''||r.valor==null)?0:Number(r.valor);
+          finance.push({id:Date.now()+Math.floor(Math.random()*100000)+k, tipo:'Semanal', data:iso, descricao:r.descricao, categoria:r.categoria||'', formaPagamento:r.formaPagamento||'', valor, status:valor>0?'':'Aguardando valor', origem:'Recorrente', recorrenteId:r.id, mesReferencia:iso.slice(0,7), semanaRef:iso});
+          criou=true;
+        }
+      }
+      d.setDate(d.getDate()+7);
+    }
+  });
+  return criou;
+}
 function gerarContasRecorrentesMes(mesRefISO){
   let criou=false;
   recorrentes.forEach(r=>{
     if(r.ativa===false) return;
+    if(r.frequencia==='semanal') return;
     if(r.dataInicial && r.dataInicial.slice(0,7) > mesRefISO) return;
     if(r.dataFinal && r.dataFinal.slice(0,7) < mesRefISO) return;
     const jaExiste=finance.some(c=>c.origem==='Recorrente' && String(c.recorrenteId)===String(r.id) && c.mesReferencia===mesRefISO);
+    // não cria conta com vencimento antes da data em que a conta fixa começou (não nasce vencida)
+    if(!jaExiste && r.dataInicial && _vencimentoRecorrente(mesRefISO,r.dia) < r.dataInicial) return;
     if(!jaExiste){
       const valor=(r.valor===''||r.valor==null)?0:Number(r.valor);
       finance.push({id:Date.now()+Math.floor(Math.random()*100000), tipo:'Mensal', data:_vencimentoRecorrente(mesRefISO,r.dia), descricao:r.descricao, categoria:r.categoria||'', formaPagamento:r.formaPagamento||'', valor:valor, status:valor>0?'':'Aguardando valor', origem:'Recorrente', recorrenteId:r.id, mesReferencia:mesRefISO});
@@ -6837,7 +6876,7 @@ function gerarContasRecorrentesMes(mesRefISO){
   return criou;
 }
 function gerarHorizonteRecorrentes(mesesAFrente=12){
-  let criouAlgo=false;
+  let criouAlgo=gerarRecorrentesSemanais(8);
   let mesRef=mesAtualISO();
   for(let i=0;i<mesesAFrente;i++){
     if(gerarContasRecorrentesMes(mesRef)) criouAlgo=true;
@@ -6849,14 +6888,17 @@ function abrirRecorrentes(){ renderRecorrentes(); limparFormRecorrente(); modalR
 function fecharModalRecorrentes(){ modalRecorrentesOverlay.classList.remove('aberto'); }
 function limparFormRecorrente(){
   mrIndex.value=''; mrDescricao.value=''; mrCategoria.value=''; mrDia.value=''; mrValor.value='';
+  mrFrequencia.value='mensal'; mrDiaSemana.value='6'; mrAtualizarFreq();
   mrFormaPagamento.value='Dinheiro'; mrDataInicial.value=dataHojeISO(); mrDataFinal.value='';
-  document.getElementById('mrTitulo').innerText='Nova recorrência';
+  document.getElementById('mrTitulo').innerText='Nova conta fixa';
 }
 function salvarRecorrente(){
-  if(!mrDescricao.value.trim()){alert('Informe a descrição da recorrência.');return}
-  if(!mrDia.value || Number(mrDia.value)<1 || Number(mrDia.value)>31){alert('Informe um dia de vencimento válido (1 a 31).');return}
+  if(!mrDescricao.value.trim()){alert('Informe a descrição da conta fixa.');return}
+  const semanal=mrFrequencia.value==='semanal';
+  if(!semanal && (!mrDia.value || Number(mrDia.value)<1 || Number(mrDia.value)>31)){alert('Informe um dia de vencimento válido (1 a 31).');return}
   const dados={
-    descricao:mrDescricao.value.trim(), categoria:mrCategoria.value.trim(), dia:Number(mrDia.value),
+    descricao:mrDescricao.value.trim(), categoria:mrCategoria.value.trim(), dia:semanal?'':Number(mrDia.value),
+    frequencia: semanal?'semanal':'mensal', diaSemana: semanal?Number(mrDiaSemana.value):undefined,
     valor:mrValor.value===''?'':Number(mrValor.value), formaPagamento:mrFormaPagamento.value,
     dataInicial:mrDataInicial.value||dataHojeISO(), dataFinal:mrDataFinal.value||''
   };
@@ -6878,6 +6920,7 @@ function editarRecorrente(id){
   mrIndex.value=r.id; mrDescricao.value=r.descricao||''; mrCategoria.value=r.categoria||''; mrDia.value=r.dia||'';
   mrValor.value=r.valor===''||r.valor==null?'':r.valor; mrFormaPagamento.value=r.formaPagamento||'Dinheiro';
   mrDataInicial.value=r.dataInicial||''; mrDataFinal.value=r.dataFinal||'';
+  mrFrequencia.value=r.frequencia==='semanal'?'semanal':'mensal'; mrDiaSemana.value=String(r.diaSemana??6); mrAtualizarFreq();
   document.getElementById('mrTitulo').innerText='Editando: '+(r.descricao||'');
 }
 function pausarReativarRecorrente(id){
@@ -6894,6 +6937,7 @@ function excluirRecorrencia(id){
 }
 function gerarContaRecorrenteAgora(id){
   const r=recorrentes.find(x=>String(x.id)===String(id)); if(!r)return;
+  if(r.frequencia==='semanal'){ const c=gerarRecorrentesSemanais(8); renderFinanceiro(); atualizarDashboard(); salvarAgora(); alert(c?'Contas das próximas semanas geradas para '+(r.descricao||'')+'.':'As contas das próximas semanas já estavam geradas.'); return; }
   const mesRef=dataHojeISO().slice(0,7);
   const jaExiste=finance.some(c=>c.origem==='Recorrente' && String(c.recorrenteId)===String(id) && c.mesReferencia===mesRef);
   if(jaExiste){ alert('A conta deste mês já foi gerada para esta recorrência.'); return; }
@@ -6914,19 +6958,19 @@ function verContasGeradas(id){
 function renderRecorrentes(){
   if(!document.getElementById('listaRecorrentes'))return;
   const ordenadas=[...recorrentes].sort((a,b)=>(a.descricao||'').localeCompare((b.descricao||''),'pt',{sensitivity:'base'}));
-  if(ordenadas.length===0){ listaRecorrentes.innerHTML='<tr><td colspan="5" class="muted">Nenhuma recorrência cadastrada ainda.</td></tr>'; return; }
+  if(ordenadas.length===0){ listaRecorrentes.innerHTML='<tr><td colspan="5" class="muted">Nenhuma conta fixa cadastrada ainda.</td></tr>'; return; }
   listaRecorrentes.innerHTML = ordenadas.map(r=>{
     const valorTxt = (r.valor===''||r.valor==null) ? '<span class="badge gray">Variável</span>' : moeda(r.valor);
     const situacao = r.ativa===false ? '<span class="badge gray">Pausada</span>' : '<span class="badge green">Ativa</span>';
     return `<tr>
       <td>${escapeHtml(r.descricao||'')}</td>
-      <td>Todo dia ${r.dia||'-'}</td>
+      <td>${r.frequencia==='semanal' ? (n=>(n===0||n===6?'Todo ':'Toda ')+['domingo','segunda','terça','quarta','quinta','sexta','sábado'][n])(Number(r.diaSemana??6)) : 'Todo dia '+(r.dia||'-')}</td>
       <td>${valorTxt}</td>
       <td>${situacao}</td>
       <td style="display:flex;gap:6px;flex-wrap:wrap">
         <button onclick="editarRecorrente('${r.id}')">Editar</button>
         <button onclick="pausarReativarRecorrente('${r.id}')">${r.ativa===false?'Reativar':'Pausar'}</button>
-        <button onclick="gerarContaRecorrenteAgora('${r.id}')">Gerar conta do mês</button>
+        <button onclick="gerarContaRecorrenteAgora('${r.id}')">${r.frequencia==='semanal'?'Gerar próximas semanas':'Gerar conta do mês'}</button>
         <button onclick="verContasGeradas('${r.id}')">Ver geradas</button>
         <button class="red" onclick="excluirRecorrencia('${r.id}')">Excluir</button>
       </td>
@@ -6939,7 +6983,7 @@ function abrirPrepararProximoMes(){
   const proxMes=_proximoMesISO(dataHojeISO().slice(0,7));
   window.ppmMesRef=proxMes;
   window.ppmItens = recorrentes
-    .filter(r=>r.ativa!==false)
+    .filter(r=>r.ativa!==false && r.frequencia!=='semanal')
     .filter(r=>!(r.dataInicial && r.dataInicial.slice(0,7) > proxMes))
     .filter(r=>!(r.dataFinal && r.dataFinal.slice(0,7) < proxMes))
     .map(r=>{
@@ -6955,7 +6999,7 @@ function renderPpmLista(){
   const cont=document.getElementById('ppmLista');
   if(!cont)return;
   if(!window.ppmItens || window.ppmItens.length===0){
-    cont.innerHTML='<p class="muted">Nenhuma recorrência ativa para projetar. Cadastre em "Contas Recorrentes".</p>';
+    cont.innerHTML='<p class="muted">Nenhuma recorrência ativa para projetar. Cadastre em "📌 Contas fixas".</p>';
     return;
   }
   cont.innerHTML = window.ppmItens.map((it,i)=>`
@@ -7828,7 +7872,11 @@ function renderBarraMeses(){
   const temAntigas=[...mesesComConta].some(m=>m<_lim);
 
   const _pend=finance.filter(c=>{ const st=statusAutomaticoConta(c); return st!=='Pago' && st!=='Cancelada'; }).length + dividasFornecedores.filter(l=>!l.pago).length;
-  let html=`<button class="cp-mes-card cp-mes-apagar ${!window.cpFiltroData && window.mesSelecionadoFinanceiro==='apagar'?'ativo':''}" onclick="selecionarMesFinanceiro('apagar')">📌 A pagar <b>${_pend}</b></button>`;
+  const _hj=dataHojeISO();
+  const _pendL=finance.filter(c=>{ const st=statusAutomaticoConta(c); return st!=='Pago' && st!=='Cancelada'; }).map(c=>c.data).concat(dividasFornecedores.filter(l=>!l.pago).map(l=>l.data)).map(d=>String(d||'').slice(0,10));
+  const _qtdAPagar=_pendL.filter(d=>!d||d>=_hj).length, _qtdVenc=_pendL.filter(d=>d&&d<_hj).length;
+  let html=`<button class="cp-mes-card cp-mes-apagar ${!window.cpFiltroData && window.mesSelecionadoFinanceiro==='apagar'?'ativo':''}" onclick="selecionarMesFinanceiro('apagar')">📌 A pagar <b>${_qtdAPagar}</b></button>`;
+  if(_qtdVenc) html+=`<button class="cp-mes-card cp-mes-vencidas ${!window.cpFiltroData && window.mesSelecionadoFinanceiro==='vencidas'?'ativo':''}" onclick="selecionarMesFinanceiro('vencidas')">⚠ Vencidas <b>${_qtdVenc}</b></button>`;
   if(temAntigas){
     const ativo = !window.cpFiltroData && window.mesSelecionadoFinanceiro==='antigas';
     html += `<button class="cp-mes-card ${ativo?'ativo':''}" onclick="selecionarMesFinanceiro('antigas')">Contas Antigas</button>`;
@@ -7987,7 +8035,7 @@ function renderFinanceiro(){
   const mostrarSaidas=document.getElementById('cpMostrarSaidas')?.checked||false;
   const mostrarEntradas=document.getElementById('cpMostrarEntradas')?.checked||false;
   const filtroData=window.cpFiltroData;
-  const modoAPagar = (!filtroData && window.mesSelecionadoFinanceiro==='apagar');
+  const modoAPagar = (!filtroData && (window.mesSelecionadoFinanceiro==='apagar' || window.mesSelecionadoFinanceiro==='vencidas'));
   let modoAntigas = (!filtroData && (window.mesSelecionadoFinanceiro==='antigas' || modoAPagar));
 
   // mesmo critério de período usado para contas, entradas e saídas — assim o filtro do
@@ -7999,7 +8047,8 @@ function renderFinanceiro(){
       if(filtroData.tipo==='periodo') return d && d>=filtroData.inicio && d<=filtroData.fim;
       return true;
     }
-    if(window.mesSelecionadoFinanceiro==='apagar') return true; // todas as datas; o filtro de "pendente" é feito na lista
+    if(window.mesSelecionadoFinanceiro==='apagar') return !d || d>=dataHojeISO();   // de hoje em diante (pendentes)
+    if(window.mesSelecionadoFinanceiro==='vencidas') return !!d && d<dataHojeISO(); // só as que já venceram
     if(window.mesSelecionadoFinanceiro==='antigas'){
       const atual=mesAtualISO();
       const m=d.slice(0,7);
@@ -8013,7 +8062,7 @@ function renderFinanceiro(){
   if(filtroData){
     tituloPeriodo = filtroData.tipo==='data' ? ('Contas de '+dataBR(filtroData.valor)) : ('Contas de '+dataBR(filtroData.inicio)+' até '+dataBR(filtroData.fim));
   } else if(modoAPagar){
-    tituloPeriodo = 'Tudo que falta pagar';
+    tituloPeriodo = window.mesSelecionadoFinanceiro==='vencidas' ? 'Contas vencidas (não pagas)' : 'A pagar — de hoje em diante';
   } else if(modoAntigas){
     tituloPeriodo = 'Contas antigas';
   } else {
