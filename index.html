@@ -663,6 +663,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .fs-tab input{max-width:130px;padding:7px 9px}
 .fs-tab tfoot td{font-weight:800;background:#f9fafb}
 .fs-sug{font-size:11.5px;color:#6b7280}
+.nfp-box{margin-top:14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px 14px}
+.nfp-grid{display:grid;grid-template-columns:1.2fr .8fr .7fr 1fr .8fr;gap:10px;margin-top:10px}
+.nfp-parcelas{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.nfp-parc{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #d1fae5;border-radius:10px;padding:6px 8px;font-size:13px}
+.nfp-parc input{padding:5px 7px;font-size:13px}
+.nfp-total{margin-top:8px;font-weight:800;color:#166534}
+@media(max-width:950px){.nfp-grid{grid-template-columns:1fr 1fr}}
 .et-conv{margin-top:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f}
 .et-compras{background:#fff;border:1px solid #e6e8ec;border-radius:16px;padding:14px 18px;margin-top:16px}
 .et-compras h4{margin:0 0 8px;font-size:14px}
@@ -1972,7 +1979,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div class="cl-chip" data-filtro="zerado" onclick="etFiltrar(this)"><strong id="etQtdZerado">0</strong><span>Sem estoque</span></div>
     </div>
     <div class="cl-ferramentas">
-      <input id="etBusca" class="cl-busca" placeholder="Buscar por nome, categoria ou fornecedor..." oninput="renderEstoque()">
+      <input id="etBusca" class="cl-busca" placeholder="Buscar por nome, código, categoria ou fornecedor..." oninput="renderEstoque()">
       <label class="et-btn-nf" title="Use o arquivo XML da nota que o fornecedor manda por e-mail">📄 Entrada pela nota (XML)<input type="file" id="nfcArquivo" accept=".xml,.XML" style="display:none" onchange="nfcLerArquivo(this.files[0]); this.value=''"></label>
       <button class="orc-btn-novo" onclick="abrirNovoItemEstoque()">+ Novo item</button>
     </div>
@@ -2012,6 +2019,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <div><label>Preço de venda</label><input id="etVenda" type="number" step="0.01"></div>
         <div id="etCampoQtd"><label>Quantidade em estoque</label><div style="display:flex;gap:6px"><input id="etQtd" type="number" step="any" placeholder="0"><select id="etUnidade" style="max-width:110px"><option value="un.">unidades</option><option value="L">litros</option><option value="kg">kg</option><option value="m">metros</option><option value="par">pares</option><option value="jogo">jogos</option></select></div></div>
         <div id="etCampoMinimo"><label>Estoque mínimo (avisa quando chegar)</label><input id="etMinimo" type="number" step="1" placeholder="Ex: 6"></div>
+        <div><label>Código interno <small class="muted">(só para busca)</small></label><input id="etCodigo" placeholder="Ex: código do fornecedor"><small class="ls-sub" id="etCodigosNF"></small></div>
         <div style="grid-column:1/-1"><label>Observações</label><input id="etObs" placeholder="Opcional"></div>
       </div>
       <div class="et-conv" id="etConvWrap">
@@ -2040,7 +2048,22 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
       <div><label>% de lucro para o preço de venda (opcional)</label><input id="nfcMargem" type="number" step="1" placeholder="Ex: 60" style="max-width:160px"><small class="muted" style="display:block">Em branco: mantém o preço de venda que já está cadastrado.</small></div>
-      <div id="nfcContasWrap" style="display:none"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="nfcLancarContas" style="width:auto"> Lançar as parcelas da nota em Contas a Pagar</label><small class="muted" id="nfcContasTxt" style="display:block"></small></div>
+    </div>
+    <div class="nfp-box">
+      <label class="cl-check" style="margin:0"><input type="checkbox" id="nfpLancar" onchange="nfpRender()"> <span><b>💸 Lançar o pagamento ao fornecedor em Contas a Pagar</b></span></label>
+      <div id="nfpCorpo" style="display:none">
+        <div class="nfp-grid">
+          <div><label>Forma de pagamento</label><select id="nfpForma" onchange="nfpRender()"><option>Pix</option><option>Boleto</option><option>Transferência</option><option>Dinheiro</option><option>Cartão crédito</option></select></div>
+          <div><label>Acréscimo (%)</label><input id="nfpPct" type="number" step="0.01" min="0" placeholder="Ex: 6" oninput="nfpGerar()"></div>
+          <div><label>Parcelas</label><input id="nfpQtd" type="number" min="1" step="1" value="1" oninput="nfpGerar()"></div>
+          <div><label>1º pagamento</label><input id="nfpPrimeira" type="date" onchange="nfpGerar()"></div>
+          <div><label>A cada (dias)</label><input id="nfpIntervalo" type="number" min="1" step="1" value="30" oninput="nfpGerar()"></div>
+        </div>
+        <label class="cl-check" style="margin:8px 0 0"><input type="checkbox" id="nfpNoCusto" checked> <span>Somar o acréscimo no custo das peças (o que você paga a mais também é custo)</span></label>
+        <div id="nfpDupsInfo" class="ls-sub" style="margin-top:6px"></div>
+        <div id="nfpParcelas" class="nfp-parcelas"></div>
+        <div id="nfpTotal" class="nfp-total"></div>
+      </div>
     </div>
     <div class="actions" style="justify-content:flex-end;margin-top:16px">
       <button class="gray" onclick="nfcFechar()">Cancelar</button>
@@ -3357,6 +3380,11 @@ function renderItens(){
   });
 }
 /* ===== Busca do estoque no campo Descrição do orçamento ===== */
+// códigos do item (código interno do fornecedor que vem no XML, código de barras e um código seu) — só para busca
+function _etCodigos(x){
+  return [...new Set([x.codigo, ...(x.codigosFornecedor||[]).map(c=>c.cod), x.ean].map(c=>String(c||'').trim()).filter(Boolean))];
+}
+function _etTextoBusca(x){ return _itNorm([x.nome, x.categoria, x.fornecedor, ..._etCodigos(x)].join(' ')) + ' ' + _etCodigos(x).map(c=>_itNorm(c).replace(/[^a-z0-9]/g,'')).join(' '); }
 function _itNorm(x){ return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
 function _itSugBox(){
   let b=document.getElementById('itSugBox');
@@ -3377,7 +3405,7 @@ function itSugAbrir(el,i){
   const box=_itSugBox();
   const termos=_itNorm(el.value).split(/\s+/).filter(Boolean);
   if(!termos.length || termos.join('').length<2){ itSugFechar(); return; }
-  const achados=estoque.filter(x=>{ const n=_itNorm((x.nome||'')+' '+(x.categoria||'')); return termos.every(t=>n.includes(t)); })
+  const achados=estoque.filter(x=>{ const n=_etTextoBusca(x); return termos.every(t=>n.includes(t) || n.includes(t.replace(/[^a-z0-9]/g,''))); })
     .sort((a,b)=>(a.tipo===b.tipo?0:(a.tipo==='Peça'?-1:1)) || String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}))
     .slice(0,8);
   if(!achados.length){ itSugFechar(); return; }
@@ -3386,7 +3414,8 @@ function itSugAbrir(el,i){
     const custo=(x.custo!==''&&x.custo!=null)?'Pago '+moeda(x.custo)+(x.unidade==='L'?' o litro':''):'sem custo';
     const venda=Number(x.venda||0)>0?' · Venda '+moeda(x.venda):'';
     const q = x.tipo==='Peça' ? `<span class="it-q ${Number(x.quantidade||0)<=0?'zero':''}">${_etQtdTxt(x)}</span>` : '<span class="it-q" style="color:#6b7280">serviço</span>';
-    return `<div class="it-sug ${k===0?'ativo':''}" onmousedown="event.preventDefault(); itSugEscolher('${x.id}')"><div><b>${escapeHtml(x.nome||'')}</b><small>${custo}${venda}${x.fornecedor?' · '+escapeHtml(x.fornecedor):''}</small></div>${q}</div>`;
+    const cods=_etCodigos(x);
+    return `<div class="it-sug ${k===0?'ativo':''}" onmousedown="event.preventDefault(); itSugEscolher('${x.id}')"><div><b>${escapeHtml(x.nome||'')}</b><small>${custo}${venda}${x.fornecedor?' · '+escapeHtml(x.fornecedor):''}${cods.length?' · Cód. '+escapeHtml(cods.slice(0,2).join(' / ')):''}</small></div>${q}</div>`;
   }).join('');
   const r=el.getBoundingClientRect();
   box.style.left=r.left+'px'; box.style.top=(r.bottom+4)+'px'; box.style.width=Math.max(r.width,360)+'px';
@@ -3709,7 +3738,7 @@ function limparFormEstoque(){
   editingEstoqueId=null;
   const _ov=document.getElementById('modalEstoqueOverlay'); if(_ov) _ov.classList.remove('aberto');
   etTipo.value='Peça'; etNome.value=''; etCategoria.value=''; etFornecedor.value='';
-  etCusto.value=''; etVenda.value=''; etQtd.value=''; etMinimo.value=''; etObs.value='';
+  etCusto.value=''; etVenda.value=''; etQtd.value=''; etMinimo.value=''; etObs.value=''; if(document.getElementById('etCodigo')){ etCodigo.value=''; etCodigosNF.innerText=''; }
   if(document.getElementById('etUnidade')) etUnidade.value='un.';
   if(document.getElementById('etConvMsg')) etConvMsg.innerText='';
   etAtualizarCampos();
@@ -3727,7 +3756,8 @@ function salvarItemEstoque(){
     quantidade: tipo==='Peça' ? Number(etQtd.value||0) : null,
     unidade: tipo==='Peça' ? (document.getElementById('etUnidade')?.value||'un.') : '',
     minimo: tipo==='Peça' ? Number(etMinimo.value||0) : null,
-    obs: etObs.value.trim()
+    obs: etObs.value.trim(),
+    codigo: (document.getElementById('etCodigo')?.value||'').trim()
   };
   if(editingEstoqueId){
     const it=estoque.find(x=>String(x.id)===String(editingEstoqueId));
@@ -3747,6 +3777,7 @@ function editarItemEstoque(id){
   etVenda.value=it.venda||''; etQtd.value=it.quantidade??''; etMinimo.value=it.minimo??''; etObs.value=it.obs||'';
   if(document.getElementById('etUnidade')) etUnidade.value=it.unidade||'un.';
   if(document.getElementById('etConvMsg')) etConvMsg.innerText='';
+  if(document.getElementById('etCodigo')){ etCodigo.value=it.codigo||''; const nfc=(it.codigosFornecedor||[]).map(c=>c.cod).concat(it.ean?[it.ean]:[]).filter(Boolean); etCodigosNF.innerText = nfc.length ? 'Das notas: '+nfc.join(' / ') : ''; }
   etAtualizarCampos();
   if(document.getElementById('estoqueTitulo')) estoqueTitulo.innerText='Editando: '+(it.nome||'');
   if(document.getElementById('btnSalvarEstoque')) btnSalvarEstoque.innerText='Salvar alterações';
@@ -3799,7 +3830,7 @@ function renderEstoque(){
   const termos=busca.split(/\s+/).filter(Boolean);
   const filtro=window.etFiltroAtual||'';
   const itens=[...estoque].filter(it=>{
-    if(termos.length){ const n=_itNorm((it.nome||'')+' '+(it.categoria||'')+' '+(it.fornecedor||'')); if(!termos.every(t=>n.includes(t))) return false; }
+    if(termos.length){ const n=_etTextoBusca(it); if(!termos.every(t=>n.includes(t) || n.includes(t.replace(/[^a-z0-9]/g,'')))) return false; }
     const st=_etStatus(it);
     if(filtro==='peca') return it.tipo==='Peça';
     if(filtro==='servico') return it.tipo!=='Peça';
@@ -3823,7 +3854,7 @@ function renderEstoque(){
       ? `<div class="et-qtd" onclick="event.stopPropagation()"><button onclick="ajustarEstoque('${id}',-1)" title="Tirar 1">−</button><b>${_etQtdTxt(it)}</b><button onclick="ajustarEstoque('${id}',1)" title="Somar 1">+</button></div>${st==='zerado'?'<span class="et-alerta zerado">Sem estoque</span>':st==='baixo'?`<span class="et-alerta baixo">Estoque baixo (mín. ${Number(it.minimo||0)})</span>`:(Number(it.minimo||0)>0?`<span class="ls-sub">mín. ${Number(it.minimo)}</span>`:'')}`
       : '<span class="ls-sub">não controla quantidade</span>';
     partes.push(`<tr class="et-linha et-${st}" onclick="editarItemEstoque('${id}')">
-      <td><div class="ls-nome">${escapeHtml(it.nome||'(sem nome)')}</div>${it.obs?`<small class="ls-sub">${escapeHtml(it.obs)}</small>`:''}</td>
+      <td><div class="ls-nome">${escapeHtml(it.nome||'(sem nome)')}</div>${_etCodigos(it).length?`<small class="ls-sub">Cód. ${escapeHtml(_etCodigos(it).join(' / '))}</small>`:''}${it.obs?`<small class="ls-sub">${escapeHtml(it.obs)}</small>`:''}</td>
       <td>${escapeHtml(it.categoria||'—')}${it.fornecedor?`<small class="ls-sub">${escapeHtml(it.fornecedor)}</small>`:''}</td>
       <td>${qtdHtml}</td>
       <td class="ls-valor">${temCusto?`<strong>${moeda(custo)}</strong>${it.tipo==='Peça'?`<small class="ls-sub">por ${it.unidade==='L'?'litro':_etUn(it)}</small>`:''}`:'<span class="ls-sub">sem custo</span>'}</td>
@@ -3931,15 +3962,54 @@ async function nfcLerArquivo(f){
     `<div><small>Fornecedor</small><b>${escapeHtml(nf.fornecedor||'-')}</b></div><div><small>Nota nº</small><b>${escapeHtml(nf.numero||'-')}</b></div><div><small>Emissão</small><b>${nf.data?dataBR(nf.data):'-'}</b></div><div><small>Total da nota</small><b>${moeda(nf.total)}</b>${(()=>{ const imp=nf.itens.reduce((t,i)=>t+(i.vImp||0)+(i.vFrete||0)+(i.vRateio||0),0); return imp>0.009?`<small style="text-transform:none;font-weight:600;color:#1d4ed8">inclui ${moeda(imp)} de impostos/frete — já está no custo</small>`:''; })()}</div>`;
   const ja=nf.chave && comprasEstoque.find(c=>c.chave===nf.chave);
   document.getElementById('nfcAviso').innerHTML = ja ? `<div class="aviso-box" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-weight:700">⚠️ Essa nota já deu entrada no estoque em ${dataBR(ja.lancadoEm)}. Se continuar, as quantidades serão somadas de novo.</div>` : '';
-  const wrap=document.getElementById('nfcContasWrap');
-  if(nf.dups.length){
-    wrap.style.display='';
-    document.getElementById('nfcLancarContas').checked=false;
-    document.getElementById('nfcContasTxt').innerText=nf.dups.map(d=>dataBR(d.venc)+' — '+moeda(d.valor)).join(' · ');
-  } else wrap.style.display='none';
+  nfpPreparar(nf);
   document.getElementById('nfcMargem').value='';
   nfcRender();
   document.getElementById('modalNFCompraOverlay').classList.add('aberto');
+}
+/* ===== Pagamento ao fornecedor junto com a nota (Pix/boleto, acréscimo %, parcelas) ===== */
+function nfpPreparar(nf){
+  const f=(typeof _fornAchar==='function') ? _fornAchar(nf.cnpj, nf.fornecedor) : null;
+  const pad=(f&&f.pagtoPadrao)||null;
+  nfpLancar.checked = !!(pad || nf.dups.length);
+  nfpForma.value = pad ? pad.forma : (nf.dups.length?'Boleto':'Pix');
+  nfpPct.value = pad && pad.pct ? pad.pct : '';
+  nfpQtd.value = nf.dups.length || (pad&&pad.parcelas) || 1;
+  nfpIntervalo.value = (pad&&pad.intervalo) || 30;
+  const hoje=dataHojeISO();
+  nfpPrimeira.value = nf.dups.length ? nf.dups[0].venc : (pad&&pad.diasPrimeira ? _somaDias(hoje,pad.diasPrimeira) : hoje);
+  nfpNoCusto.checked = pad ? pad.noCusto!==false : true;
+  window.__nfpParcelas=null;
+  nfpGerar();
+}
+function _somaDias(iso,n){ const d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+Number(n||0)); return d.toISOString().slice(0,10); }
+function _nfpTotal(){ const nf=nfcAtual; if(!nf) return 0; const pct=Number(nfpPct.value||0); return +(Number(nf.total||0)*(1+pct/100)).toFixed(2); }
+function nfpGerar(){
+  const nf=nfcAtual; if(!nf) return;
+  const total=_nfpTotal(), n=Math.max(1,Math.round(Number(nfpQtd.value||1)));
+  const usaDups = nf.dups.length===n && !Number(nfpPct.value||0) && nf.dups[0] && nfpPrimeira.value===nf.dups[0].venc;
+  let parc;
+  if(usaDups) parc=nf.dups.map(d=>({data:d.venc, valor:d.valor}));
+  else {
+    const base=Math.floor(total/n*100)/100; parc=[];
+    for(let k=0;k<n;k++) parc.push({data:_somaDias(nfpPrimeira.value||dataHojeISO(), k*Number(nfpIntervalo.value||30)), valor: k===n-1 ? +(total-base*(n-1)).toFixed(2) : base});
+  }
+  window.__nfpParcelas=parc;
+  nfpRender();
+}
+function nfpRender(){
+  const nf=nfcAtual; if(!nf) return;
+  document.getElementById('nfpCorpo').style.display = nfpLancar.checked ? '' : 'none';
+  const parc=window.__nfpParcelas||[];
+  const pct=Number(nfpPct.value||0);
+  document.getElementById('nfpDupsInfo').innerText = nf.dups.length ? 'A nota trouxe '+nf.dups.length+' parcela(s): '+nf.dups.map(d=>dataBR(d.venc)+' '+moeda(d.valor)).join(' · ') : '';
+  document.getElementById('nfpParcelas').innerHTML = parc.map((p,k)=>`<div class="nfp-parc"><b>${k+1}/${parc.length}</b><input type="date" value="${p.data}" onchange="__nfpParcelas[${k}].data=this.value; nfpTotalTxt()"><input type="number" step="0.01" style="width:100px" value="${p.valor.toFixed(2)}" onchange="__nfpParcelas[${k}].valor=Number(this.value)||0; nfpTotalTxt()"></div>`).join('');
+  nfpTotalTxt();
+}
+function nfpTotalTxt(){
+  const nf=nfcAtual; if(!nf) return;
+  const parc=window.__nfpParcelas||[], soma=parc.reduce((t,p)=>t+Number(p.valor||0),0), pct=Number(nfpPct.value||0);
+  document.getElementById('nfpTotal').innerHTML = `A pagar: ${moeda(soma)}`+(pct?` <span class="ls-sub" style="display:inline">(nota ${moeda(nf.total)} + ${String(pct).replace('.',',')}% = ${moeda(_nfpTotal())})</span>`:'')+(Math.abs(soma-_nfpTotal())>0.02?` <span style="color:#b45309">· a soma das parcelas está diferente do total</span>`:'');
 }
 function nfcRender(){
   const nf=nfcAtual; if(!nf) return;
@@ -3980,11 +4050,14 @@ async function nfcConfirmar(){
   if(!sel.length){ alert('Nenhum produto marcado.'); return; }
   const margemTxt=String(document.getElementById('nfcMargem').value||'').trim();
   const margem = margemTxt==='' ? null : Number(margemTxt);
-  const lancarContas = nf.dups.length && document.getElementById('nfcLancarContas').checked;
-  if(!confirm(`Dar entrada de ${sel.length} produto(s) no estoque${lancarContas?' e lançar '+nf.dups.length+' parcela(s) em Contas a Pagar':''}?`)) return;
+  const lancarContas = nfpLancar.checked && (window.__nfpParcelas||[]).length>0;
+  const parcelas = lancarContas ? window.__nfpParcelas.filter(p=>p.data && Number(p.valor)>0) : [];
+  const pctAcresc = Number(nfpPct.value||0);
+  const fatorCusto = (pctAcresc>0 && nfpNoCusto.checked) ? (1+pctAcresc/100) : 1;
+  if(!confirm(`Dar entrada de ${sel.length} produto(s) no estoque${parcelas.length?' e lançar '+parcelas.length+' pagamento(s) de '+moeda(parcelas.reduce((t,p)=>t+Number(p.valor),0))+' em Contas a Pagar ('+nfpForma.value+')':''}?`)) return;
   let novos=0, somados=0; const registro=[];
   sel.forEach(it=>{
-    const unit=+(it.total/it.qtd).toFixed(4);
+    const unit=+(it.total*fatorCusto/it.qtd).toFixed(4);
     const cod={cnpj:nf.cnpj, cod:it.cod, fator:it.fator, unidade:it.unidade||'un.'};
     let pe = it.destino ? estoque.find(x=>String(x.id)===String(it.destino)) : null;
     if(pe){
@@ -4006,15 +4079,21 @@ async function nfcConfirmar(){
     }
     registro.push({estoqueId:pe.id, nome:pe.nome, qtd:_nfcQtdEntra(it), qtdNota:it.qtd, custo:+unit.toFixed(2)});
   });
-  if(lancarContas){
-    nf.dups.forEach((d,k)=>{
+  if(parcelas.length){
+    parcelas.forEach((d,k)=>{
       finance.push({id:Date.now()+Math.floor(Math.random()*1000000)+k, descricao:'NF '+(nf.numero||'')+' — '+(nf.fornecedor||''), fornecedor:nf.fornecedor||'',
-        categoria:'Compra de peças', valor:d.valor, data:d.venc, tipo:'Variável', status:'', parcelaAtual:k+1, totalParcelas:nf.dups.length, obs:'Lançado pela nota de compra'});
+        categoria:'Compra de peças', valor:+Number(d.valor).toFixed(2), data:d.data, tipo:'Variável', status:'', parcelaAtual:k+1, totalParcelas:parcelas.length,
+        formaPagamento:nfpForma.value, obs:'Lançado pela nota de compra'+(pctAcresc?' (nota '+moeda(nf.total)+' + '+String(pctAcresc).replace('.',',')+'%)':'')});
     });
   }
   const _compra={id:Date.now(), chave:nf.chave, numero:nf.numero, fornecedor:nf.fornecedor, cnpj:nf.cnpj, emitente:nf.emitente||null, data:nf.data, total:nf.total, lancadoEm:dataHojeISO(), itens:registro};
   comprasEstoque.push(_compra);
-  try{ _fornAtualizarPelaCompra(_compra); }catch(e){ console.warn('fornecedor', e); }
+  try{
+    const fz=_fornAtualizarPelaCompra(_compra);
+    // lembra como você paga esse fornecedor, para a próxima nota já vir preenchida
+    if(fz && nfpLancar.checked) fz.pagtoPadrao={forma:nfpForma.value, pct:pctAcresc||0, parcelas:Math.max(1,Math.round(Number(nfpQtd.value||1))), intervalo:Number(nfpIntervalo.value||30), diasPrimeira:Math.max(0,_diasEntre(dataHojeISO(), nfpPrimeira.value||dataHojeISO())), noCusto:nfpNoCusto.checked};
+    if(fz && pctAcresc) _compra.acrescimoPct=pctAcresc;
+  }catch(e){ console.warn('fornecedor', e); }
   nfcFechar();
   renderEstoque();
   try{ renderFinanceiro(); }catch(e){}
@@ -4033,7 +4112,7 @@ function renderCatalogoEstoque(){
   if(!lista)return;
   const busca=(document.getElementById('ctBusca')?.value||'').trim().toLowerCase();
   const itens=[...estoque]
-    .filter(it=>!busca || String(it.nome||'').toLowerCase().includes(busca))
+    .filter(it=>!busca || _etTextoBusca(it).includes(_itNorm(busca)) || _etTextoBusca(it).includes(_itNorm(busca).replace(/[^a-z0-9]/g,'')))
     .sort((a,b)=>(a.nome||'').localeCompare((b.nome||''),'pt',{sensitivity:'base'}));
   if(itens.length===0){ lista.innerHTML='<p class="muted">Nenhum item encontrado. Cadastre peças e serviços na aba Estoque.</p>'; return; }
   lista.innerHTML = itens.map(it=>{
