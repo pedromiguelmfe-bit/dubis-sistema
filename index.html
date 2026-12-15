@@ -5436,6 +5436,23 @@ function abrirLancarPagamentoPorQuoteId(quoteId){
 }
 /* ===== Usar só o extrato nos meses anteriores (arquiva, não apaga) ===== */
 function _doExtrato(x){ return !!x.fitid || x.origem==='Extrato'; }
+// entrada que veio do extrato com o mesmo valor (até 3 dias de diferença) e ainda não ligada a nenhuma OS
+function _entradaExtratoParecida(valor, data){
+  return entradas.find(e=>(e.fitid||e.origem==='Extrato') && !e.osRef && Math.abs(Number(e.valor||0)-Number(valor||0))<0.01 && _diasEntre(e.data,data)<=3);
+}
+// lança (ou liga ao extrato) a entrada de um pagamento de OS — nunca duplica
+function _entradaDoPagamento(os, pag){
+  const ext=_entradaExtratoParecida(pag.valor, pag.data);
+  if(ext){ ext.osRef=os.quoteId; pag.entradaId=ext.id; return ext; }
+  const eid=pag.entradaId || (Date.now()+Math.floor(Math.random()*1000000));
+  const e={id:eid, data:String(pag.data||dataHojeISO()).slice(0,10), descricao:'OS - '+(os.cliente||'')+' - '+(os.veiculo||'')+' '+(os.placa||''), valor:Number(pag.valor||0), forma:String(pag.forma||'').toUpperCase(), origem:'Ordem de Serviço', osRef:os.quoteId};
+  entradas.push(e); pag.entradaId=eid; return e;
+}
+// pagamento já registrado ANTES da limpeza do Financeiro, dentro do período limpo (o extrato já cobre)
+function _pagamentoCobertoPelaLimpeza(p){
+  const d=String(p.data||'').slice(0,10);
+  return (periodosSoExtrato||[]).some(x=>d>=x.de && d<=x.ate && Number(p.id||0)>0 && Number(p.id)<Number(x.lote));
+}
 function _noPeriodoSoExtrato(data){
   const d=String(data||'').slice(0,10); if(!d) return false;
   return (periodosSoExtrato||[]).some(p=>d>=p.de && d<=p.ate);
@@ -5467,7 +5484,6 @@ function _lancarTaxaPagamento(os, pag, taxa){
   if(pag.taxaSaidaId) saidas = saidas.filter(x=>String(x.id)!==String(pag.taxaSaidaId));
   delete pag.taxaSaidaId; delete pag.taxa;
   taxa=+Number(taxa||0).toFixed(2);
-  if(taxa>0 && _noPeriodoSoExtrato(pag.data)){ pag.taxa=taxa; return; } // extrato já mostra o valor líquido
   if(taxa>0){
     const id=Date.now()+Math.floor(Math.random()*100000);
     saidas.push({id, data:String(pag.data||dataHojeISO()).slice(0,10), descricao:'Taxa maquininha — OS #'+os.quoteId+' '+(os.cliente||''), categoria:'Taxas de cartão',
@@ -5543,18 +5559,8 @@ async function confirmarPagamentoOS(){
       _lancarTaxaPagamento(os, os.pagamentos[os.pagamentos.length-1], taxaPg);
     }
 
-    // lança a entrada financeira exatamente na data do recebimento, sem duplicar
-    // (em período fechado pelo extrato o banco já tem esse valor, então não entra de novo)
-    if(_noPeriodoSoExtrato(data)){ delete os.pagamentos[os.pagamentos.length-1].entradaId; alert('Pagamento registrado na OS. Como essa data está num período fechado pelo extrato, ele não entra de novo no Financeiro.'); }
-    else entradas.push({
-      id:entradaId,
-      data:data,
-      descricao:'OS - '+os.cliente+' - '+(os.veiculo||'')+' '+(os.placa||''),
-      valor:valor,
-      forma:forma.toUpperCase(),
-      origem:'Ordem de Serviço',
-      osRef:os.quoteId
-    });
+    // lança a entrada no Financeiro na data do recebimento — se o extrato já trouxe esse valor, só liga (não duplica)
+    _entradaDoPagamento(os, os.pagamentos[os.pagamentos.length-1]);
 
     fecharModalPagamentoOS();
 
@@ -5900,9 +5906,16 @@ async function reorganizarMesesConcluidos(){
 function _cfAnalisar(mes){
   const servs=servicosConcluidos.filter(s=>String(s.data||'').slice(0,7)===mes);
   const semEntrada=[], mesDiferente=[];
+  // OS ainda abertas também entram, pelos pagamentos feitos neste mês
+  serviceOrders.forEach(o=>(o.pagamentos||[]).forEach(p=>{
+    if(String(p.data||'').slice(0,7)!==mes || _pagamentoCobertoPelaLimpeza(p)) return;
+    const temPorId = p.entradaId && entradas.some(e=>String(e.id)===String(p.entradaId));
+    const temParecida = entradas.some(e=>String(e.osRef)===String(o.quoteId) && Math.abs(Number(e.valor||0)-Number(p.valor||0))<0.01);
+    if(!temPorId && !temParecida) semEntrada.push({s:o,p});
+  }));
   servs.forEach(s=>{
     (s.pagamentos||[]).forEach(p=>{
-      if(_noPeriodoSoExtrato(p.data)) return; // período fechado pelo extrato: o banco já tem esse recebimento
+      if(_pagamentoCobertoPelaLimpeza(p)) return; // registrado antes da limpeza: o extrato já tem esse recebimento
       const temPorId = p.entradaId && entradas.some(e=>String(e.id)===String(p.entradaId));
       const temParecida = entradas.some(e=>String(e.osRef)===String(s.quoteId) && Math.abs(Number(e.valor||0)-Number(p.valor||0))<0.01);
       if(!temPorId && !temParecida) semEntrada.push({s,p});
@@ -5941,11 +5954,7 @@ function abrirConferencia(){
 async function cfCriarEntradas(){
   const r=window.__cf; if(!r||!r.semEntrada.length) return;
   if(!confirm('Criar '+r.semEntrada.length+' entradas no Financeiro, cada uma na data do pagamento?\n\nDepois confira o aviso de "possíveis duplicados", caso algum valor também tenha sido lançado à mão.')) return;
-  r.semEntrada.forEach(({s,p})=>{
-    const eid=Date.now()+Math.floor(Math.random()*1000000);
-    entradas.push({id:eid, data:String(p.data||s.data).slice(0,10), descricao:'OS - '+(s.cliente||'')+' - '+(s.veiculo||'')+' '+(s.placa||''), valor:Number(p.valor||0), forma:String(p.forma||'').toUpperCase(), origem:'Ordem de Serviço', osRef:s.quoteId});
-    p.entradaId=eid;
-  });
+  r.semEntrada.forEach(({s,p})=>{ if(!p.data) p.data=String(s.data||dataHojeISO()).slice(0,10); delete p.entradaId; _entradaDoPagamento(s,p); });
   const ok=await salvarAgora();
   renderConcluidos(); atualizarDashboard(); abrirConferencia();
   alert(ok?'Pronto! Entradas criadas no Financeiro.':'ATENÇÃO: NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
