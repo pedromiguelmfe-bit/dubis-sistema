@@ -244,6 +244,8 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .dash-bloco-titulo span{font-size:13px;color:#9ca3af}
 .dash-grid{display:grid;gap:14px}
 .dash-grid.g4{grid-template-columns:repeat(4,1fr)}
+.dash-grid.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:700px){.dash-grid.g3{grid-template-columns:1fr}}
 .dash-grid.g5{grid-template-columns:repeat(5,1fr)}
 .dash-card{display:flex;flex-direction:column;position:relative;background:#fff;border:1px solid #eceef2;border-radius:16px;padding:16px 18px 18px;cursor:pointer;box-shadow:0 1px 2px rgba(17,24,39,.04);transition:transform .15s,box-shadow .15s,border-color .15s}
 .dash-card:hover{transform:translateY(-2px);border-color:#f59e0b;box-shadow:0 10px 24px rgba(17,24,39,.08)}
@@ -895,7 +897,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
 <section id="dashboard" class="section active">
   <div class="dash-bloco">
     <div class="dash-bloco-titulo"><h2>Hoje</h2><span>O que precisa de atenção agora</span></div>
-    <div class="dash-grid g4">
+    <div class="dash-grid g3">
       <div class="dash-card" onclick="abrirFinanceiroEntradasHoje()">
         <div class="dash-card-topo"><span class="dash-ico verde"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7 7 7-7"/></svg></span><span class="dash-seta">→</span></div>
         <small>Entradas do dia</small>
@@ -906,7 +908,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <small>Contas para pagar hoje</small>
         <strong id="dashHojePagar">R$ 0,00</strong>
       </div>
-      <div class="dash-card alerta-se-tiver" onclick="abrirPorId('financeiro')">
+      <div class="dash-card alerta-se-tiver" style="display:none" onclick="abrirPorId('financeiro')">
         <div class="dash-card-topo"><span class="dash-ico vermelho"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="dash-seta">→</span></div>
         <small>Contas vencidas</small>
         <strong id="dashVencidas">R$ 0,00</strong>
@@ -919,7 +921,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
   </div>
 
-  <div class="dash-bloco">
+  <div class="dash-bloco" style="display:none">
     <div class="dash-bloco-titulo"><h2>Oficina</h2><span>Orçamentos e serviços em andamento</span></div>
     <div class="dash-grid g5">
       <div class="dash-card" onclick="abrirPorId('orcamentos')">
@@ -950,7 +952,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
   </div>
 
-  <div class="dash-bloco">
+  <div class="dash-bloco" style="display:none">
     <div class="dash-bloco-titulo"><h2>Mês e cadastros</h2><span>Resultado do mês corrente</span></div>
     <div class="dash-grid g4">
       <div class="dash-card destaque" onclick="abrirPorId('financeiro')">
@@ -989,11 +991,11 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
     <div class="dash-painel">
       <div class="dash-painel-topo">
-        <div class="dash-painel-titulo"><span class="dash-ico laranja"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg></span><div><h3>Contas a pagar</h3><small id="dashTotalContasHoje">Total: R$ 0,00</small></div></div>
+        <div class="dash-painel-titulo"><span class="dash-ico laranja"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg></span><div><h3>Contas a pagar hoje</h3><small id="dashTotalContasHoje">Total: R$ 0,00</small></div></div>
         <button class="dash-link" onclick="abrirFinanceiroHoje()">Ver no Financeiro →</button>
       </div>
       <table class="dash-tabela">
-        <thead><tr><th>Vence</th><th>Descrição</th><th>Valor</th><th></th></tr></thead>
+        <thead><tr><th>Descrição</th><th>Valor</th><th></th></tr></thead>
         <tbody id="dashTabelaContasHoje"></tbody>
       </table>
     </div>
@@ -2865,19 +2867,19 @@ function atualizarDashboard(){
     dashTabelaEntradas.innerHTML = entradasHoje.length ? entradasHoje.map(e=>`<tr><td>${escapeHtml(e.descricao)}</td><td>${escapeHtml(e.forma||'-')}</td><td>${moeda(e.valor)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Nenhuma entrada hoje.</td></tr>';
   }
   if(document.getElementById('dashTabelaContasHoje')){
-    // vencidas + hoje + próximos 7 dias — com botão para marcar como paga ali mesmo
-    const limite=(()=>{ const d=new Date(hoje+'T00:00:00'); d.setDate(d.getDate()+7); return d.toISOString().slice(0,10); })();
+    // só as contas que vencem HOJE — com botão para marcar como paga ali mesmo
+    const limite=hoje;
     const lista=[
-      ...finance.filter(c=>{ const st=statusAutomaticoConta(c); return st!=='Pago' && st!=='Cancelada' && Number(c.valor||0)>0 && String(c.data||'').slice(0,10)<=limite; })
+      ...finance.filter(c=>{ const st=statusAutomaticoConta(c); return st!=='Pago' && st!=='Cancelada' && Number(c.valor||0)>0 && String(c.data||'').slice(0,10)===limite; })
         .map(c=>({data:c.data, descricao:c.descricao||'(sem descrição)', valor:c.valor, botao:`${c.linhaDigitavel?`<button class="dash-copiar" onclick="copiarCodigoBoleto(${finance.indexOf(c)})" title="Copiar o código do boleto">🧾 Código</button>`:''}<button class="dash-pagar-btn" onclick="dashContaPaga('${c.id}')">✓ Paga</button>`})),
-      ...fornPendentes.filter(l=>String(l.data||'').slice(0,10)<=limite)
+      ...fornPendentes.filter(l=>String(l.data||'').slice(0,10)===limite)
         .map(l=>({data:l.data, descricao:'Fornecedor: '+l.fornecedor+(l.descricao?(' - '+l.descricao):''), valor:l.valor, botao:`<button class="dash-pagar-btn" onclick="marcarParcelaFornecedorPaga('${l.id}').then(()=>atualizarDashboard())">✓ Paga</button>`}))
     ].sort((a,b)=>String(a.data).localeCompare(String(b.data)));
-    set('dashTotalContasHoje', 'Vencidas, hoje e próximos 7 dias · Total: '+moeda(lista.reduce((t,c)=>t+Number(c.valor||0),0)));
+    set('dashTotalContasHoje', 'Total: '+moeda(lista.reduce((t,c)=>t+Number(c.valor||0),0))+' · '+lista.length+(lista.length===1?' conta':' contas'));
     dashTabelaContasHoje.innerHTML = lista.length ? lista.map(c=>{
       const d=String(c.data||'').slice(0,10), venc=d<hoje, eHoje=d===hoje;
-      return `<tr><td class="${venc?'dash-venc':''}">${eHoje?'<b>Hoje</b>':dataBR(d)}${venc?'<br><small>vencida</small>':''}</td><td>${escapeHtml(c.descricao)}</td><td>${moeda(c.valor)}</td><td style="text-align:right;white-space:nowrap">${c.botao}</td></tr>`;
-    }).join('') : '<tr><td colspan="4" class="muted">Nenhuma conta para pagar nos próximos 7 dias. ✓</td></tr>';
+      return `<tr><td>${escapeHtml(c.descricao)}</td><td>${moeda(c.valor)}</td><td style="text-align:right;white-space:nowrap">${c.botao}</td></tr>`;
+    }).join('') : '<tr><td colspan="3" class="muted">Nenhuma conta para pagar hoje. ✓</td></tr>';
   }
 }
 
