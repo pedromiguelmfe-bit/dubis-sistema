@@ -526,6 +526,18 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .orc-aba:hover{border-color:#f59e0b}
 .orc-aba.ativo{background:#111827;border-color:#111827;color:#fff}
 .orc-aba.ativo b{background:#f59e0b;color:#111827}
+/* cores para reconhecer de longe: amarelo = aguardando aprovação; lilás = fiados */
+.orc-aba[data-aba="Aguardando"]{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.orc-aba[data-aba="Aguardando"].ativo{background:#f59e0b;border-color:#d97706;color:#111827}
+.orc-aba[data-aba="Aguardando"].ativo b{background:#111827;color:#fbbf24}
+.faixa-status{border-radius:14px;padding:14px 18px;margin:0 0 14px;font-size:20px;font-weight:900;letter-spacing:.03em}
+.faixa-status small{display:block;font-size:13.5px;font-weight:600;letter-spacing:0;margin-top:3px;opacity:.85}
+.faixa-aguardando{background:#f59e0b;color:#111827}
+.faixa-fiado{background:#7c3aed;color:#fff}
+.orc-grid.modo-aguardando .orc-card{background:#fffbeb;border:2px solid #f59e0b}
+.orc-grid.modo-aguardando .orc-card::before{content:"⏳ AGUARDANDO APROVAÇÃO";display:block;background:#f59e0b;color:#111827;font-weight:900;font-size:12.5px;letter-spacing:.06em;padding:6px 14px}
+.lista-fiados .os-card{background:#f5f3ff;border:2px solid #8b5cf6;padding-top:0;overflow:hidden}
+.lista-fiados .os-card::before{content:"💰 FIADO / ACORDO";display:block;background:#7c3aed;color:#fff;font-weight:900;font-size:12.5px;letter-spacing:.06em;padding:6px 18px;margin:0 -18px 4px}
 .orc-resumo-txt{font-size:13.5px;color:#6b7280;margin-left:6px;font-variant-numeric:tabular-nums}
 .orc-aguardar{width:100%;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;padding:9px;font-size:13px}
 .orc-aguardar:hover{background:#ffedd5}
@@ -1075,6 +1087,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
   </div>
 
+  <div id="orcFaixaAguardando" class="faixa-status faixa-aguardando" style="display:none">⏳ AGUARDANDO APROVAÇÃO DO CLIENTE<small>Estes orçamentos já foram passados ao cliente — falta ele aprovar.</small></div>
   <div id="listaOrcamentos" class="orc-grid"></div>
 </section>
 
@@ -1320,7 +1333,8 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <button class="os-tab ativa" onclick="abrirPorId('fiados')">Fiados <span class="contagem" id="fiadosTabContagem2">0</span></button>
   </div>
 
-  <div id="listaFiados" class="os-grid"></div>
+  <div class="faixa-status faixa-fiado">💰 FIADOS E ACORDOS<small>Clientes que estão devendo — o serviço já foi feito, falta receber.</small></div>
+  <div id="listaFiados" class="os-grid lista-fiados"></div>
 </section>
 
 <div class="cp-modal-overlay" id="modalCobrancasOverlay">
@@ -4302,6 +4316,8 @@ function renderQuotes(){
   const _sq=(id,v)=>{const el=document.getElementById(id); if(el) el.innerText=v;}; _sq('orcQtdAberto',qtdA); _sq('orcQtdAguardando',qtdG);
   const abaAtual = window.orcAba||'Aberto';
   const abertos = quotes.filter(q=>q.status===abaAtual);
+  listaOrcamentos.classList.toggle('modo-aguardando', abaAtual==='Aguardando');
+  { const fx=document.getElementById('orcFaixaAguardando'); if(fx) fx.style.display = abaAtual==='Aguardando' ? '' : 'none'; }
   const totalAbertos = abertos.reduce((s,q)=>s+Number(q.total||0),0);
   const topo=document.getElementById('orcResumoTopo');
   if(topo) topo.innerText = abertos.length + (abertos.length===1?' orçamento':' orçamentos') + ' · ' + moeda(totalAbertos);
