@@ -602,6 +602,15 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .cp-tag-bol{cursor:pointer;background:#111827;color:#fbbf24}
 .cp-tag-ext{background:#ecfdf5;color:#047857}
 .cp-tag-taxa{background:#eff6ff;color:#1d4ed8}
+.cp-codigo{display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+.cp-codigo code{background:#f3f4f6;border:1px solid #e5e7eb;border-radius:8px;padding:4px 8px;font-size:12.5px;letter-spacing:.02em;color:#111827;word-break:break-all}
+.cp-codigo button{background:#111827;color:#fbbf24;font-weight:800;font-size:12px;padding:5px 12px;border-radius:8px}
+.cp-mes-card.cp-mes-apagar{border-color:#f59e0b}
+.cp-mes-card.cp-mes-apagar b{background:#f59e0b;color:#111827;border-radius:999px;padding:1px 8px;margin-left:4px;font-size:12px}
+.dash-pagar-btn{background:#16a34a;color:#fff;font-weight:800;font-size:12.5px;padding:6px 12px;border-radius:8px;white-space:nowrap}
+.dash-pagar-btn:hover{background:#15803d}
+.dash-copiar{background:#f3f4f6;color:#111827;font-weight:700;font-size:12px;padding:6px 10px;border-radius:8px;margin-right:6px}
+.dash-venc{color:#b91c1c;font-weight:800}
 .tx-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;font-size:13px;color:#1e3a8a}
 .tx-linha{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid #f1f5f9}
 .tx-linha:last-child{border-bottom:0}
@@ -980,11 +989,11 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
     <div class="dash-painel">
       <div class="dash-painel-topo">
-        <div class="dash-painel-titulo"><span class="dash-ico laranja"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg></span><div><h3>Contas para pagar hoje</h3><small id="dashTotalContasHoje">Total: R$ 0,00</small></div></div>
+        <div class="dash-painel-titulo"><span class="dash-ico laranja"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg></span><div><h3>Contas a pagar</h3><small id="dashTotalContasHoje">Total: R$ 0,00</small></div></div>
         <button class="dash-link" onclick="abrirFinanceiroHoje()">Ver no Financeiro →</button>
       </div>
       <table class="dash-tabela">
-        <thead><tr><th>Descrição</th><th>Status</th><th>Valor</th></tr></thead>
+        <thead><tr><th>Vence</th><th>Descrição</th><th>Valor</th><th></th></tr></thead>
         <tbody id="dashTabelaContasHoje"></tbody>
       </table>
     </div>
@@ -1482,7 +1491,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         </select>
         <label style="display:none"><input type="checkbox" id="cpMostrarContas" checked style="width:auto" onchange="renderFinanceiro()"> Mostrar contas a pagar</label>
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700"><input type="checkbox" id="cpMostrarPagas" style="width:auto" onchange="renderFinanceiro()"> Mostrar contas pagas</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700" title="Mostra no mês tudo que já saiu da conta: o que foi lançado pelo extrato e as saídas avulsas"><input type="checkbox" id="cpMostrarSaidas" checked style="width:auto" onchange="renderFinanceiro()"> Mostrar o que saiu (extrato)</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#374151;font-weight:700" title="Mostra no mês tudo que já saiu da conta: o que foi lançado pelo extrato e as saídas avulsas"><input type="checkbox" id="cpMostrarSaidas" style="width:auto" onchange="renderFinanceiro()"> Mostrar o que saiu (extrato)</label>
         <label style="display:none"><input type="checkbox" id="cpMostrarEntradas" style="width:auto" onchange="renderFinanceiro()"> Mostrar entradas</label>
       </div>
 
@@ -2718,11 +2727,19 @@ function atualizarDashboard(){
     dashTabelaEntradas.innerHTML = entradasHoje.length ? entradasHoje.map(e=>`<tr><td>${escapeHtml(e.descricao)}</td><td>${escapeHtml(e.forma||'-')}</td><td>${moeda(e.valor)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Nenhuma entrada hoje.</td></tr>';
   }
   if(document.getElementById('dashTabelaContasHoje')){
-    const todasContasHoje = [
-      ...contasHoje.map(c=>({descricao:c.descricao, status:c.status, valor:c.valor})),
-      ...fornHoje.map(l=>({descricao:'Fornecedor: '+l.fornecedor+(l.descricao?(' - '+l.descricao):''), status:'Vence hoje', valor:l.valor}))
-    ];
-    dashTabelaContasHoje.innerHTML = todasContasHoje.length ? todasContasHoje.map(c=>`<tr><td>${escapeHtml(c.descricao)}</td><td>${escapeHtml(c.status)}</td><td>${moeda(c.valor)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted">Nenhuma conta para hoje.</td></tr>';
+    // vencidas + hoje + próximos 7 dias — com botão para marcar como paga ali mesmo
+    const limite=(()=>{ const d=new Date(hoje+'T00:00:00'); d.setDate(d.getDate()+7); return d.toISOString().slice(0,10); })();
+    const lista=[
+      ...finance.filter(c=>{ const st=statusAutomaticoConta(c); return st!=='Pago' && st!=='Cancelada' && Number(c.valor||0)>0 && String(c.data||'').slice(0,10)<=limite; })
+        .map(c=>({data:c.data, descricao:c.descricao||'(sem descrição)', valor:c.valor, botao:`${c.linhaDigitavel?`<button class="dash-copiar" onclick="copiarCodigoBoleto(${finance.indexOf(c)})" title="Copiar o código do boleto">🧾 Código</button>`:''}<button class="dash-pagar-btn" onclick="dashContaPaga('${c.id}')">✓ Paga</button>`})),
+      ...fornPendentes.filter(l=>String(l.data||'').slice(0,10)<=limite)
+        .map(l=>({data:l.data, descricao:'Fornecedor: '+l.fornecedor+(l.descricao?(' - '+l.descricao):''), valor:l.valor, botao:`<button class="dash-pagar-btn" onclick="marcarParcelaFornecedorPaga('${l.id}').then(()=>atualizarDashboard())">✓ Paga</button>`}))
+    ].sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+    set('dashTotalContasHoje', 'Vencidas, hoje e próximos 7 dias · Total: '+moeda(lista.reduce((t,c)=>t+Number(c.valor||0),0)));
+    dashTabelaContasHoje.innerHTML = lista.length ? lista.map(c=>{
+      const d=String(c.data||'').slice(0,10), venc=d<hoje, eHoje=d===hoje;
+      return `<tr><td class="${venc?'dash-venc':''}">${eHoje?'<b>Hoje</b>':dataBR(d)}${venc?'<br><small>vencida</small>':''}</td><td>${escapeHtml(c.descricao)}</td><td>${moeda(c.valor)}</td><td style="text-align:right;white-space:nowrap">${c.botao}</td></tr>`;
+    }).join('') : '<tr><td colspan="4" class="muted">Nenhuma conta para pagar nos próximos 7 dias. ✓</td></tr>';
   }
 }
 
@@ -7386,7 +7403,7 @@ function renderBarraMeses(){
   const cont=document.getElementById('cpMesesBarra');
   if(!cont)return;
   const atual=mesAtualISO();
-  if(!window.mesSelecionadoFinanceiro) window.mesSelecionadoFinanceiro=atual;
+  if(!window.mesSelecionadoFinanceiro) window.mesSelecionadoFinanceiro='apagar';
 
   const mesesComConta=new Set([...finance.map(c=>c.data), ...saidas.filter(x=>x.origem!=='ContaPaga'&&x.origem!=='DividaFornecedor').map(x=>x.data)].map(d=>String(d||'').slice(0,7)).filter(Boolean));
   mesesComConta.add(atual);
@@ -7395,7 +7412,8 @@ function renderBarraMeses(){
   const futurosOuAtual=[...mesesComConta].filter(m=>m>=_lim).sort();
   const temAntigas=[...mesesComConta].some(m=>m<_lim);
 
-  let html='';
+  const _pend=finance.filter(c=>{ const st=statusAutomaticoConta(c); return st!=='Pago' && st!=='Cancelada'; }).length + dividasFornecedores.filter(l=>!l.pago).length;
+  let html=`<button class="cp-mes-card cp-mes-apagar ${!window.cpFiltroData && window.mesSelecionadoFinanceiro==='apagar'?'ativo':''}" onclick="selecionarMesFinanceiro('apagar')">📌 A pagar <b>${_pend}</b></button>`;
   if(temAntigas){
     const ativo = !window.cpFiltroData && window.mesSelecionadoFinanceiro==='antigas';
     html += `<button class="cp-mes-card ${ativo?'ativo':''}" onclick="selecionarMesFinanceiro('antigas')">Contas Antigas</button>`;
@@ -7467,7 +7485,7 @@ function _linhaContaHtml(c,i){
   const tags=[c.tipo&&c.tipo!=='Variável'?`<span class="cp-tag">${escapeHtml(c.tipo)}</span>`:'', parcela?`<span class="cp-tag">Parcela ${escapeHtml(parcela)}</span>`:'', c.linhaDigitavel?`<span class="cp-tag cp-tag-bol" title="Clique para copiar o código" onclick="copiarCodigoBoleto(${i})">🧾 Boleto</span>`:''].join('');
   return `<tr class="cp-linha ${classe}">
       <td class="cp-venc"><b>${c.data?dataBR(c.data):'—'}</b>${_cpVencTexto(c.data,pago)}</td>
-      <td><div class="ls-nome">${escapeHtml(c.descricao||'(sem descrição)')} ${tags}</div>${sub?`<small class="ls-sub">${sub}</small>`:''}${pago&&c.pagamento?`<small class="ls-sub">Pago em ${dataBR(c.pagamento.data)}${c.pagamento.forma?' · '+escapeHtml(c.pagamento.forma):''}</small>`:''}</td>
+      <td><div class="ls-nome">${escapeHtml(c.descricao||'(sem descrição)')} ${tags}</div>${sub?`<small class="ls-sub">${sub}</small>`:''}${c.linhaDigitavel&&!pago?`<div class="cp-codigo"><code>${escapeHtml(_fmtLinhaDigitavel(c.linhaDigitavel))}</code><button onclick="copiarCodigoBoleto(${i})">Copiar</button></div>`:''}${c.obs?`<small class="ls-sub">📝 ${escapeHtml(c.obs)}</small>`:''}${pago&&c.pagamento?`<small class="ls-sub">Pago em ${dataBR(c.pagamento.data)}${c.pagamento.forma?' · '+escapeHtml(c.pagamento.forma):''}</small>`:''}</td>
       <td class="cp-valor">${Number(c.valor||0)>0?moeda(c.valor):'<span class="ls-sub">sem valor</span>'}</td>
       <td><span class="badge ${cor}">${st}</span></td>
       <td class="ls-acoes">
@@ -7554,7 +7572,8 @@ function renderFinanceiro(){
   const mostrarSaidas=document.getElementById('cpMostrarSaidas')?.checked||false;
   const mostrarEntradas=document.getElementById('cpMostrarEntradas')?.checked||false;
   const filtroData=window.cpFiltroData;
-  let modoAntigas = (!filtroData && window.mesSelecionadoFinanceiro==='antigas');
+  const modoAPagar = (!filtroData && window.mesSelecionadoFinanceiro==='apagar');
+  let modoAntigas = (!filtroData && (window.mesSelecionadoFinanceiro==='antigas' || modoAPagar));
 
   // mesmo critério de período usado para contas, entradas e saídas — assim o filtro do
   // calendário (data específica, período, mês ou "antigas") vale pra tudo junto.
@@ -7565,6 +7584,7 @@ function renderFinanceiro(){
       if(filtroData.tipo==='periodo') return d && d>=filtroData.inicio && d<=filtroData.fim;
       return true;
     }
+    if(window.mesSelecionadoFinanceiro==='apagar') return true; // todas as datas; o filtro de "pendente" é feito na lista
     if(window.mesSelecionadoFinanceiro==='antigas'){
       const atual=mesAtualISO();
       const m=d.slice(0,7);
@@ -7577,6 +7597,8 @@ function renderFinanceiro(){
   let tituloPeriodo;
   if(filtroData){
     tituloPeriodo = filtroData.tipo==='data' ? ('Contas de '+dataBR(filtroData.valor)) : ('Contas de '+dataBR(filtroData.inicio)+' até '+dataBR(filtroData.fim));
+  } else if(modoAPagar){
+    tituloPeriodo = 'Tudo que falta pagar';
   } else if(modoAntigas){
     tituloPeriodo = 'Contas antigas';
   } else {
@@ -7585,9 +7607,10 @@ function renderFinanceiro(){
     tituloPeriodo = lbl.charAt(0).toUpperCase()+lbl.slice(1);
   }
 
-  const periodoContas = finance.filter(c=>_dentroDoPeriodo(c.data));
+  const _pendente=c=>{ const st=statusAutomaticoConta(c); return st!=='Pago' && st!=='Cancelada'; };
+  const periodoContas = finance.filter(c=>_dentroDoPeriodo(c.data) && (!modoAPagar || _pendente(c)));
   // o que saiu da conta sem ser conta cadastrada (extrato e saídas avulsas) — aparece no mês junto com as contas
-  const saidasDoPeriodoCp = saidas.filter(x=>x.origem!=='ContaPaga' && x.origem!=='DividaFornecedor' && _dentroDoPeriodo(x.data));
+  const saidasDoPeriodoCp = modoAPagar ? [] : saidas.filter(x=>x.origem!=='ContaPaga' && x.origem!=='DividaFornecedor' && _dentroDoPeriodo(x.data));
   const totalSaiuCp = mostrarSaidas ? saidasDoPeriodoCp.reduce((t,x)=>t+Number(x.valor||0),0) : 0;
 
   const totalListado = periodoContas.reduce((s,c)=>s+Number(c.valor||0),0) + totalSaiuCp;
@@ -7630,14 +7653,14 @@ function renderFinanceiro(){
       itensVisiveis.push({data:c.data, tipoLinha:'conta', ref:c, idx:finance.indexOf(c)});
     });
     dividasFornecedores.filter(l=>_dentroDoPeriodo(l.data)).forEach(l=>{
-      if(!mostrarPagas && l.pago) return;
+      if((!mostrarPagas || modoAPagar) && l.pago) return;
       if(filtroCategoria) return; // lançamentos de fornecedor não têm categoria; sai quando filtra categoria
       const desc = 'Fornecedor: '+l.fornecedor+(l.descricao?(' - '+l.descricao):'');
       if(busca && !(desc.toLowerCase().includes(busca) || String(l.fornecedor||'').toLowerCase().includes(busca))) return;
       itensVisiveis.push({data:l.data, tipoLinha:'fornecedor', ref:l});
     });
   }
-  if(mostrarEntradas){
+  if(mostrarEntradas && !modoAPagar){
     entradas.filter(e=>_dentroDoPeriodo(e.data)).forEach(e=>{
       if(busca && !String(e.descricao||'').toLowerCase().includes(busca)) return;
       itensVisiveis.push({data:e.data, tipoLinha:'entrada', ref:e});
@@ -7759,10 +7782,17 @@ async function salvarBoleto(){
   const ok=await salvarAgora();
   if(!ok) alert('ATENÇÃO: o boleto NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
 }
+function _fmtLinhaDigitavel(d){
+  d=String(d||'').replace(/\D/g,'');
+  if(d.length===47) return d.replace(/^(\d{5})(\d{5})(\d{5})(\d{6})(\d{5})(\d{6})(\d)(\d{14})$/,'$1.$2 $3.$4 $5.$6 $7 $8');
+  if(d.length===48) return d.replace(/^(\d{12})(\d{12})(\d{12})(\d{12})$/,'$1 $2 $3 $4');
+  return d;
+}
 function copiarCodigoBoleto(i){
   const c=finance[i]; if(!c||!c.linhaDigitavel) return;
   const txt=c.linhaDigitavel;
-  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>mostrarStatus&&alert('Código do boleto copiado:\n'+txt)).catch(()=>prompt('Copie o código do boleto:', txt));
+  const ok=()=>{ const t=document.createElement('div'); t.textContent='✓ Código do boleto copiado'; t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fbbf24;font-weight:800;padding:10px 18px;border-radius:10px;z-index:99999'; document.body.appendChild(t); setTimeout(()=>t.remove(),1800); };
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(ok).catch(()=>prompt('Copie o código do boleto:', txt));
 }
 
 /* ===================== EXTRATO (OFX) ===================== */
@@ -8189,6 +8219,14 @@ async function reativarConta(i){
   renderFinanceiro(window.filtroAtual||'todos'); atualizarDashboard();
   const ok=await salvarAgora();
   if(!ok) alert('ATENÇÃO: não salvou no servidor (conexão). Tente de novo.\n\n'+window._ultimoErroSalvamento);
+}
+// botão "✓ Paga" do Dashboard: marca como paga hoje, pelo valor da conta, sem abrir janela
+async function dashContaPaga(id){
+  const i=finance.findIndex(c=>String(c.id)===String(id)); const c=finance[i]; if(!c) return;
+  if(!confirm(`Confirmar que esta conta foi paga hoje?\n\n${c.descricao||''} — ${moeda(c.valor||0)}`)) return;
+  mpIndex.value=i; mpData.value=dataHojeISO(); mpValor.value=c.valor||0; mpForma.value=c.formaPagamento||(c.linhaDigitavel?'Boleto':'Pix'); mpConta.value=''; mpObs.value='Marcada como paga no Dashboard';
+  if(!mpForma.value) mpForma.value='Pix';
+  confirmarPagamentoConta();
 }
 function marcarContaPaga(i){
   const c=finance[i]; if(!c)return;
