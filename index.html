@@ -3811,11 +3811,11 @@ function nfcRender(){
     const sel='<option value="">➕ Cadastrar como item novo</option>'+opcoes.map(x=>`<option value="${x.id}" ${String(it.destino)===String(x.id)?'selected':''}>${escapeHtml(x.nome)} (${_etQtdTxt(x)})</option>`).join('');
     return `<tr>
       <td><input type="checkbox" ${it.marcado?'checked':''} onchange="nfcAtual.itens[${k}].marcado=this.checked" style="width:auto"></td>
-      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small>${(it.vImp||it.vFrete||it.vRateio)?`<small class="ls-sub" style="color:#1d4ed8">produto ${moeda(it.vProd)}${it.vImp?' + impostos '+moeda(it.vImp):''}${it.vFrete?' + frete '+moeda(it.vFrete):''}${it.vRateio?' + '+moeda(it.vRateio)+' do total da nota':''}</small>`:''}</td>
+      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small>${(it.vImp||it.vFrete||it.vRateio)?`<small class="ls-sub" style="color:#1d4ed8">produto ${moeda(it.vProd)}${it.vImp?' + impostos '+moeda(it.vImp):''}${it.vFrete?' + frete '+moeda(it.vFrete):''}${it.vRateio?(it.vRateio>0?' + '+moeda(it.vRateio):' − '+moeda(-it.vRateio))+' (ajuste do total da nota)':''}</small>`:''}</td>
       <td><div style="display:flex;gap:6px"><input type="number" min="0" step="any" value="${it.fator}" style="width:80px" onchange="nfcFator(${k},this.value)" title="Ex.: balde de 20 litros = 20 · caixa com 12 frascos de 1 litro = 12">
         <select style="width:90px" onchange="nfcAtual.itens[${k}].unidade=this.value; nfcRender()"><option value="L" ${un==='L'?'selected':''}>litros</option><option value="un." ${un!=='L'?'selected':''}>unid.</option></select></div>
         ${it.conferir?`<small style="display:block;margin-top:4px;color:#b45309;font-weight:800">⚠️ O nome não diz quantos litros vêm. Coloque aqui (ex.: 24 para caixa 24x1L, 20 para balde 20L).</small>`:`<small class="ls-sub">${it.fator!=1?'cada '+escapeHtml(it.un||'item')+' = '+String(it.fator).replace('.',',')+' '+(un==='L'?'L':'un.'):'1 para 1'}</small>`}</td>
-      <td><b>${Number(it.qtd).toLocaleString('pt-BR',{maximumFractionDigits:2})} ${un==='L'?'L':'un.'}</b></td>
+      <td><div style="display:flex;align-items:center;gap:4px"><input type="number" min="0" step="any" style="width:80px" value="${_nfcQtdEntra(it)}" onchange="nfcQtdEntra(${k},this.value)" title="Quantidade que realmente chegou/está no estoque"> ${un==='L'?'L':'un.'}</div>${_nfcQtdEntra(it)!==it.qtd?`<small class="ls-sub" style="color:#b45309;font-weight:700">nota: ${Number(it.qtd).toLocaleString('pt-BR',{maximumFractionDigits:2})}</small>`:''}</td>
       <td><b>${moeda(unit)}</b><small class="ls-sub">por ${unTxt}</small></td>
       <td><select onchange="nfcAtual.itens[${k}].destino=this.value; nfcRender()">${sel}</select>
         ${it.destino?'':`<input style="margin-top:6px" value="${escapeHtml(it.nomeNovo)}" oninput="nfcAtual.itens[${k}].nomeNovo=this.value" placeholder="Nome no estoque">`}</td>
@@ -3824,12 +3824,19 @@ function nfcRender(){
 }
 function nfcFator(k,v){
   const it=nfcAtual.itens[k]; const f=Number(String(v).replace(',','.'))||1;
-  it.fator=f; it.conferir=false; it.qtd=+(it.qNota*f).toFixed(3); nfcRender();
+  it.fator=f; it.conferir=false; it.qtd=+(it.qNota*f).toFixed(3); delete it.qtdEntra; nfcRender();
+}
+// quantidade que entra no estoque (pode ser diferente da nota: chegou menos, já usou, etc.) — o custo por unidade continua o da nota
+function _nfcQtdEntra(it){ return (it.qtdEntra!==undefined && it.qtdEntra!==null) ? it.qtdEntra : it.qtd; }
+function nfcQtdEntra(k,v){
+  const it=nfcAtual.itens[k]; const n=Number(String(v).replace(',','.'));
+  if(String(v).trim()==='' || isNaN(n) || n<0) delete it.qtdEntra; else it.qtdEntra=+n.toFixed(3);
+  nfcRender();
 }
 function nfcFechar(){ document.getElementById('modalNFCompraOverlay').classList.remove('aberto'); nfcAtual=null; }
 async function nfcConfirmar(){
   const nf=nfcAtual; if(!nf) return;
-  const sel=nf.itens.filter(it=>it.marcado && it.qtd>0);
+  const sel=nf.itens.filter(it=>it.marcado && it.qtd>0 && _nfcQtdEntra(it)>0);
   if(!sel.length){ alert('Nenhum produto marcado.'); return; }
   const margemTxt=String(document.getElementById('nfcMargem').value||'').trim();
   const margem = margemTxt==='' ? null : Number(margemTxt);
@@ -3841,7 +3848,7 @@ async function nfcConfirmar(){
     const cod={cnpj:nf.cnpj, cod:it.cod, fator:it.fator, unidade:it.unidade||'un.'};
     let pe = it.destino ? estoque.find(x=>String(x.id)===String(it.destino)) : null;
     if(pe){
-      pe.quantidade=Number(pe.quantidade||0)+it.qtd;
+      pe.quantidade=Number(pe.quantidade||0)+_nfcQtdEntra(it);
       pe.custo=+unit.toFixed(2);
       if(!pe.fornecedor) pe.fornecedor=nf.fornecedor;
       if(it.ean && !pe.ean) pe.ean=it.ean;
@@ -3853,11 +3860,11 @@ async function nfcConfirmar(){
       somados++;
     } else {
       pe={id:Date.now()+Math.floor(Math.random()*1000000), tipo:'Peça', nome:(it.nomeNovo||it.nome).trim(), categoria:'', fornecedor:nf.fornecedor,
-          custo:+unit.toFixed(2), venda: margem!=null ? +(unit*(1+margem/100)).toFixed(2) : 0, quantidade:it.qtd, minimo:0, unidade:it.unidade||'un.',
+          custo:+unit.toFixed(2), venda: margem!=null ? +(unit*(1+margem/100)).toFixed(2) : 0, quantidade:_nfcQtdEntra(it), minimo:0, unidade:it.unidade||'un.',
           obs:'Cadastrado pela NF '+(nf.numero||''), ean:it.ean||'', codigosFornecedor: it.cod?[cod]:[]};
       estoque.push(pe); novos++;
     }
-    registro.push({estoqueId:pe.id, nome:pe.nome, qtd:it.qtd, custo:+unit.toFixed(2)});
+    registro.push({estoqueId:pe.id, nome:pe.nome, qtd:_nfcQtdEntra(it), qtdNota:it.qtd, custo:+unit.toFixed(2)});
   });
   if(lancarContas){
     nf.dups.forEach((d,k)=>{
