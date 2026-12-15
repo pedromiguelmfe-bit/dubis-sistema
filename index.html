@@ -643,6 +643,15 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .cf-produtos{display:flex;flex-direction:column;gap:6px}
 .cf-prod{display:flex;justify-content:space-between;gap:10px;background:#f9fafb;border:1px solid #eef0f3;border-radius:10px;padding:8px 12px;font-size:13.5px}
 .cf-prod small{color:#6b7280}
+.fs-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.fs-nav{display:flex;align-items:center;gap:8px}
+.fs-nav button{padding:6px 12px}
+.fs-tab{width:100%;border-collapse:collapse;font-size:13.5px}
+.fs-tab th{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#9ca3af;text-align:left;padding:6px 8px;border-bottom:1px solid #eef0f3}
+.fs-tab td{padding:8px;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+.fs-tab input{max-width:130px;padding:7px 9px}
+.fs-tab tfoot td{font-weight:800;background:#f9fafb}
+.fs-sug{font-size:11.5px;color:#6b7280}
 .et-conv{margin-top:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f}
 .et-compras{background:#fff;border:1px solid #e6e8ec;border-radius:16px;padding:14px 18px;margin-top:16px}
 .et-compras h4{margin:0 0 8px;font-size:14px}
@@ -2159,8 +2168,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 
   <div class="panel" id="produtividadeFuncionarioPanel" style="display:none;box-shadow:none;border:0;border-top:1px solid #eef0f3;border-radius:0;padding:16px 0 0;margin:16px 0 0">
-    <h3>Produtividade</h3>
-    <p class="muted">Calculado automaticamente a partir dos itens "Lavagem de Veículo" e "Mão de Obra Mecânica" nas Ordens de Serviço concluídas em que este funcionário foi marcado como responsável. Os indicadores de semana e mês são sempre da semana/mês atual — reiniciam sozinhos, sem precisar zerar nada na mão.</p>
+    <div class="fs-cab">
+      <h3 style="margin:0">Serviços da semana</h3>
+      <div class="fs-nav"><button class="gray" onclick="fsSemana(-1)">◀</button><b id="fsSemanaTxt"></b><button class="gray" onclick="fsSemana(1)">▶</button></div>
+    </div>
+    <p class="muted" style="margin:6px 0 10px">Os serviços (OS) em que ele foi colocado na equipe, pela data de aprovação. Coloque em <b>Valor dele</b> quanto é a mão de obra dele em cada serviço — peças não entram. Em branco, o sistema usa a sugestão (itens "Mão de Obra Mecânica"/"Lavagem de Veículo" × a % dele na equipe).</p>
+    <div id="fsLista"></div>
+    <h3 style="margin-top:22px">Produtividade</h3>
     <div class="cp-cards" style="grid-template-columns:repeat(2,1fr)">
       <div class="cp-card c-verde"><small>Total produzido em serviços (geral)</small><div class="cp-val" id="pfTotalProduzido">R$ 0,00</div><div class="cp-qtd" id="pfTotalQtd">0 serviços</div></div>
       <div class="cp-card c-preto"><small>Já recebeu (pagamentos pagos)</small><div class="cp-val" id="pfRecebido">R$ 0,00</div></div>
@@ -2941,7 +2955,35 @@ function _recebidoFuncionario(funcId){
 function _faltaReceberFuncionario(funcId){
   return _pagamentosSemanaisDoFuncionario(funcId).filter(c=>c.status!=='Pago').reduce((s,c)=>s+Number(c.valor||0),0);
 }
+// O funcionário participou deste serviço? (equipe da aprovação ou item marcado com ele)
+function _funcParticipa(s, funcId){
+  if(Array.isArray(s.equipe) && s.equipe.some(e=>String(e.funcionarioId)===String(funcId))) return true;
+  return (s.items||[]).some(it=>String(it.funcionarioId||'')===String(funcId));
+}
+// valor sugerido (pelos itens "Mão de Obra Mecânica"/"Lavagem de Veículo" e a % da equipe)
+function _valorSugeridoFunc(s, funcId){
+  let v=0; (s.items||[]).forEach(it=>{ if(!_ehItemProdutividade(it.desc)) return; const fr=_fracaoItemFuncionario(s,it,funcId); if(fr>0) v+=Number(it.qtd||0)*Number(it.valor||0)*fr; });
+  return v;
+}
+// quanto do serviço é do funcionário: o valor que você digitou; se não digitou, a sugestão
+function _valorFuncNoServico(s, funcId){
+  const m=s.maoObraFunc && s.maoObraFunc[String(funcId)];
+  if(m!==undefined && m!==null && m!=='') return {valor:Number(m)||0, definido:true};
+  return {valor:_valorSugeridoFunc(s, funcId), definido:false};
+}
+function _dataServicoFunc(s){ return String(s.dataAprovacao||s.data||s.createdAt||'').slice(0,10); }
+function _servicosDoFuncionario(funcId, ini, fim){
+  const out=[];
+  servicosConcluidos.forEach(s=>{ const d=_dataServicoFunc(s); if((!ini||d>=ini)&&(!fim||d<=fim) && _funcParticipa(s,funcId)) out.push({s, tipo:'concluido', data:d}); });
+  serviceOrders.forEach(s=>{ const d=_dataServicoFunc(s); if((!ini||d>=ini)&&(!fim||d<=fim) && _funcParticipa(s,funcId)) out.push({s, tipo:'os', data:d}); });
+  return out.sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+}
 function _producaoTotalFuncionario(funcId){
+  let valor=0, qtd=0;
+  _servicosDoFuncionario(funcId).forEach(x=>{ valor+=_valorFuncNoServico(x.s,funcId).valor; qtd++; });
+  return {valor, qtd};
+}
+function _producaoTotalFuncionarioAntigo(funcId){
   let valor=0, qtd=0;
   servicosConcluidos.forEach(s=>{
     (s.items||[]).forEach(it=>{
@@ -2956,6 +2998,9 @@ function _producaoTotalFuncionario(funcId){
   return {valor, qtd};
 }
 function _servicosExecutadosPorFuncionario(funcId){
+  return _servicosDoFuncionario(funcId).map(x=>({data:x.data, quoteId:x.s.quoteId, cliente:x.s.cliente, veiculo:x.s.veiculo, placa:x.s.placa, item:_resumoServicosOS(x.s), valor:_valorFuncNoServico(x.s,funcId).valor}));
+}
+function _servicosExecutadosPorFuncionarioAntigo(funcId){
   const linhas=[];
   servicosConcluidos.forEach(s=>{
     (s.items||[]).forEach(it=>{
@@ -2981,6 +3026,11 @@ function _fimSemanaISO(inicioISO){
 }
 function _producaoFuncionarioPeriodo(funcId, inicioISO, fimISO){
   let valor=0, qtd=0;
+  _servicosDoFuncionario(funcId, inicioISO, fimISO).forEach(x=>{ valor+=_valorFuncNoServico(x.s,funcId).valor; qtd++; });
+  return {valor, qtd};
+}
+function _producaoFuncionarioPeriodoAntigo(funcId, inicioISO, fimISO){
+  let valor=0, qtd=0;
   servicosConcluidos.forEach(s=>{
     const d=String(s.data||'').slice(0,10);
     if(d<inicioISO || d>fimISO) return;
@@ -2995,11 +3045,57 @@ function _producaoFuncionarioPeriodo(funcId, inicioISO, fimISO){
   });
   return {valor, qtd};
 }
-function renderProdutividadeFuncionario(f){
+function _resumoServicosOS(s){
+  const its=(s.items||[]).filter(it=>!it.estoqueId || _ehItemProdutividade(it.desc)).map(it=>it.desc).filter(Boolean);
+  const txt=(its.length?its:(s.items||[]).map(it=>it.desc)).slice(0,3).join(', ');
+  return txt+((s.items||[]).length>3?'…':'');
+}
+function fsSemana(delta){
+  const base=window.__fsIni || _inicioSemanaISO(new Date());
+  const dt=new Date(base+'T00:00:00'); dt.setDate(dt.getDate()+7*delta);
+  window.__fsIni=dt.toISOString().slice(0,10);
+  const f=funcionarios.find(x=>String(x.id)===String(editingFuncId)); if(f) renderServicosSemanaFunc(f);
+}
+function renderServicosSemanaFunc(f){
+  const el=document.getElementById('fsLista'); if(!el||!f) return;
+  const ini=window.__fsIni || _inicioSemanaISO(new Date()), fim=_fimSemanaISO(ini);
+  const atual=ini===_inicioSemanaISO(new Date());
+  document.getElementById('fsSemanaTxt').innerText=(atual?'Esta semana · ':'')+dataBR(ini)+' a '+dataBR(fim);
+  const lista=_servicosDoFuncionario(f.id, ini, fim);
+  if(!lista.length){ el.innerHTML='<div class="ls-sub" style="padding:10px 0">Nenhum serviço com ele na equipe nessa semana.</div>'; return; }
+  let tot=0;
+  const linhas=lista.map(x=>{
+    const s=x.s, v=_valorFuncNoServico(s,f.id), sug=_valorSugeridoFunc(s,f.id); tot+=v.valor;
+    const eq=Array.isArray(s.equipe)&&s.equipe.length>1 ? `<small class="ls-sub">equipe: ${escapeHtml(_equipeTexto(s.equipe))}</small>` : '';
+    return `<tr>
+      <td>${dataBR(x.data)}</td>
+      <td><b>${escapeHtml(s.cliente||'-')}</b> <small class="ls-sub" style="display:inline">OS #${escapeHtml(String(s.quoteId||''))}${x.tipo==='os'?' · em andamento':''}</small><small class="ls-sub">${escapeHtml([s.veiculo,s.placa].filter(Boolean).join(' '))} · ${escapeHtml(_resumoServicosOS(s))}</small>${eq}</td>
+      <td>${moeda(s.total)}</td>
+      <td><input type="number" step="0.01" min="0" value="${v.definido?v.valor:''}" placeholder="${sug>0?sug.toFixed(2):'0,00'}" onchange="fsSalvarValor('${x.tipo}','${s.quoteId}','${f.id}',this.value)">${!v.definido&&sug>0?`<div class="fs-sug">sugestão ${moeda(sug)}</div>`:''}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML=`<div style="overflow-x:auto"><table class="fs-tab"><thead><tr><th>Data</th><th>Serviço</th><th>Total da OS</th><th>Valor dele</th></tr></thead><tbody>${linhas}</tbody>
+    <tfoot><tr><td colspan="3">Total dele na semana (${lista.length} serviço${lista.length>1?'s':''})</td><td>${moeda(tot)}</td></tr></tfoot></table></div>`;
+}
+async function fsSalvarValor(tipo, quoteId, funcId, valor){
+  const lista = tipo==='os' ? serviceOrders : servicosConcluidos;
+  const s=lista.find(x=>String(x.quoteId)===String(quoteId)); if(!s) return;
+  s.maoObraFunc=s.maoObraFunc||{};
+  const antes=s.maoObraFunc[String(funcId)];
+  const novo=String(valor).trim()==='' ? undefined : (Number(valor)||0);
+  if(antes===novo) return;
+  if(novo===undefined) delete s.maoObraFunc[String(funcId)]; else s.maoObraFunc[String(funcId)]=novo;
+  const f=funcionarios.find(x=>String(x.id)===String(funcId));
+  // redesenha depois do evento (o campo que você acabou de editar ainda está em foco)
+  setTimeout(()=>{ if(f){ renderServicosSemanaFunc(f); renderProdutividadeFuncionario(f, true); } renderFuncionarios(); },0);
+  await salvarAgora();
+}
+function renderProdutividadeFuncionario(f, soNumeros){
   const painel=document.getElementById('produtividadeFuncionarioPanel');
   if(!painel)return;
   if(!f){ painel.style.display='none'; return; }
   painel.style.display='block';
+  if(!soNumeros){ window.__fsIni=_inicioSemanaISO(new Date()); renderServicosSemanaFunc(f); }
 
   const hoje=new Date();
   const inicioSemana=_inicioSemanaISO(hoje);
@@ -5634,6 +5730,7 @@ async function _finalizarOS(i, dataConclusao){
       forma: formasUsadas.length===1 ? formasUsadas[0] : 'Múltiplas formas',
       funcionario: (Array.isArray(o.equipe)&&o.equipe.length) ? _equipeTexto(o.equipe) : (func ? func.nome : ''),
       equipe: Array.isArray(o.equipe) ? JSON.parse(JSON.stringify(o.equipe)) : (o.funcionarioId?[{funcionarioId:o.funcionarioId,pct:100}]:[]),
+      maoObraFunc: o.maoObraFunc ? JSON.parse(JSON.stringify(o.maoObraFunc)) : undefined,
       items:JSON.parse(JSON.stringify(o.items||[])),
       pagamentos:JSON.parse(JSON.stringify(o.pagamentos||[])),
       parcelasAcordo:JSON.parse(JSON.stringify(o.parcelasAcordo||[])),
@@ -6037,6 +6134,7 @@ Esta ação não pode ser desfeita automaticamente.`)) return;
       pagamentos:[],
       createdAt: removido.data,
       dataAprovacao: removido.dataAprovacao||null,
+      maoObraFunc: removido.maoObraFunc ? JSON.parse(JSON.stringify(removido.maoObraFunc)) : undefined,
       equipe: Array.isArray(removido.equipe) ? JSON.parse(JSON.stringify(removido.equipe)) : []
     });
 
@@ -7641,7 +7739,7 @@ function bolLer(){
   if(r.venc) bolVenc.value=r.venc;
   const dup=finance.find(c=>String(c.linhaDigitavel||'')===r.digitos);
   info.innerHTML = `<span class="bol-ok">✓ ${r.tipo==='bancario'?'Boleto bancário · '+escapeHtml(r.bancoNome):'Conta de consumo / guia'}${r.valor>0?' · '+moeda(r.valor):''}${r.venc?' · vence '+dataBR(r.venc):' · confira o vencimento'}</span>`
-    + (dup?`<div class="bol-aviso" style="margin-top:6px">⚠ Este boleto já foi lançado: "${escapeHtml(dup.descricao||'')}" (${dataBR(dup.data)}).</div>`:'');
+    + (dup?`<div class="bol-aviso" style="margin-top:6px;background:#fef2f2;color:#991b1b;font-weight:800">⛔ Este boleto já está lançado: "${escapeHtml(dup.descricao||'')}" (vence ${dataBR(dup.data)}${dup.status==='Pago'?' · já pago':''}). Não dá para lançar de novo.</div>`:'');
   if(!bolDescricao.value && r.tipo==='bancario') bolDescricao.placeholder='Ex: Boleto '+r.bancoNome;
 }
 async function salvarBoleto(){
@@ -7649,7 +7747,10 @@ async function salvarBoleto(){
   const desc=bolDescricao.value.trim()||(r&&r.tipo==='bancario'?'Boleto '+r.bancoNome:'Boleto');
   if(!bolVenc.value){ alert('Informe o vencimento.'); return; }
   if(!Number(bolValor.value)){ alert('Informe o valor.'); return; }
-  if(r && finance.some(c=>String(c.linhaDigitavel||'')===r.digitos) && !confirm('Este boleto já foi lançado antes. Lançar de novo mesmo assim?')) return;
+  if(r){
+    const ja=finance.find(c=>String(c.linhaDigitavel||'')===r.digitos);
+    if(ja){ alert('Este boleto já está lançado: "'+(ja.descricao||'')+'" — vence '+dataBR(ja.data)+' — '+moeda(ja.valor)+(ja.status==='Pago'?' (já pago)':'')+'.\n\nO mesmo código não pode ser lançado duas vezes.'); return; }
+  }
   finance.push({id:Date.now()+Math.floor(Math.random()*100000), origem:'Boleto', status:'', descricao:desc, fornecedor:bolFornecedor.value.trim(),
     categoria:bolCategoria.value||'', valor:Number(bolValor.value), data:bolVenc.value, tipo:'Variável', formaPagamento:'Boleto', linhaDigitavel:r?r.digitos:''});
   fecharBoleto();
