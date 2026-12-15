@@ -670,6 +670,12 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .nfp-parc input{padding:5px 7px;font-size:13px}
 .nfp-total{margin-top:8px;font-weight:800;color:#166534}
 @media(max-width:950px){.nfp-grid{grid-template-columns:1fr 1fr}}
+.po-add{display:flex;gap:10px;align-items:flex-end;margin-top:12px;flex-wrap:wrap}
+.po-sug{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.15);z-index:5;max-height:260px;overflow:auto;display:none}
+.po-sug div{padding:8px 12px;cursor:pointer;border-bottom:1px solid #f3f4f6;font-size:13.5px}
+.po-sug div:hover{background:#fff7ed}
+.po-sug small{display:block;color:#6b7280}
+.po-linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f3f4f6}
 .et-conv{margin-top:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f}
 .et-compras{background:#fff;border:1px solid #e6e8ec;border-radius:16px;padding:14px 18px;margin-top:16px}
 .et-compras h4{margin:0 0 8px;font-size:14px}
@@ -1180,6 +1186,21 @@ header.topo .muted{margin-top:4px;font-size:14px}
 </div>
 
 
+
+<div class="cp-modal-overlay" id="modalPecasOSOverlay">
+  <div class="cp-modal" style="max-width:760px">
+    <h3>📦 Peças do estoque usadas nesta OS</h3>
+    <div id="poCab" class="muted" style="margin:4px 0 10px"></div>
+    <div class="tx-box" style="margin-bottom:12px">Vincular aqui <b>dá saída no estoque na hora</b>, mas <b>não muda o orçamento, a OS nem o recibo</b> do cliente — a descrição e os valores continuam iguais.</div>
+    <div id="poLista"></div>
+    <div class="po-add">
+      <div style="flex:1;position:relative"><label>Peça do estoque (nome ou código)</label><input id="poBusca" autocomplete="off" placeholder="Ex: pastilha, óleo 5W30, FO-123..." oninput="poBuscar()"><div id="poSug" class="po-sug"></div></div>
+      <div style="width:110px"><label>Quantidade</label><input id="poQtd" type="number" min="0" step="any" value="1"></div>
+      <button class="dark" onclick="poVincular()" style="align-self:flex-end">Vincular</button>
+    </div>
+    <div class="actions" style="justify-content:flex-end;margin-top:14px"><button class="gray" onclick="fecharPecasOS()">Fechar</button></div>
+  </div>
+</div>
 
 <div class="cp-modal-overlay" id="modalTaxaOverlay">
   <div class="cp-modal" style="max-width:720px">
@@ -5690,6 +5711,7 @@ function renderOS(){
           <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
             <button onclick="editarOrdemServico(${i})">Editar itens</button>
             <button onclick="abrirEquipeOS(${i})">Alterar mecânicos</button>
+            <button onclick="abrirPecasOS('${o.quoteId}')">📦 Peças do estoque${(o.pecasUsadas||[]).length?' ('+o.pecasUsadas.length+')':''}</button>
             <button onclick="abrirTaxaMaquininha('${o.quoteId}')">💳 Taxa da maquininha</button>
             <button class="ls-perigo" onclick="voltarOrdemParaOrcamento(${i})">Voltar p/ Orçamento</button>
           </div>
@@ -5797,6 +5819,67 @@ function _noPeriodoSoExtrato(data){
   return (periodosSoExtrato||[]).some(p=>d>=p.de && d<=p.ate);
 }
 function _seChave(x){ return [String(x.data||'').slice(0,10), Number(x.valor||0).toFixed(2), _itNorm(x.descricao||'').replace(/\s+/g,' ').trim(), x.contaCaixa||''].join('|'); }
+/* ===== Peças do estoque vinculadas à OS (saída no estoque sem mudar orçamento/recibo) ===== */
+function abrirPecasOS(quoteId){
+  const r=_buscarRegistroPorQuoteId(quoteId); if(!r) return;
+  window.__poQuoteId=quoteId; window.__poEscolhido=null;
+  const o=r.obj;
+  document.getElementById('poCab').innerHTML=`<b>${escapeHtml(o.cliente||'-')}</b> · OS #${escapeHtml(String(o.quoteId))} · ${escapeHtml([o.veiculo,o.placa].filter(Boolean).join(' '))}${r.tipo==='concluido'?' · concluída':''}`;
+  poBusca.value=''; poQtd.value=1; document.getElementById('poSug').style.display='none';
+  poRenderLista();
+  document.getElementById('modalPecasOSOverlay').classList.add('aberto');
+  setTimeout(()=>poBusca.focus(),60);
+}
+function fecharPecasOS(){ document.getElementById('modalPecasOSOverlay').classList.remove('aberto'); try{ renderOS(); renderConcluidos(); renderEstoque(); }catch(e){} }
+function poRenderLista(){
+  const r=_buscarRegistroPorQuoteId(window.__poQuoteId); if(!r) return;
+  const lista=r.obj.pecasUsadas||[];
+  const tot=lista.reduce((t,p)=>t+Number(p.qtd||0)*Number(p.custo||0),0);
+  document.getElementById('poLista').innerHTML = lista.length
+    ? lista.map((p,k)=>{ const pe=estoque.find(x=>String(x.id)===String(p.estoqueId)); return `<div class="po-linha"><div><b>${escapeHtml(p.nome||(pe&&pe.nome)||'-')}</b><small class="ls-sub">${Number(p.qtd).toLocaleString('pt-BR',{maximumFractionDigits:2})} ${escapeHtml(p.unidade||'un.')} · custo ${moeda(Number(p.qtd||0)*Number(p.custo||0))} · vinculado em ${dataBR(p.data)}${pe?' · restam '+_etQtdTxt(pe)+' no estoque':''}</small></div><button class="ls-b-cinza" onclick="poRemover(${k})">Desvincular</button></div>`; }).join('')+`<div class="po-linha" style="border:0"><b>Custo das peças vinculadas</b><b>${moeda(tot)}</b></div>`
+    : '<div class="ls-sub" style="padding:6px 0">Nenhuma peça vinculada ainda.</div>';
+}
+function poBuscar(){
+  const box=document.getElementById('poSug');
+  const termos=_itNorm(poBusca.value).split(/\s+/).filter(Boolean);
+  window.__poEscolhido=null;
+  if(!termos.length){ box.style.display='none'; return; }
+  const ach=estoque.filter(x=>x.tipo==='Peça' && (n=>termos.every(t=>n.includes(t)||n.includes(t.replace(/[^a-z0-9]/g,''))))(_etTextoBusca(x))).slice(0,8);
+  if(!ach.length){ box.innerHTML='<div style="cursor:default;color:#6b7280">Nenhuma peça do estoque com esse nome/código.</div>'; box.style.display='block'; return; }
+  box.innerHTML=ach.map(x=>`<div onmousedown="event.preventDefault(); poEscolher('${x.id}')"><b>${escapeHtml(x.nome)}</b><small>${_etQtdTxt(x)} no estoque${x.custo!==''&&x.custo!=null?' · custo '+moeda(x.custo):''}${_etCodigos(x).length?' · Cód. '+escapeHtml(_etCodigos(x).slice(0,2).join(' / ')):''}</small></div>`).join('');
+  box.style.display='block';
+}
+function poEscolher(id){
+  const pe=estoque.find(x=>String(x.id)===String(id)); if(!pe) return;
+  window.__poEscolhido=pe.id; poBusca.value=pe.nome; document.getElementById('poSug').style.display='none'; poQtd.focus(); poQtd.select();
+}
+async function poVincular(){
+  const r=_buscarRegistroPorQuoteId(window.__poQuoteId); if(!r) return;
+  const pe=estoque.find(x=>String(x.id)===String(window.__poEscolhido));
+  if(!pe){ alert('Escolha a peça na lista que aparece ao digitar.'); return; }
+  const q=Number(String(poQtd.value).replace(',','.'));
+  if(!(q>0)){ alert('Informe a quantidade.'); return; }
+  const tem=Number(pe.quantidade||0);
+  if(q>tem && !confirm(`O estoque mostra só ${_etQtdTxt(pe)} de ${pe.nome}. Vincular ${q} mesmo assim? (o estoque fica zerado)`)) return;
+  pe.quantidade=Math.max(0, +(tem-q).toFixed(3));
+  const o=r.obj; o.pecasUsadas=o.pecasUsadas||[];
+  o.pecasUsadas.push({id:Date.now(), estoqueId:pe.id, nome:pe.nome, qtd:q, unidade:pe.unidade||'un.', custo:Number(pe.custo||0), data:dataHojeISO()});
+  window.__poEscolhido=null; poBusca.value=''; poQtd.value=1;
+  poRenderLista();
+  const ok=await salvarAgora();
+  if(!ok) alert('ATENÇÃO: não foi salvo no servidor. Verifique a internet.');
+}
+async function poRemover(k){
+  const r=_buscarRegistroPorQuoteId(window.__poQuoteId); if(!r) return;
+  const p=(r.obj.pecasUsadas||[])[k]; if(!p) return;
+  if(!confirm(`Desvincular ${p.nome}? A quantidade (${p.qtd}) volta para o estoque.`)) return;
+  const pe=estoque.find(x=>String(x.id)===String(p.estoqueId));
+  if(pe && pe.tipo==='Peça') pe.quantidade=+(Number(pe.quantidade||0)+Number(p.qtd||0)).toFixed(3);
+  r.obj.pecasUsadas.splice(k,1);
+  poRenderLista();
+  await salvarAgora();
+}
+
 /* ===== Taxa da maquininha ===== */
 function opTaxaMostrar(){
   const w=document.getElementById('opTaxaWrap'); if(!w) return;
@@ -5974,6 +6057,7 @@ async function _finalizarOS(i, dataConclusao){
       funcionario: (Array.isArray(o.equipe)&&o.equipe.length) ? _equipeTexto(o.equipe) : (func ? func.nome : ''),
       equipe: Array.isArray(o.equipe) ? JSON.parse(JSON.stringify(o.equipe)) : (o.funcionarioId?[{funcionarioId:o.funcionarioId,pct:100}]:[]),
       maoObraFunc: o.maoObraFunc ? JSON.parse(JSON.stringify(o.maoObraFunc)) : undefined,
+      pecasUsadas: Array.isArray(o.pecasUsadas) ? JSON.parse(JSON.stringify(o.pecasUsadas)) : undefined,
       items:JSON.parse(JSON.stringify(o.items||[])),
       pagamentos:JSON.parse(JSON.stringify(o.pagamentos||[])),
       parcelasAcordo:JSON.parse(JSON.stringify(o.parcelasAcordo||[])),
@@ -6211,6 +6295,7 @@ function renderConcluidos(){
         <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
           <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
             <button onclick="scAlterarData(${s.id})">Alterar data de conclusão</button>
+            <button onclick="abrirPecasOS('${s.quoteId}')">📦 Peças do estoque${(s.pecasUsadas||[]).length?' ('+s.pecasUsadas.length+')':''}</button>
             <button onclick="abrirTaxaMaquininha('${s.quoteId}')">💳 Taxa da maquininha</button>
             <button onclick="reabrirParaOS(${s.id})">Reabrir p/ OS</button>
             <button class="ls-perigo" onclick="reabrirParaOrcamento(${s.id})">Voltar p/ Orçamento</button>
@@ -6378,6 +6463,7 @@ Esta ação não pode ser desfeita automaticamente.`)) return;
       createdAt: removido.data,
       dataAprovacao: removido.dataAprovacao||null,
       maoObraFunc: removido.maoObraFunc ? JSON.parse(JSON.stringify(removido.maoObraFunc)) : undefined,
+      pecasUsadas: Array.isArray(removido.pecasUsadas) ? JSON.parse(JSON.stringify(removido.pecasUsadas)) : undefined,
       equipe: Array.isArray(removido.equipe) ? JSON.parse(JSON.stringify(removido.equipe)) : []
     });
 
