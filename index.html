@@ -8248,6 +8248,23 @@ function _bolData(fator){
   const hoje=new Date(dataHojeISO()+'T12:00:00');
   return Math.abs(new Date(c2+'T12:00:00')-hoje) < Math.abs(new Date(c1+'T12:00:00')-hoje) ? c2 : c1;
 }
+// Converte o CÓDIGO DE BARRAS (44 números) na LINHA DIGITÁVEL (47 bancário / 48 contas de consumo),
+// que é o que os apps de banco aceitam quando você cola. Se já for linha digitável, devolve igual.
+function _mod10(n){ let s=0, p=2; for(let i=n.length-1;i>=0;i--){ let x=Number(n[i])*p; s+= x>9 ? Math.floor(x/10)+x%10 : x; p=p===2?1:2; } return String((10-(s%10))%10); }
+function _mod11Conc(n){ let s=0, p=2; for(let i=n.length-1;i>=0;i--){ s+=Number(n[i])*p; p=p===9?2:p+1; } const r=s%11; return (r===0||r===1)?'0':String(11-r); }
+function _barrasParaLinha(cod){
+  const d=String(cod||'').replace(/\D/g,'');
+  if(d.length!==44) return d;
+  if(d[0]!=='8'){
+    const livre=d.slice(19);
+    const c1=d.slice(0,4)+livre.slice(0,5), c2=livre.slice(5,15), c3=livre.slice(15,25);
+    return c1+_mod10(c1)+c2+_mod10(c2)+c3+_mod10(c3)+d[4]+d.slice(5,19);
+  }
+  const usa10=['6','7'].includes(d[2]);
+  let out=''; for(let k=0;k<4;k++){ const b=d.slice(k*11,k*11+11); out+=b+(usa10?_mod10(b):_mod11Conc(b)); }
+  return out;
+}
+function _mesmoBoleto(a,b){ return !!a && !!b && _barrasParaLinha(a)===_barrasParaLinha(b); }
 function lerLinhaDigitavel(txt){
   const d=String(txt||'').replace(/\D/g,'');
   if(d.length===47){ // boleto bancário
@@ -8283,7 +8300,7 @@ function bolLer(){
   if(!r){ info.innerHTML=`<span class="bol-aviso">${d.length} números — o código do boleto tem 47 (bancário) ou 48 (água, luz, guias).</span>`; return; }
   if(r.valor>0) bolValor.value=r.valor.toFixed(2);
   if(r.venc) bolVenc.value=r.venc;
-  const dup=finance.find(c=>String(c.linhaDigitavel||'')===r.digitos);
+  const dup=finance.find(c=>_mesmoBoleto(c.linhaDigitavel, r.digitos));
   info.innerHTML = `<span class="bol-ok">✓ ${r.tipo==='bancario'?'Boleto bancário · '+escapeHtml(r.bancoNome):'Conta de consumo / guia'}${r.valor>0?' · '+moeda(r.valor):''}${r.venc?' · vence '+dataBR(r.venc):' · confira o vencimento'}</span>`
     + (dup?`<div class="bol-aviso" style="margin-top:6px;background:#fef2f2;color:#991b1b;font-weight:800">⛔ Este boleto já está lançado: "${escapeHtml(dup.descricao||'')}" (vence ${dataBR(dup.data)}${dup.status==='Pago'?' · já pago':''}). Não dá para lançar de novo.</div>`:'');
   if(!bolDescricao.value && r.tipo==='bancario') bolDescricao.placeholder='Ex: Boleto '+r.bancoNome;
@@ -8294,11 +8311,11 @@ async function salvarBoleto(){
   if(!bolVenc.value){ alert('Informe o vencimento.'); return; }
   if(!Number(bolValor.value)){ alert('Informe o valor.'); return; }
   if(r){
-    const ja=finance.find(c=>String(c.linhaDigitavel||'')===r.digitos);
+    const ja=finance.find(c=>_mesmoBoleto(c.linhaDigitavel, r.digitos));
     if(ja){ alert('Este boleto já está lançado: "'+(ja.descricao||'')+'" — vence '+dataBR(ja.data)+' — '+moeda(ja.valor)+(ja.status==='Pago'?' (já pago)':'')+'.\n\nO mesmo código não pode ser lançado duas vezes.'); return; }
   }
   finance.push({id:Date.now()+Math.floor(Math.random()*100000), origem:'Boleto', status:'', descricao:desc, fornecedor:bolFornecedor.value.trim(),
-    categoria:bolCategoria.value||'', valor:Number(bolValor.value), data:bolVenc.value, tipo:'Variável', formaPagamento:'Boleto', linhaDigitavel:r?r.digitos:''});
+    categoria:bolCategoria.value||'', valor:Number(bolValor.value), data:bolVenc.value, tipo:'Variável', formaPagamento:'Boleto', linhaDigitavel:r?_barrasParaLinha(r.digitos):''});
   fecharBoleto();
   window.mesSelecionadoFinanceiro=bolVenc.value.slice(0,7);
   renderFinanceiro(); atualizarDashboard();
@@ -8306,14 +8323,14 @@ async function salvarBoleto(){
   if(!ok) alert('ATENÇÃO: o boleto NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
 }
 function _fmtLinhaDigitavel(d){
-  d=String(d||'').replace(/\D/g,'');
+  d=_barrasParaLinha(d);
   if(d.length===47) return d.replace(/^(\d{5})(\d{5})(\d{5})(\d{6})(\d{5})(\d{6})(\d)(\d{14})$/,'$1.$2 $3.$4 $5.$6 $7 $8');
   if(d.length===48) return d.replace(/^(\d{12})(\d{12})(\d{12})(\d{12})$/,'$1 $2 $3 $4');
   return d;
 }
 function copiarCodigoBoleto(i){
   const c=finance[i]; if(!c||!c.linhaDigitavel) return;
-  const txt=c.linhaDigitavel;
+  const txt=_barrasParaLinha(c.linhaDigitavel); // sempre a linha digitável (47/48 números), que o banco aceita colar
   const ok=()=>{ const t=document.createElement('div'); t.textContent='✓ Código do boleto copiado'; t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fbbf24;font-weight:800;padding:10px 18px;border-radius:10px;z-index:99999'; document.body.appendChild(t); setTimeout(()=>t.remove(),1800); };
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(ok).catch(()=>prompt('Copie o código do boleto:', txt));
 }
