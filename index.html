@@ -711,6 +711,11 @@ header.topo .muted{margin-top:4px;font-size:14px}
 #itSugBox .it-sug .it-q{font-size:12px;font-weight:800;white-space:nowrap;color:#047857}
 #itSugBox .it-sug .it-q.zero{color:#b91c1c}
 #itSugBox .it-sug-topo{padding:6px 12px;font-size:11px;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.04em;background:#fafafa}
+#itSugBox .it-ult{padding:5px 12px;cursor:pointer;font-size:12px;color:#4b5563;display:flex;justify-content:space-between;gap:10px;border-top:1px dashed #e5e7eb}
+#itSugBox .it-ult:hover{background:#f5f3ff}
+#itSugBox .it-ult b{color:#6d28d9;white-space:nowrap}
+.et-ult td{background:#faf5ff;font-size:12.5px;color:#4b5563;padding:8px 12px!important}
+.et-ult b{color:#6d28d9}
 #formOrcamento .item-row input.it-estoque{border-color:#86efac;background:#f0fdf4}
 .nfc-tabela input,.nfc-tabela select{padding:6px 8px;font-size:13px}
 .nfc-tabela td{vertical-align:top}
@@ -3482,6 +3487,32 @@ function itDescInput(el,i){
   }
   itSugAbrir(el,i);
 }
+// Últimas vendas de um item (procura nas OS e nos serviços concluídos, pela descrição) — só para consulta
+function _ultimasVendas(termos, limite){
+  if(!termos||!termos.length) return [];
+  const vistos=new Set(), out=[];
+  [...(serviceOrders||[]), ...(servicosConcluidos||[])].forEach(r=>{
+    if(!r || r.fiadoAvulso) return;
+    const data=String(r.dataAprovacao||r.data||r.createdAt||'').slice(0,10);
+    (r.items||[]).forEach(it=>{
+      const v=Number(it.valor||0); if(!(v>0) || !it.desc) return;
+      const n=_itNorm(it.desc), nc=n.replace(/[^a-z0-9]/g,'');
+      if(!termos.every(t=>n.includes(t) || nc.includes(t.replace(/[^a-z0-9]/g,'')))) return;
+      const k=String(r.quoteId||r.id)+'|'+n; if(vistos.has(k)) return; vistos.add(k);
+      out.push({desc:it.desc, valor:v, qtd:Number(it.qtd||1), data, cliente:r.cliente||'', placa:r.placa||'', valorBruto:it.valorBruto});
+    });
+  });
+  return out.sort((a,b)=>b.data.localeCompare(a.data)).slice(0, limite||3);
+}
+function _ultVendaTxt(u){ return (u.data?dataBR(u.data):'s/ data')+' · '+escapeHtml(u.desc)+(u.qtd>1?' ('+u.qtd.toLocaleString('pt-BR')+'x)':'')+(u.placa||u.cliente?' · '+escapeHtml(u.placa||u.cliente):''); }
+function itSugUltima(k){
+  const st=window._itSug; if(!st) return; const u=(st.ult||[])[k]; const it=currentItems[st.i];
+  itSugFechar(); if(!it||!u) return;
+  it.desc=u.desc; it.valor=u.valor; delete it.estoqueId;
+  if(u.valorBruto!==''&&u.valorBruto!=null&&!(Number(it.valorBruto)>0)) it.valorBruto=u.valorBruto;
+  if(!it.qtd) it.qtd=1;
+  renderItens(); atualizarTotalAtual();
+}
 function itSugAbrir(el,i){
   const box=_itSugBox();
   const termos=_itNorm(el.value).split(/\s+/).filter(Boolean);
@@ -3489,15 +3520,17 @@ function itSugAbrir(el,i){
   const achados=estoque.filter(x=>{ const n=_etTextoBusca(x); return termos.every(t=>n.includes(t) || n.includes(t.replace(/[^a-z0-9]/g,''))); })
     .sort((a,b)=>(a.tipo===b.tipo?0:(a.tipo==='Peça'?-1:1)) || String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}))
     .slice(0,8);
-  if(!achados.length){ itSugFechar(); return; }
-  window._itSug={i, ids:achados.map(x=>x.id), ativo:0};
-  box.innerHTML='<div class="it-sug-topo">Do estoque — ou continue digitando para um item livre</div>'+achados.map((x,k)=>{
+  const ult=_ultimasVendas(termos,3);
+  if(!achados.length && !ult.length){ itSugFechar(); return; }
+  window._itSug={i, ids:achados.map(x=>x.id), ativo:0, ult};
+  box.innerHTML=(achados.length?'<div class="it-sug-topo">Do estoque — ou continue digitando para um item livre</div>':'')+achados.map((x,k)=>{
     const custo=(x.custo!==''&&x.custo!=null)?'Pago '+moeda(x.custo)+(x.unidade==='L'?' o litro':''):'sem custo';
     const venda=Number(x.venda||0)>0?' · Venda '+moeda(x.venda):'';
     const q = x.tipo==='Peça' ? `<span class="it-q ${Number(x.quantidade||0)<=0?'zero':''}">${_etQtdTxt(x)}</span>` : '<span class="it-q" style="color:#6b7280">serviço</span>';
     const cods=_etCodigos(x);
     return `<div class="it-sug ${k===0?'ativo':''}" onmousedown="event.preventDefault(); itSugEscolher('${x.id}')"><div><b>${escapeHtml(x.nome||'')}</b><small>${custo}${venda}${x.fornecedor?' · '+escapeHtml(x.fornecedor):''}${cods.length?' · Cód. '+escapeHtml(cods.slice(0,2).join(' / ')):''}</small></div>${q}</div>`;
-  }).join('');
+  }).join('')
+  + (ult.length ? '<div class="it-sug-topo">Vendido da última vez</div>'+ult.map((u,k)=>`<div class="it-ult" title="Clique para usar essa descrição e esse valor" onmousedown="event.preventDefault(); itSugUltima(${k})"><span>${_ultVendaTxt(u)}</span><b>${moeda(u.valor)}</b></div>`).join('') : '');
   const r=el.getBoundingClientRect();
   box.style.left=r.left+'px'; box.style.top=(r.bottom+4)+'px'; box.style.width=Math.max(r.width,360)+'px';
   box.style.display='block';
@@ -3507,6 +3540,7 @@ function itSugTecla(ev,i){
   const st=window._itSug; const box=document.getElementById('itSugBox');
   if(!st || !box || box.style.display==='none') return;
   const itens=box.querySelectorAll('.it-sug');
+  if(!itens.length){ if(ev.key==='Escape') itSugFechar(); return; }
   if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
     ev.preventDefault();
     st.ativo=(st.ativo+(ev.key==='ArrowDown'?1:-1)+itens.length)%itens.length;
@@ -3919,8 +3953,9 @@ function renderEstoque(){
     if(filtro==='zerado') return st==='zerado';
     return true;
   }).sort((a,b)=>(a.tipo===b.tipo?0:(a.tipo==='Peça'?-1:1)) || String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}));
+  const ultHtml=(()=>{ const u=_ultimasVendas(termos,3); return u.length?`<tr class="et-ult"><td colspan="7">🏷 <b>Vendido da última vez:</b> ${u.map(x=>_ultVendaTxt(x)+' — <b>'+moeda(x.valor)+'</b>').join(' &nbsp;|&nbsp; ')}</td></tr>`:''; })();
   if(itens.length===0){
-    lista.innerHTML=`<tr><td colspan="7" class="ls-vazio">${estoque.length?'Nenhum item encontrado para esse filtro.':'Nenhum item cadastrado ainda. Use “+ Novo item” ou dê entrada pela nota de compra.'}</td></tr>`;
+    lista.innerHTML=`<tr><td colspan="7" class="ls-vazio">${estoque.length?'Nenhum item encontrado para esse filtro.':'Nenhum item cadastrado ainda. Use “+ Novo item” ou dê entrada pela nota de compra.'}</td></tr>`+ultHtml;
     return;
   }
   let grupo=null; const partes=[];
@@ -3951,7 +3986,7 @@ function renderEstoque(){
       </td>
     </tr>`);
   });
-  lista.innerHTML=partes.join('');
+  lista.innerHTML=partes.join('')+ultHtml;
 }
 
 /* ===== Entrada no estoque pela nota fiscal de compra (XML da NF-e) ===== */
