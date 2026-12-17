@@ -711,8 +711,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
 #itSugBox .it-sug .it-q{font-size:12px;font-weight:800;white-space:nowrap;color:#047857}
 #itSugBox .it-sug .it-q.zero{color:#b91c1c}
 #itSugBox .it-sug-topo{padding:6px 12px;font-size:11px;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.04em;background:#fafafa}
-#itSugBox .it-ult{padding:5px 12px;cursor:pointer;font-size:12px;color:#4b5563;display:flex;justify-content:space-between;gap:10px;border-top:1px dashed #e5e7eb}
-#itSugBox .it-ult:hover{background:#f5f3ff}
+#itSugBox .it-ult{padding:5px 12px;cursor:default;font-size:12px;color:#4b5563;display:flex;justify-content:space-between;gap:10px;border-top:1px dashed #e5e7eb}
 #itSugBox .it-ult b{color:#6d28d9;white-space:nowrap}
 .et-ult td{background:#faf5ff;font-size:12.5px;color:#4b5563;padding:8px 12px!important}
 .et-ult b{color:#6d28d9}
@@ -3530,7 +3529,7 @@ function itSugAbrir(el,i){
     const cods=_etCodigos(x);
     return `<div class="it-sug ${k===0?'ativo':''}" onmousedown="event.preventDefault(); itSugEscolher('${x.id}')"><div><b>${escapeHtml(x.nome||'')}</b><small>${custo}${venda}${x.fornecedor?' · '+escapeHtml(x.fornecedor):''}${cods.length?' · Cód. '+escapeHtml(cods.slice(0,2).join(' / ')):''}</small></div>${q}</div>`;
   }).join('')
-  + (ult.length ? '<div class="it-sug-topo">Vendido da última vez</div>'+ult.map((u,k)=>`<div class="it-ult" title="Clique para usar essa descrição e esse valor" onmousedown="event.preventDefault(); itSugUltima(${k})"><span>${_ultVendaTxt(u)}</span><b>${moeda(u.valor)}</b></div>`).join('') : '');
+  + (ult.length ? '<div class="it-sug-topo">Vendido da última vez (só para consulta)</div>'+ult.map((u,k)=>`<div class="it-ult" onmousedown="event.preventDefault()"><span>${_ultVendaTxt(u)}</span><b>${moeda(u.valor)}</b></div>`).join('') : '');
   const r=el.getBoundingClientRect();
   box.style.left=r.left+'px'; box.style.top=(r.bottom+4)+'px'; box.style.width=Math.max(r.width,360)+'px';
   box.style.display='block';
@@ -5823,7 +5822,7 @@ function renderOS(){
       <td class="ls-valor"><strong>${moeda(o.total)}</strong><div class="ls-barra"><div style="width:${pct}%"></div></div><small class="ls-sub">${saldo>0.009?'Falta '+moeda(saldo):'Pago ✓'}</small></td>
       <td><span class="badge ${cor}">${statusFin}</span></td>
       <td class="ls-acoes">
-        <button class="ls-b-escuro" onclick="gerarPDFOrdemServico(${i})" title="Ordem de Serviço (Recibo) para entregar ao cliente">🧾 Recibo</button>
+        <button class="ls-b-escuro" onclick="gerarReciboOS(${i})" title="Recibo para entregar ao cliente">🧾 Recibo</button>
         <button class="ls-b-verde" onclick="abrirLancarPagamentoOS(${i})">Receber</button>
         <button class="ls-b-concluir" onclick="abrirConcluirOS(${i})">✓ Concluir</button>
         <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
@@ -6699,6 +6698,76 @@ Esta ação não pode ser desfeita automaticamente.`)) return;
 }
 
 // Guia da Ordem de Serviço (para o cliente levar)
+// Dados fixos do cabeçalho do recibo (são dados públicos da empresa, não é senha nem chave)
+const EMPRESA_RECIBO={razao:'DUBIS AUTOCENTER LTDA', fantasia:"DUBIS SERVIÇOS AUTOMOTIVOS", cnpj:'43.078.656/0001-30',
+  endereco:'AVENIDA PARANÁ, 2184 — CURITIBA/PR', cep:'82510-000', email:'dubismecanica@gmail.com', telefone:'(41) 99919-7714', celular:'(41) 99590-8766'};
+function gerarReciboOS(i){
+  const o=serviceOrders[i]; if(!o) return;
+  const q=quotes.find(x=>x.id===o.quoteId);
+  const num=q?q.number:String(o.quoteId).slice(-4);
+  const c=clients.find(x=>String(x.id)===String(o.clientId)) || clients.find(x=>_itNorm(x.nome||'')===_itNorm(o.cliente||'')) || {};
+  const E=EMPRESA_RECIBO, esc=v=>escapeHtml(v==null?'':String(v));
+  const itens=(o.items||[]).filter(it=>it.desc||Number(it.valor||0)>0);
+  const subtotal=o.subtotal!=null?Number(o.subtotal):totalItens(itens);
+  const desconto=Number(o.desconto||0), total=Number(o.total||0);
+  const pags=(o.pagamentos||[]).slice().sort((a,b)=>String(a.data||'').localeCompare(String(b.data||'')));
+  const pago=pags.reduce((t,p)=>t+Number(p.valor||0),0), saldo=Math.max(0,total-pago);
+  const eq=Array.isArray(o.equipe)&&o.equipe.length ? _equipeTexto(o.equipe) : ((funcionarios.find(f=>String(f.id)===String(o.funcionarioId))||{}).nome||'');
+  const dataVenda=o.dataAprovacao||String(o.createdAt||'').slice(0,10);
+  const qtdTxt=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:3});
+  const linhasPag = pags.map((p,k)=>`<tr><td class="c">${k+1}</td><td>${esc(p.forma||'-')}</td><td class="c">${p.data?dataBR(String(p.data).slice(0,10)):''}</td><td class="r">${moeda(p.valor)}</td></tr>`).join('')
+    + (saldo>0.009 ? `<tr class="saldo"><td class="c">${pags.length+1}</td><td>A receber</td><td class="c"></td><td class="r">${moeda(saldo)}</td></tr>` : '');
+  const obs=[o.placa?'Placa '+o.placa:'', o.veiculo||'', o.km?'KM '+o.km:'', o.obs||''].filter(Boolean).join(' · ');
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Recibo #${esc(num)} - ${esc(o.cliente||'')}</title><style>
+    @page{size:A4;margin:10mm}
+    *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;font-size:12px}
+    .pg{max-width:760px;margin:0 auto;border:1px solid #bbb;padding:10px}
+    .top{display:flex;align-items:center;gap:24px;border-bottom:1px solid #bbb;padding-bottom:8px}
+    .top .lg{width:220px;text-align:center}
+    .top img{max-width:200px;max-height:80px;background:#0b0b0b;padding:6px;border-radius:4px}
+    .top .emp{font-size:12px;line-height:1.35;font-weight:700}
+    h1{text-align:center;font-size:22px;margin:8px 0;letter-spacing:1px}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    td,th{border:1px solid #ccc;padding:4px 6px;vertical-align:middle}
+    th{background:#f2f2f2;font-size:11.5px;text-align:left}
+    .cli td{border-color:#ddd}
+    .cli b{font-weight:700}
+    .c{text-align:center}.r{text-align:right;white-space:nowrap}
+    .sec{margin-top:8px}
+    .tit{text-align:center;font-weight:700;background:#f2f2f2;border:1px solid #ccc;border-bottom:0;padding:4px}
+    .tot td{border:0;padding:3px 6px}
+    .tot .big td{font-weight:700;font-size:13.5px;border-top:1px solid #999}
+    tr.saldo td{font-weight:700;color:#b45309}
+    .rod{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
+    .ass{margin-top:46px;text-align:center}
+    .ass div{border-top:1px solid #333;width:60%;margin:0 auto;padding-top:4px}
+  </style></head><body><div class="pg">
+    <div class="top"><div class="lg">${LOGO_SRC?`<img src="${LOGO_SRC}">`:''}</div>
+      <div class="emp">${E.razao}<br>${E.fantasia}<br>CNPJ: ${E.cnpj}<br>${E.endereco}<br>CEP: ${E.cep}<br>E-mail: ${E.email}<br>Telefone: ${E.telefone}<br>Celular: ${E.celular}</div></div>
+    <h1>RECIBO</h1>
+    <table class="cli">
+      <tr><td colspan="2"><b>Cliente:</b> ${esc(o.cliente||c.nome||'')}</td><td><b>CPF/CNPJ:</b> ${esc(c.cpf||'')}</td></tr>
+      <tr><td colspan="3"><b>Endereço:</b> ${esc(c.end||'')}</td></tr>
+      <tr><td><b>Celular:</b> ${esc(c.tel||'')}</td><td><b>E-mail:</b> ${esc(c.email||'')}</td><td><b>Veículo:</b> ${esc([o.veiculo,o.placa].filter(Boolean).join(' · '))}</td></tr>
+    </table>
+    <div class="sec"><div class="tit">PRODUTOS / SERVIÇOS &nbsp;—&nbsp; Nº Pedido: ${esc(num)}</div>
+    <table><thead><tr><th class="c" style="width:34px">Nº</th><th>Descrição</th><th class="c" style="width:60px">Qtde.</th><th class="r" style="width:100px">Vlr. Unit.</th><th class="r" style="width:110px">Sub-total</th></tr></thead>
+    <tbody>${itens.map((it,k)=>`<tr><td class="c">${k+1}</td><td>${esc(it.desc)}</td><td class="c">${qtdTxt(it.qtd)}</td><td class="r">${moeda(it.valor)}</td><td class="r">${moeda(Number(it.qtd||0)*Number(it.valor||0))}</td></tr>`).join('')}</tbody></table>
+    <table class="tot" style="margin-top:4px">
+      <tr><td>Sub-total</td><td class="r">${moeda(subtotal)}</td></tr>
+      ${desconto>0?`<tr><td>Desconto</td><td class="r">- ${moeda(desconto)}</td></tr>`:''}
+      <tr><td>Adiantamento / já pago</td><td class="r">${moeda(pago)}</td></tr>
+      <tr class="big"><td>Valor total</td><td class="r">${moeda(total)}</td></tr>
+      ${saldo>0.009?`<tr class="big"><td>Valor a pagar</td><td class="r">${moeda(saldo)}</td></tr>`:''}
+    </table></div>
+    ${linhasPag?`<div class="sec"><div class="tit">FORMA(S) DE PAGAMENTO</div><table><thead><tr><th class="c" style="width:34px">Nº</th><th>Forma de pagamento</th><th class="c" style="width:120px">Data</th><th class="r" style="width:120px">Valor</th></tr></thead><tbody>${linhasPag}</tbody></table></div>`:''}
+    <div class="rod"><div>${eq?`<b>Atendente/Mecânico:</b> ${esc(eq)}<br>`:''}${obs?`<b>Observação:</b> ${esc(obs)}`:''}</div>
+      <div class="r"><b>Data da venda:</b><br>${dataVenda?dataBR(dataVenda):''}</div></div>
+    <div class="ass"><div>Assinatura</div></div>
+  </div><script>window.onload=function(){window.print()}<\/script></body></html>`;
+  const w=window.open('','_blank'); w.document.write(html); w.document.close();
+}
 function gerarPDFOrdemServico(i){
   const o=serviceOrders[i]; if(!o) return;
   const q=quotes.find(x=>x.id===o.quoteId);
