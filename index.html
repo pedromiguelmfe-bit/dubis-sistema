@@ -716,6 +716,12 @@ header.topo .muted{margin-top:4px;font-size:14px}
 #itSugBox .it-ult b{color:#6d28d9;white-space:nowrap}
 .et-ult td{background:#faf5ff;font-size:12.5px;color:#4b5563;padding:8px 12px!important}
 .et-ult b{color:#6d28d9}
+.it-vinc{margin:-4px 0 8px 4px;font-size:12px;color:#047857}
+.it-vinc b{color:#065f46}
+.it-vinc a{color:#b91c1c;margin-left:6px;font-weight:700}
+.it-vinc-off a{color:#2563eb;margin-left:0;font-weight:600}
+.it-vinc-off small{color:#9ca3af}
+.it-vinc-busca{max-width:380px;padding:6px 10px!important;font-size:13px!important;border-color:#86efac!important}
 #formOrcamento .item-row input.it-estoque{border-color:#86efac;background:#f0fdf4}
 .nfc-tabela input,.nfc-tabela select{padding:6px 8px;font-size:13px}
 .nfc-tabela td{vertical-align:top}
@@ -3475,6 +3481,15 @@ function renderItens(){
       <span class="item-total">${moeda(total)}</span>
       <button class="red" onclick="removerItem(${i})">×</button>
     </div>`;
+    // ligação com o estoque (a descrição do cliente continua a que você escreveu)
+    const pe = it.estoqueId ? estoque.find(x=>String(x.id)===String(it.estoqueId)) : null;
+    if(pe){
+      itensEditaveis.innerHTML += `<div class="it-vinc">🔗 Ligado ao estoque: <b>${escapeHtml(pe.nome||'')}</b> · ${_etQtdTxt(pe)} · custo ${moeda(pe.custo)} <a href="#" onclick="return false" onmousedown="event.preventDefault(); itDesvincular(${i})">desligar</a></div>`;
+    } else if(window.__vincIdx===i){
+      itensEditaveis.innerHTML += `<div class="it-vinc"><input class="it-vinc-busca" placeholder="Procure a peça no estoque (nome ou código)..." autocomplete="off" oninput="itSugAbrir(this,${i},true)" onfocus="itSugAbrir(this,${i},true)" onkeydown="itSugTecla(event,${i})" onblur="setTimeout(()=>{ if(window.__vincIdx===${i}){ window.__vincIdx=null; itSugFechar(); renderItens(); } },200)"> <a href="#" onmousedown="event.preventDefault(); window.__vincIdx=null; itSugFechar(); renderItens(); return false">cancelar</a></div>`;
+    } else if(String(it.desc||'').trim()){
+      itensEditaveis.innerHTML += `<div class="it-vinc it-vinc-off"><a href="#" onclick="return false" onmousedown="event.preventDefault(); itVincular(${i})">🔗 Ligar a uma peça do estoque</a> <small>(não muda a descrição)</small></div>`;
+    }
     if(false && _ehItemProdutividade(it.desc)){ // funcionário agora é definido ao aprovar a OS
       const opcoes = '<option value="">Selecione o funcionário responsável</option>' + funcionarios.map(f=>`<option value="${f.id}" ${String(it.funcionarioId||'')===String(f.id)?'selected':''}>${escapeHtml(f.nome)}</option>`).join('');
       itensEditaveis.innerHTML += `<div style="margin:-4px 0 8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:13px">
@@ -3499,13 +3514,11 @@ function _itSugBox(){
 function itDescInput(el,i){
   const it=currentItems[i]; if(!it) return;
   it.desc=el.value;
-  // mudou o nome depois de puxar do estoque: deixa de ser o item do estoque (não dá baixa errada)
-  if(it.estoqueId){
-    const pe=estoque.find(x=>String(x.id)===String(it.estoqueId));
-    if(!pe || _itNorm(pe.nome)!==_itNorm(el.value)){ delete it.estoqueId; el.classList.remove('it-estoque'); el.title=''; }
-  }
+  // a ligação com o estoque continua mesmo mudando a descrição (para desligar, use "desligar" embaixo do item)
   itSugAbrir(el,i);
 }
+function itVincular(i){ window.__vincIdx=i; renderItens(); setTimeout(()=>{ const b=document.querySelector('#itensEditaveis .it-vinc-busca'); if(b) b.focus(); },20); }
+function itDesvincular(i){ const it=currentItems[i]; if(!it) return; delete it.estoqueId; renderItens(); atualizarTotalAtual(); }
 // Últimas vendas de um item (procura nas OS e nos serviços concluídos, pela descrição) — só para consulta
 function _ultimasVendas(termos, limite){
   if(!termos||!termos.length) return [];
@@ -3532,16 +3545,16 @@ function itSugUltima(k){
   if(!it.qtd) it.qtd=1;
   renderItens(); atualizarTotalAtual();
 }
-function itSugAbrir(el,i){
+function itSugAbrir(el,i,vinc){
   const box=_itSugBox();
   const termos=_itNorm(el.value).split(/\s+/).filter(Boolean);
   if(!termos.length || termos.join('').length<2){ itSugFechar(); return; }
   const achados=estoque.filter(x=>{ const n=_etTextoBusca(x); return termos.every(t=>n.includes(t) || n.includes(t.replace(/[^a-z0-9]/g,''))); })
     .sort((a,b)=>(a.tipo===b.tipo?0:(a.tipo==='Peça'?-1:1)) || String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}))
     .slice(0,8);
-  const ult=_ultimasVendas(termos,3);
+  const ult=vinc?[]:_ultimasVendas(termos,3);
   if(!achados.length && !ult.length){ itSugFechar(); return; }
-  window._itSug={i, ids:achados.map(x=>x.id), ativo:0, ult};
+  window._itSug={i, ids:achados.map(x=>x.id), ativo:0, ult, vinc:!!vinc};
   box.innerHTML=(achados.length?'<div class="it-sug-topo">Do estoque — ou continue digitando para um item livre</div>':'')+achados.map((x,k)=>{
     const custo=(x.custo!==''&&x.custo!=null)?'Pago '+moeda(x.custo)+(x.unidade==='L'?' o litro':''):'sem custo';
     const venda=Number(x.venda||0)>0?' · Venda '+moeda(x.venda):'';
@@ -3572,6 +3585,15 @@ function itSugEscolher(id){
   const i=st.i, it=currentItems[i], pe=estoque.find(x=>String(x.id)===String(id));
   itSugFechar();
   if(!it || !pe) return;
+  if(st.vinc){
+    // só liga ao estoque: mantém a descrição e o preço de venda que você já colocou
+    window.__vincIdx=null;
+    it.estoqueId=pe.id;
+    if(pe.custo!==''&&pe.custo!=null) it.valorBruto=pe.custo;
+    if(!(Number(it.valor)>0) && Number(pe.venda||0)>0) it.valor=Number(pe.venda);
+    if(!it.qtd) it.qtd=1;
+    renderItens(); atualizarTotalAtual(); return;
+  }
   it.desc=pe.nome||'';
   it.estoqueId=pe.id;
   it.valorBruto=(pe.custo!==''&&pe.custo!=null)?pe.custo:'';
