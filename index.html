@@ -490,6 +490,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .ls-b-verde{background:#dcfce7;color:#166534}.ls-b-verde:hover{background:#bbf7d0}
 .ls-b-concluir{background:#f59e0b;color:#111827}.ls-b-concluir:hover{background:#ea8f05}
 .ls-b-cinza{background:#f3f4f6;color:#374151}.ls-b-cinza:hover{background:#e5e7eb}
+.ls-b-lucro{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}.ls-b-lucro:hover{background:#d1fae5}
 .ls-mais{position:relative;display:inline-block}
 .ls-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 12px 28px rgba(17,24,39,.14);padding:6px;z-index:40;min-width:190px;text-align:left}
 .ls-mais.aberto .ls-menu{display:block}
@@ -1152,6 +1153,24 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div class="actions">
       <button class="gray" onclick="fecharConcluirOS()">Cancelar</button>
       <button class="green" style="background:#16a34a;color:#fff" onclick="confirmarConcluirOS()">Concluir</button>
+    </div>
+  </div>
+</div>
+<div class="cp-modal-overlay" id="modalFechOverlay">
+  <div class="cp-modal" style="max-width:520px">
+    <h3>💰 Fechamento do carro</h3>
+    <p id="feResumo" style="margin:6px 0 10px;line-height:1.5"></p>
+    <div class="grid2">
+      <div><label>Quanto gastei em peças</label><input id="fePecas" type="number" step="0.01" min="0" oninput="feCalc()"><small class="muted" id="fePecasDica" style="display:block"></small></div>
+      <div><label>Teve frete? Quanto</label><input id="feFrete" type="number" step="0.01" min="0" placeholder="0,00" oninput="feCalc()"></div>
+      <div><label>Taxa da maquininha</label><input id="feTaxa" type="number" step="0.01" min="0" placeholder="0,00" oninput="feCalc()"><small class="muted" id="feTaxaDica" style="display:block"></small></div>
+      <div><label>Outros gastos com o carro</label><input id="feOutros" type="number" step="0.01" min="0" placeholder="0,00" oninput="feCalc()"></div>
+    </div>
+    <label class="cl-check" style="margin-top:10px"><input type="checkbox" id="feFreteLancar"> <span>Lançar o frete como saída no Financeiro (deixe desmarcado se ele já veio pelo extrato ou já foi lançado)</span></label>
+    <div id="feLucro" style="margin-top:12px;border-radius:10px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:14px;line-height:1.6"></div>
+    <div class="actions">
+      <button class="gray" onclick="fecharFechamento()">Depois</button>
+      <button class="green" style="background:#16a34a;color:#fff" onclick="salvarFechamento()">Salvar fechamento</button>
     </div>
   </div>
 </div>
@@ -2125,6 +2144,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <tbody id="nfcLinhas"></tbody>
       </table>
     </div>
+    <div id="nfcConfere" style="margin-top:8px;font-size:13px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px"></div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
       <div><label>% de lucro para o preço de venda (opcional)</label><input id="nfcMargem" type="number" step="1" placeholder="Ex: 60" style="max-width:160px"><small class="muted" style="display:block">Em branco: mantém o preço de venda que já está cadastrado.</small></div>
     </div>
@@ -2138,7 +2158,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
           <div><label>1º pagamento</label><input id="nfpPrimeira" type="date" onchange="nfpGerar()"></div>
           <div><label>A cada (dias)</label><input id="nfpIntervalo" type="number" min="1" step="1" value="30" oninput="nfpGerar()"></div>
         </div>
-        <label class="cl-check" style="margin:8px 0 0"><input type="checkbox" id="nfpNoCusto" checked> <span>Somar o acréscimo no custo das peças (o que você paga a mais também é custo)</span></label>
+        <label class="cl-check" style="margin:8px 0 0"><input type="checkbox" id="nfpNoCusto" checked onchange="nfcRender()"> <span>Somar o acréscimo no custo das peças (o que você paga a mais também é custo)</span></label>
         <div id="nfpDupsInfo" class="ls-sub" style="margin-top:6px"></div>
         <div id="nfpParcelas" class="nfp-parcelas"></div>
         <div id="nfpTotal" class="nfp-total"></div>
@@ -4016,7 +4036,7 @@ function lerXmlNFe(texto){
   const vNF=_nfNum(inf.getElementsByTagName('ICMSTot')[0],'vNF');
   const somaItens=itens.reduce((t,i)=>t+i.total,0);
   const dif=+(vNF-somaItens).toFixed(2);
-  if(vNF>0 && somaItens>0 && Math.abs(dif)>=0.01 && Math.abs(dif)<=somaItens*0.3){
+  if(vNF>0 && somaItens>0 && Math.abs(dif)>=0.01){
     let resto=dif;
     itens.forEach((it,k)=>{
       const parte = k===itens.length-1 ? resto : +(dif*it.total/somaItens).toFixed(2);
@@ -4099,6 +4119,10 @@ function nfpPreparar(nf){
 }
 function _somaDias(iso,n){ const d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+Number(n||0)); return d.toISOString().slice(0,10); }
 function _nfpTotal(){ const nf=nfcAtual; if(!nf) return 0; const pct=Number(nfpPct.value||0); return +(Number(nf.total||0)*(1+pct/100)).toFixed(2); }
+function _nfcFatorCusto(){
+  const pct=Number(document.getElementById('nfpPct')?.value||0), no=document.getElementById('nfpNoCusto');
+  return (pct>0 && no && no.checked) ? 1+pct/100 : 1;
+}
 function nfpGerar(){
   const nf=nfcAtual; if(!nf) return;
   const total=_nfpTotal(), n=Math.max(1,Math.round(Number(nfpQtd.value||1)));
@@ -4110,7 +4134,7 @@ function nfpGerar(){
     for(let k=0;k<n;k++) parc.push({data:_somaDias(nfpPrimeira.value||dataHojeISO(), k*Number(nfpIntervalo.value||30)), valor: k===n-1 ? +(total-base*(n-1)).toFixed(2) : base});
   }
   window.__nfpParcelas=parc;
-  nfpRender();
+  nfpRender(); try{ nfcRender(); }catch(e){}
 }
 function nfpRender(){
   const nf=nfcAtual; if(!nf) return;
@@ -4129,14 +4153,22 @@ function nfpTotalTxt(){
 function nfcRender(){
   const nf=nfcAtual; if(!nf) return;
   const opcoes=[...estoque].filter(x=>x.tipo==='Peça').sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}));
+  const fc=_nfcFatorCusto();
+  const somaCusto=nf.itens.reduce((t,it)=>t+it.total,0);
+  const conf=document.getElementById('nfcConfere');
+  if(conf){
+    const bate=Math.abs(somaCusto-Number(nf.total||0))<0.02;
+    conf.innerHTML=`<b>Conferência:</b> soma do custo dos produtos ${moeda(somaCusto)} · total da nota ${moeda(nf.total)} ${bate?'<span style="color:#047857;font-weight:800">✓ bate</span>':'<span style="color:#b91c1c;font-weight:800">⚠ diferente</span>'}`
+      + (fc>1?` · com o acréscimo de ${String(+((fc-1)*100).toFixed(2)).replace('.',',')}% o custo fica <b>${moeda(somaCusto*fc)}</b>`:'');
+  }
   document.getElementById('nfcLinhas').innerHTML=nf.itens.map((it,k)=>{
-    const unit=it.qtd>0?it.total/it.qtd:0;
+    const unit=it.qtd>0?it.total*fc/it.qtd:0;
     const un=it.unidade||'un.';
     const unTxt = un==='L' ? 'litro' : 'unidade';
     const sel='<option value="">➕ Cadastrar como item novo</option>'+opcoes.map(x=>`<option value="${x.id}" ${String(it.destino)===String(x.id)?'selected':''}>${escapeHtml(x.nome)} (${_etQtdTxt(x)})</option>`).join('');
     return `<tr>
       <td><input type="checkbox" ${it.marcado?'checked':''} onchange="nfcAtual.itens[${k}].marcado=this.checked" style="width:auto"></td>
-      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small>${(it.vImp||it.vFrete||it.vRateio)?`<small class="ls-sub" style="color:#1d4ed8">produto ${moeda(it.vProd)}${it.vImp?' + impostos '+moeda(it.vImp):''}${it.vFrete?' + frete '+moeda(it.vFrete):''}${it.vRateio?(it.vRateio>0?' + '+moeda(it.vRateio):' − '+moeda(-it.vRateio))+' (ajuste do total da nota)':''}</small>`:''}</td>
+      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small>${(it.vImp||it.vFrete||it.vRateio||fc>1)?`<small class="ls-sub" style="color:#1d4ed8">produto ${moeda(it.vProd)}${it.vImp?' + impostos '+moeda(it.vImp):''}${it.vFrete?' + frete '+moeda(it.vFrete):''}${it.vRateio?(it.vRateio>0?' + '+moeda(it.vRateio):' − '+moeda(-it.vRateio))+' (ajuste do total da nota)':''}${fc>1?' + acréscimo '+String(+((fc-1)*100).toFixed(2)).replace('.',',')+'%':''}</small>`:''}</td>
       <td><div style="display:flex;gap:6px"><input type="number" min="0" step="any" value="${it.fator}" style="width:80px" onchange="nfcFator(${k},this.value)" title="Ex.: balde de 20 litros = 20 · caixa com 12 frascos de 1 litro = 12">
         <select style="width:90px" onchange="nfcAtual.itens[${k}].unidade=this.value; nfcRender()"><option value="L" ${un==='L'?'selected':''}>litros</option><option value="un." ${un!=='L'?'selected':''}>unid.</option></select></div>
         ${it.conferir?`<small style="display:block;margin-top:4px;color:#b45309;font-weight:800">⚠️ O nome não diz quantos litros vêm. Coloque aqui (ex.: 24 para caixa 24x1L, 20 para balde 20L).</small>`:`<small class="ls-sub">${it.fator!=1?'cada '+escapeHtml(it.un||'item')+' = '+String(it.fator).replace('.',',')+' '+(un==='L'?'L':'un.'):'1 para 1'}</small>`}</td>
@@ -4168,7 +4200,7 @@ async function nfcConfirmar(){
   const lancarContas = nfpLancar.checked && (window.__nfpParcelas||[]).length>0;
   const parcelas = lancarContas ? window.__nfpParcelas.filter(p=>p.data && Number(p.valor)>0) : [];
   const pctAcresc = Number(nfpPct.value||0);
-  const fatorCusto = (pctAcresc>0 && nfpNoCusto.checked) ? (1+pctAcresc/100) : 1;
+  const fatorCusto = _nfcFatorCusto();
   if(!confirm(`Dar entrada de ${sel.length} produto(s) no estoque${parcelas.length?' e lançar '+parcelas.length+' pagamento(s) de '+moeda(parcelas.reduce((t,p)=>t+Number(p.valor),0))+' em Contas a Pagar ('+nfpForma.value+')':''}?`)) return;
   let novos=0, somados=0; const registro=[];
   sel.forEach(it=>{
@@ -6182,6 +6214,7 @@ async function confirmarPagamentoOS(){
     // OS totalmente paga vai sozinha para Serviços Concluídos, com a data da aprovação
     if(achado.tipo==='os' && _totalPagoOS(os) >= Number(os.total||0) - 0.009){
       await _finalizarOS(achado.index, _dataHistoricaOS(os));
+      abrirFechamentoDoUltimo();
       return;
     }
 
@@ -6229,8 +6262,9 @@ async function _finalizarOS(i, dataConclusao){
   try{
     const func = funcionarios.find(f=>String(f.id)===String(o.funcionarioId));
     const formasUsadas = [...new Set((o.pagamentos||[]).map(p=>p.forma))];
+    const novoId=Date.now()+1; window.__ultConcluidoId=novoId;
     servicosConcluidos.push({
-      id:Date.now()+1,
+      id:novoId,
       quoteId:o.quoteId,
       data:dataConclusao||dataHojeISO(),
       cliente:o.cliente,
@@ -6482,10 +6516,11 @@ function renderConcluidos(){
       <td><div class="ls-num">#${escapeHtml(String(num))}</div></td>
       <td><div class="ls-nome">${escapeHtml(s.cliente||'-')}</div><small class="ls-sub"><span class="ls-placa">${escapeHtml(s.placa||'sem placa')}</span> ${escapeHtml(s.veiculo||'')}${s.km?' · '+escapeHtml(s.km):''}</small></td>
       <td style="font-size:13px;color:#374151">${escapeHtml(s.funcionario||'-')}</td>
-      <td class="ls-valor"><strong>${moeda(s.total)}</strong>${saldo>0.009?`<small class="ls-sub" style="color:#b91c1c">Falta ${moeda(saldo)}</small>`:''}</td>
+      <td class="ls-valor"><strong>${moeda(s.total)}</strong>${saldo>0.009?`<small class="ls-sub" style="color:#b91c1c">Falta ${moeda(saldo)}</small>`:''}${s.fechamento?`<small class="ls-sub" style="color:${s.fechamento.lucro<0?'#b91c1c':'#047857'};font-weight:700">Lucro ${moeda(s.fechamento.lucro)}</small>`:''}</td>
       <td>${_badgeStatusFinanceiro(_statusFinanceiroOS(s))}</td>
       <td class="ls-acoes">
         ${saldo>0.009?`<button class="ls-b-verde" onclick="abrirLancarPagamentoPorQuoteId(${JSON.stringify(s.quoteId).replace(/"/g,'&quot;')})">Receber</button>`:''}
+        <button class="ls-b-lucro" onclick="abrirFechamento(${s.id})" title="Quanto gastei no carro e o lucro">💰 ${s.fechamento?'Lucro':'Fechar'}</button>
         <button class="ls-b-escuro" onclick="gerarPDFConcluido(${s.id})">🖨 PDF</button>
         <button class="ls-b-cinza" onclick="abrirDetalheOS('${s.quoteId}')">Detalhes</button>
         <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
@@ -6829,6 +6864,57 @@ async function confirmarConcluirOS(){
   }
   fecharConcluirOS();
   await _finalizarOS(window.__concluirIdx, d);
+  abrirFechamentoDoUltimo();
+}
+/* ===== Fechamento do carro: quanto gastou (peças, frete, taxa, outros) e o lucro do serviço ===== */
+function _fechSugestao(r){
+  const pecas=(r.items||[]).reduce((t,it)=>t+Number(it.qtd||0)*Number(it.valorBruto||0),0)
+            +(r.pecasUsadas||[]).reduce((t,p)=>t+Number(p.qtd||0)*Number(p.custo||0),0);
+  const taxa=(r.pagamentos||[]).reduce((t,p)=>t+Number(p.taxa||0),0);
+  return {pecas:+pecas.toFixed(2), taxa:+taxa.toFixed(2)};
+}
+function abrirFechamentoDoUltimo(){
+  const s=servicosConcluidos.find(x=>String(x.id)===String(window.__ultConcluidoId));
+  if(s && !s.enviadoParaFiados) abrirFechamento(s.id);
+}
+function abrirFechamento(id){
+  const s=servicosConcluidos.find(x=>String(x.id)===String(id)); if(!s) return;
+  window.__feId=s.id;
+  const sug=_fechSugestao(s), f=s.fechamento||{};
+  const v=(x,pad)=> x!=null&&x!=='' ? Number(x) : pad;
+  document.getElementById('feResumo').innerHTML=`<b>${escapeHtml(s.cliente||'-')}</b> — ${escapeHtml(s.veiculo||'')} · Placa ${escapeHtml(s.placa||'-')}<br>Valor do serviço: <b>${moeda(s.total)}</b>`;
+  fePecas.value=v(f.pecas, sug.pecas)||''; feFrete.value=f.frete||''; feTaxa.value=v(f.taxa, sug.taxa)||''; feOutros.value=f.outros||'';
+  document.getElementById('fePecasDica').innerText = sug.pecas>0 ? 'Pelo orçamento/estoque: '+moeda(sug.pecas) : 'Coloque o que você pagou nas peças';
+  document.getElementById('feTaxaDica').innerText = sug.taxa>0 ? 'Já lançada no Receber: '+moeda(sug.taxa)+' (já está no Financeiro)' : '';
+  feFreteLancar.checked=!!f.freteSaidaId;
+  feCalc();
+  document.getElementById('modalFechOverlay').classList.add('aberto');
+}
+function fecharFechamento(){ document.getElementById('modalFechOverlay').classList.remove('aberto'); }
+function _feValores(){ const n=el=>Math.max(0,Number(String(el.value||'').replace(',','.'))||0); return {pecas:n(fePecas), frete:n(feFrete), taxa:n(feTaxa), outros:n(feOutros)}; }
+function feCalc(){
+  const s=servicosConcluidos.find(x=>String(x.id)===String(window.__feId)); if(!s) return;
+  const g=_feValores(), gasto=g.pecas+g.frete+g.taxa+g.outros, total=Number(s.total||0), lucro=total-gasto;
+  const box=document.getElementById('feLucro');
+  box.style.background=lucro<0?'#fef2f2':'#f0fdf4'; box.style.borderColor=lucro<0?'#fecaca':'#bbf7d0';
+  box.innerHTML=`Valor do serviço ${moeda(total)} − gastos ${moeda(gasto)}<br><span style="font-size:20px;font-weight:800;color:${lucro<0?'#b91c1c':'#047857'}">Lucro: ${moeda(lucro)}</span>${total>0?` <small style="color:#6b7280">(${Math.round(lucro/total*100)}% do serviço)</small>`:''}`;
+}
+async function salvarFechamento(){
+  const s=servicosConcluidos.find(x=>String(x.id)===String(window.__feId)); if(!s) return;
+  const g=_feValores(), ant=s.fechamento||{};
+  const fe={...g, lucro:+(Number(s.total||0)-g.pecas-g.frete-g.taxa-g.outros).toFixed(2), em:dataHojeISO()};
+  if(ant.freteSaidaId) saidas=saidas.filter(x=>String(x.id)!==String(ant.freteSaidaId));
+  if(feFreteLancar.checked && g.frete>0){
+    const sid=Date.now()+Math.floor(Math.random()*100000);
+    saidas.push({id:sid, data:String(s.data||dataHojeISO()).slice(0,10), descricao:'Frete — OS #'+s.quoteId+' '+(s.cliente||'')+' '+(s.placa||''), categoria:'Frete',
+      valor:+g.frete.toFixed(2), formaPagamento:'Pix', origem:'FreteOS', osRef:s.quoteId});
+    fe.freteSaidaId=sid;
+  }
+  s.fechamento=fe;
+  fecharFechamento();
+  renderConcluidos(); try{ renderFinanceiro(); }catch(e){} try{ atualizarDashboard(); }catch(e){}
+  const ok=await salvarAgora();
+  if(!ok) alert('ATENÇÃO: o fechamento NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
 }
 
 function gerarPDFConcluido(id){
