@@ -716,6 +716,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
 #itSugBox .it-ult b{color:#6d28d9;white-space:nowrap}
 .et-ult td{background:#faf5ff;font-size:12.5px;color:#4b5563;padding:8px 12px!important}
 .et-ult b{color:#6d28d9}
+.orc-pecas{margin:10px 0 4px;border:1px dashed #a7f3d0;background:#f0fdf4;border-radius:10px;padding:10px 12px}
+.orc-pecas-tit{font-weight:800;font-size:13.5px;color:#065f46}
+.orc-pecas-tit small{font-weight:500;color:#4b5563}
+.orc-pecas-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.orc-pecas-add input{margin:0}
+.op-linha{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #d1fae5;font-size:13px}
+.op-linha button{padding:2px 9px}
 .it-vinc{margin:-4px 0 8px 4px;font-size:12px;color:#047857}
 .it-vinc b{color:#065f46}
 .it-vinc a{color:#b91c1c;margin-left:6px;font-weight:700}
@@ -1075,6 +1082,15 @@ header.topo .muted{margin-top:4px;font-size:14px}
     </div>
     <h4 class="orc-form-sub">Serviços e peças</h4>
     <div id="itensEditaveis"></div>
+    <div id="orcPecasBox" class="orc-pecas">
+      <div class="orc-pecas-tit">📦 Peças do estoque usadas neste carro <small>— só para dar baixa no estoque, <b>não aparece no orçamento nem no recibo</b>. A baixa acontece quando o orçamento é aprovado.</small></div>
+      <div id="orcPecasLista"></div>
+      <div class="orc-pecas-add">
+        <div style="position:relative;flex:1;min-width:220px"><input id="opBusca" placeholder="Procure a peça (nome ou código)..." autocomplete="off" oninput="opBuscar()" onblur="setTimeout(()=>{const b=document.getElementById('opSug'); if(b) b.style.display='none'},200)"><div id="opSug" class="po-sug"></div></div>
+        <input id="opQtd" type="number" min="0" step="any" value="1" style="width:90px" title="Quantidade">
+        <button class="gray" onclick="opAdicionar()">+ Adicionar peça</button>
+      </div>
+    </div>
     <div class="actions">
       <button onclick="addLinhaItem()">+ Adicionar item</button>
       <button class="gray" onclick="abrirCatalogoEstoque()">+ Adicionar do estoque</button>
@@ -3205,6 +3221,7 @@ function novoOrcamento(){
   qCliente.value=''; qPlaca.value=''; qVeiculo.value=''; qKm.value=''; qObs.value=''; qDesconto.value=''; if(document.getElementById('qTaxaSim')) qTaxaSim.value=''; if(document.getElementById('sugestoesOrcamento')) sugestoesOrcamento.innerHTML='';
   if(document.getElementById('qTel')) qTel.value=''; window.orcClienteId=null; _orcAtualizarStatusCliente(); _orcMostrarUltimaKm();
   currentItems=[]; addLinhaItem();
+  window.orcPecas=[]; renderOrcPecas();
 }
 
 function addLinhaItem(item){currentItems.push(item||{desc:'',qtd:1,valorBruto:'',lucroPct:'',valor:0}); renderItens(); atualizarTotalAtual()}
@@ -3485,10 +3502,6 @@ function renderItens(){
     const pe = it.estoqueId ? estoque.find(x=>String(x.id)===String(it.estoqueId)) : null;
     if(pe){
       itensEditaveis.innerHTML += `<div class="it-vinc">🔗 Ligado ao estoque: <b>${escapeHtml(pe.nome||'')}</b> · ${_etQtdTxt(pe)} · custo ${moeda(pe.custo)} <a href="#" onclick="return false" onmousedown="event.preventDefault(); itDesvincular(${i})">desligar</a></div>`;
-    } else if(window.__vincIdx===i){
-      itensEditaveis.innerHTML += `<div class="it-vinc"><input class="it-vinc-busca" placeholder="Procure a peça no estoque (nome ou código)..." autocomplete="off" oninput="itSugAbrir(this,${i},true)" onfocus="itSugAbrir(this,${i},true)" onkeydown="itSugTecla(event,${i})" onblur="setTimeout(()=>{ if(window.__vincIdx===${i}){ window.__vincIdx=null; itSugFechar(); renderItens(); } },200)"> <a href="#" onmousedown="event.preventDefault(); window.__vincIdx=null; itSugFechar(); renderItens(); return false">cancelar</a></div>`;
-    } else if(String(it.desc||'').trim()){
-      itensEditaveis.innerHTML += `<div class="it-vinc it-vinc-off"><a href="#" onclick="return false" onmousedown="event.preventDefault(); itVincular(${i})">🔗 Ligar a uma peça do estoque</a> <small>(não muda a descrição)</small></div>`;
     }
     if(false && _ehItemProdutividade(it.desc)){ // funcionário agora é definido ao aprovar a OS
       const opcoes = '<option value="">Selecione o funcionário responsável</option>' + funcionarios.map(f=>`<option value="${f.id}" ${String(it.funcionarioId||'')===String(f.id)?'selected':''}>${escapeHtml(f.nome)}</option>`).join('');
@@ -3517,6 +3530,45 @@ function itDescInput(el,i){
   // a ligação com o estoque continua mesmo mudando a descrição (para desligar, use "desligar" embaixo do item)
   itSugAbrir(el,i);
 }
+/* ===== Peças do estoque usadas no orçamento (só baixa no estoque, não aparece para o cliente) ===== */
+window.orcPecas=[];
+function renderOrcPecas(){
+  const box=document.getElementById('orcPecasBox'); if(!box) return;
+  const q=editingQuoteId?quotes.find(x=>x.id===editingQuoteId):null;
+  const jaOS = q && (q.status==='OS' || serviceOrders.some(o=>o.quoteId===q.id));
+  box.style.display = jaOS ? 'none' : '';
+  const l=window.orcPecas||[];
+  const tot=l.reduce((t,p)=>t+Number(p.qtd||0)*Number(p.custo||0),0);
+  document.getElementById('orcPecasLista').innerHTML = l.length
+    ? l.map((p,k)=>{ const pe=estoque.find(x=>String(x.id)===String(p.estoqueId)); return `<div class="op-linha"><span><b>${escapeHtml(p.nome)}</b> — ${Number(p.qtd).toLocaleString('pt-BR',{maximumFractionDigits:3})} ${escapeHtml(p.unidade||'un.')} · custo ${moeda(Number(p.qtd||0)*Number(p.custo||0))}${pe?` <small class="ls-sub" style="display:inline">(tem ${_etQtdTxt(pe)})</small>`:''}</span><button class="red" onclick="opRemover(${k})">×</button></div>`; }).join('')+`<div style="text-align:right;font-size:12.5px;color:#065f46;margin-top:4px">Custo das peças usadas: <b>${moeda(tot)}</b></div>`
+    : '<div class="ls-sub" style="padding:4px 0">Nenhuma peça adicionada.</div>';
+}
+function opBuscar(){
+  const box=document.getElementById('opSug'), inp=document.getElementById('opBusca');
+  const termos=_itNorm(inp.value).split(/\s+/).filter(Boolean);
+  window.__opEscolhido=null;
+  if(!termos.length){ box.style.display='none'; return; }
+  const ach=estoque.filter(x=>x.tipo==='Peça' && (n=>termos.every(t=>n.includes(t)||n.includes(t.replace(/[^a-z0-9]/g,''))))(_etTextoBusca(x))).slice(0,8);
+  box.innerHTML = ach.length ? ach.map(x=>`<div onmousedown="event.preventDefault(); opEscolher('${x.id}')"><b>${escapeHtml(x.nome)}</b><small>${_etQtdTxt(x)} no estoque${x.custo!==''&&x.custo!=null?' · custo '+moeda(x.custo):''}</small></div>`).join('')
+    : '<div style="cursor:default;color:#6b7280">Nenhuma peça do estoque com esse nome/código.</div>';
+  box.style.display='block';
+}
+function opEscolher(id){
+  const pe=estoque.find(x=>String(x.id)===String(id)); if(!pe) return;
+  window.__opEscolhido=pe.id; opBusca.value=pe.nome; document.getElementById('opSug').style.display='none'; opQtd.focus(); opQtd.select();
+}
+function opAdicionar(){
+  const pe=estoque.find(x=>String(x.id)===String(window.__opEscolhido));
+  if(!pe){ alert('Digite e escolha a peça na lista que aparece.'); return; }
+  const q=Number(String(opQtd.value).replace(',','.'));
+  if(!(q>0)){ alert('Informe a quantidade.'); return; }
+  const ja=window.orcPecas.find(p=>String(p.estoqueId)===String(pe.id));
+  if(ja) ja.qtd=+(Number(ja.qtd)+q).toFixed(3);
+  else window.orcPecas.push({estoqueId:pe.id, nome:pe.nome, qtd:q, unidade:pe.unidade||'un.', custo:Number(pe.custo||0)});
+  window.__opEscolhido=null; opBusca.value=''; opQtd.value=1;
+  renderOrcPecas();
+}
+function opRemover(k){ window.orcPecas.splice(k,1); renderOrcPecas(); }
 function itVincular(i){ window.__vincIdx=i; renderItens(); setTimeout(()=>{ const b=document.querySelector('#itensEditaveis .it-vinc-busca'); if(b) b.focus(); },20); }
 function itDesvincular(i){ const it=currentItems[i]; if(!it) return; delete it.estoqueId; renderItens(); atualizarTotalAtual(); }
 // Últimas vendas de um item (procura nas OS e nos serviços concluídos, pela descrição) — só para consulta
@@ -4378,6 +4430,8 @@ async function finalizarOrcamento(){
     const data={cliente:qCliente.value.trim(), tel:(document.getElementById('qTel')?.value||'').trim(), clientIdEscolhido:window.orcClienteId||null, placa:qPlaca.value.trim(), veiculo:qVeiculo.value.trim(), km:qKm.value.trim(), obs:qObs.value.trim(), items:JSON.parse(JSON.stringify(currentItems)), subtotal:subtotal, desconto:desconto, total:total, taxaSimPct:Number(document.getElementById('qTaxaSim')?.value||0)||0};
     data.clientId = salvarClienteBasicoDoOrcamento(data);
     delete data.clientIdEscolhido;
+    { const qe=editingQuoteId?quotes.find(x=>x.id===editingQuoteId):null;
+      if(!(qe && (qe.status==='OS' || serviceOrders.some(o=>o.quoteId===qe.id)))) data.pecasUsar=JSON.parse(JSON.stringify(window.orcPecas||[])); }
     if(editingQuoteId){
       const q=quotes.find(x=>x.id===editingQuoteId);
       if(q) Object.assign(q,data);
@@ -4412,6 +4466,7 @@ function editarOrcamento(id){
   { const cv=clients.find(x=>String(x.id)===String(q.clientId)); window.orcClienteId=cv?cv.id:null; if(document.getElementById('qTel')) qTel.value=cv&&cv.tel?formatarTelefone(cv.tel):(q.tel||''); _orcAtualizarStatusCliente(); _orcMostrarUltimaKm(); }
   currentItems=JSON.parse(JSON.stringify(q.items||[]));
   renderItens(); atualizarTotalAtual();
+  window.orcPecas=JSON.parse(JSON.stringify(q.pecasUsar||[])); renderOrcPecas();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -4582,6 +4637,14 @@ async function aprovarOrcamento(id, dataAprovacao, equipe){
       });
       const novaOS=serviceOrders[serviceOrders.length-1];
       if(Array.isArray(equipe)) _aplicarEquipeOS(novaOS, equipe);
+      // peças do estoque marcadas no orçamento: dá baixa agora e ficam na OS (📦 Peças do estoque)
+      (q.pecasUsar||[]).forEach((p,k)=>{
+        const pe=estoque.find(x=>String(x.id)===String(p.estoqueId)); const qt=Number(p.qtd||0); if(!(qt>0)) return;
+        if(pe && pe.tipo==='Peça') pe.quantidade=Math.max(0, +(Number(pe.quantidade||0)-qt).toFixed(3));
+        novaOS.pecasUsadas=novaOS.pecasUsadas||[];
+        novaOS.pecasUsadas.push({id:Date.now()+k, estoqueId:p.estoqueId, nome:p.nome||(pe&&pe.nome)||'', qtd:qt, unidade:p.unidade||(pe&&pe.unidade)||'un.', custo:Number(pe&&pe.custo!==''&&pe.custo!=null?pe.custo:p.custo||0), data:q.dataAprovacao});
+      });
+      try{ renderEstoque(); }catch(e){}
     }
     renderQuotes(); renderOS(); atualizarDashboard();
     const ok = await salvarAgora();
@@ -6360,9 +6423,9 @@ async function voltarOrdemParaOrcamento(i){
   try{
     // devolve ao estoque as peças vinculadas a esta OS (elas não foram usadas)
     pecas.forEach(p=>{ const pe=estoque.find(x=>String(x.id)===String(p.estoqueId)); if(pe && pe.tipo==='Peça') pe.quantidade=+(Number(pe.quantidade||0)+Number(p.qtd||0)).toFixed(3); });
-    os.pecasUsadas=[];
     const q = quotes.find(x=>x.id===os.quoteId);
-    if(q) q.status='Aberto';
+    if(q){ q.status='Aberto'; q.pecasUsar=pecas.map(p=>({estoqueId:p.estoqueId, nome:p.nome, qtd:p.qtd, unidade:p.unidade, custo:p.custo})); }
+    os.pecasUsadas=[];
     serviceOrders.splice(i,1);
     renderQuotes(); renderOS(); atualizarDashboard(); try{ renderEstoque(); }catch(e){}
     const ok = await salvarAgora();
