@@ -166,6 +166,18 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 .rm-cards small{display:block;color:#6b7280;font-size:11.5px;font-weight:700}
 .rm-cards b{font-size:17px;display:block}
 .rm-cards span{font-size:11px;color:#9ca3af}
+.cp-rapido{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 12px}
+.cpr{background:#fff;border:1px solid #e5e7eb;border-left:5px solid #9ca3af;border-radius:12px;padding:10px 14px;text-align:left;cursor:pointer;color:#111827}
+.cpr:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.cpr small{display:block;font-size:12px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.03em}
+.cpr b{display:block;font-size:20px;margin:2px 0}
+.cpr span{font-size:12px;color:#6b7280;font-weight:600}
+.cpr.venc{border-left-color:#dc2626}.cpr.venc b{color:#b91c1c}.cpr.venc.zero{border-left-color:#16a34a}.cpr.venc.zero b{color:#15803d}
+.cpr.hoje{border-left-color:#f59e0b}.cpr.hoje b{color:#c2410c}
+.cpr.sem{border-left-color:#eab308}
+.cpr.mes{border-left-color:#111827}
+.cpr.ativo{outline:3px solid #f59e0b;outline-offset:-1px;background:#fffbeb}
+@media(max-width:950px){.cp-rapido{grid-template-columns:1fr 1fr}.cpr b{font-size:16px}}
 .nc-box{border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:12px 14px}
 .nfc-frete{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px}
 .rm-hbar{height:6px;background:#f3f4f6;border-radius:9px;margin-top:6px;overflow:hidden}.rm-hbar div{height:100%}
@@ -1758,7 +1770,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div class="cp-topo">
         <div>
           <h3>Contas a Pagar</h3>
-          <p class="muted">Escolha o mês na barra. Para editar uma conta, use os botões da linha.</p>
+          <p class="muted">Clique num quadro abaixo para ver só aquelas contas, ou escolha o mês na barra. Para pagar, use o botão ✓ Pagar da linha.</p>
         </div>
         <div class="cp-acoes">
           <button class="btn-nova" onclick="finToggleCadastro(true)">+ Nova Conta</button>
@@ -1767,9 +1779,10 @@ header.topo .muted{margin-top:4px;font-size:14px}
         </div>
       </div>
 
+      <div id="cpRapido" class="cp-rapido"></div>
       <div class="cp-toolbar">
         <div class="cp-calendario-wrap">
-          <button class="gray" onclick="cpAbrirCalendario()">Calendário</button>
+          <button class="gray" onclick="cpAbrirCalendario()" title="Filtrar uma data ou um período">📅 Data / período</button>
           <div class="cp-calendario-popover" id="cpCalendarioPopover" style="display:none">
             <label>Data específica</label>
             <input id="cpDataEspecifica" type="date">
@@ -8732,7 +8745,27 @@ function _mesLabelCurto(mesISO, atualISO){
   const anoAtual=Number(atualISO.split('-')[0]);
   return nomes[mes-1] + (ano!==anoAtual ? '/'+String(ano).slice(2) : '');
 }
+// quadros rápidos do topo: vencidas, hoje, próximos 7 dias e até o fim do mês (só o que falta pagar)
+function renderCpRapido(){
+  const box=document.getElementById('cpRapido'); if(!box) return;
+  const hj=dataHojeISO();
+  const d7=(()=>{ const x=new Date(hj+'T12:00:00'); x.setDate(x.getDate()+7); return x.toISOString().slice(0,10); })();
+  const [a,m]=hj.split('-').map(Number), fimMes=hj.slice(0,8)+String(_ultimoDiaMes(a,m)).padStart(2,'0');
+  const pend=finance.filter(c=>{ const st=statusAutomaticoConta(c); return st!=='Pago'&&st!=='Cancelada'; }).map(c=>({d:String(c.data||'').slice(0,10), v:Number(c.valor||0)}))
+    .concat(dividasFornecedores.filter(l=>!l.pago).map(l=>({d:String(l.data||'').slice(0,10), v:Number(l.valor||0)})));
+  const soma=f=>{ const l=pend.filter(f); return {n:l.length, v:l.reduce((t,x)=>t+x.v,0)}; };
+  const venc=soma(x=>x.d&&x.d<hj), hoje=soma(x=>x.d===hj), sem=soma(x=>x.d>hj&&x.d<=d7), mes=soma(x=>x.d>=hj&&x.d<=fimMes);
+  const f=window.cpFiltroData, sel=window.mesSelecionadoFinanceiro;
+  const at=(cond)=>cond?'ativo':'';
+  box.innerHTML=`
+    <button class="cpr venc ${at(!f&&sel==='vencidas')} ${venc.n?'':'zero'}" onclick="selecionarMesFinanceiro('vencidas')"><small>⚠ Vencidas</small><b>${moeda(venc.v)}</b><span>${venc.n?venc.n+' conta(s) atrasada(s)':'nenhuma ✓'}</span></button>
+    <button class="cpr hoje ${at(f&&f.tipo==='data'&&f.valor===hj)}" onclick="filtrarFinanceiro('hoje')"><small>Vence hoje</small><b>${moeda(hoje.v)}</b><span>${hoje.n} conta(s)</span></button>
+    <button class="cpr sem ${at(f&&f.tipo==='periodo'&&f.inicio>hj&&f.fim===d7)}" onclick="cpFiltrarPeriodoRapido('${(()=>{const x=new Date(hj+'T12:00:00');x.setDate(x.getDate()+1);return x.toISOString().slice(0,10);})()}','${d7}')"><small>Próximos 7 dias</small><b>${moeda(sem.v)}</b><span>${sem.n} conta(s) · sem contar hoje</span></button>
+    <button class="cpr mes ${at(f&&f.tipo==='periodo'&&f.inicio===hj&&f.fim===fimMes)}" onclick="cpFiltrarPeriodoRapido('${hj}','${fimMes}')"><small>Até o fim do mês</small><b>${moeda(mes.v)}</b><span>${mes.n} conta(s) de hoje até ${dataBR(fimMes).slice(0,5)}</span></button>`;
+}
+function cpFiltrarPeriodoRapido(ini,fim){ window.cpFiltroData={tipo:'periodo', inicio:ini, fim:fim}; window.mesSelecionadoFinanceiro=null; renderFinanceiro(); }
 function renderBarraMeses(){
+  try{ renderCpRapido(); }catch(e){ console.warn('cpRapido',e); }
   const cont=document.getElementById('cpMesesBarra');
   if(!cont)return;
   const atual=mesAtualISO();
