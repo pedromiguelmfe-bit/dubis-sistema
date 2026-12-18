@@ -714,6 +714,18 @@ header.topo .muted{margin-top:4px;font-size:14px}
 #itSugBox .it-sug-topo{padding:6px 12px;font-size:11px;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.04em;background:#fafafa}
 #itSugBox .it-ult{padding:5px 12px;cursor:default;font-size:12px;color:#4b5563;display:flex;justify-content:space-between;gap:10px;border-top:1px dashed #e5e7eb}
 #itSugBox .it-ult b{color:#6d28d9;white-space:nowrap}
+.sc-topo{align-items:center}
+.sc-nav{display:flex;align-items:center;gap:6px}
+.sc-seta{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:9px 12px;font-weight:800;color:#111827;cursor:pointer}
+.sc-seta:hover{background:#f3f4f6}
+.sc-mes-sel{font-weight:800;padding:9px 12px;border-radius:10px;border:1px solid #111827;background:#111827;color:#fff;min-width:200px;margin:0}
+.sc-hoje{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}
+.sc-ferr{position:relative}
+.sc-ferr summary{list-style:none;cursor:pointer;background:#f3f4f6!important;font-size:14px;border-radius:10px;padding:10px 14px;font-weight:700;color:#374151;white-space:nowrap}
+.sc-ferr summary::-webkit-details-marker{display:none}
+.sc-ferr-menu{position:absolute;right:0;top:110%;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.12);z-index:20;min-width:240px;padding:6px;display:flex;flex-direction:column}
+.sc-ferr-menu button{background:none;color:#111827;text-align:left;padding:9px 10px;border-radius:8px;font-weight:600}
+.sc-ferr-menu button:hover{background:#f3f4f6}
 .det-config{margin-top:14px;border:1px solid #e5e7eb;background:#f9fafb;border-radius:10px;padding:10px 12px}
 .det-config-tit{font-weight:800;font-size:13.5px;margin-bottom:8px}
 .det-config-bts{display:flex;flex-wrap:wrap;gap:8px}
@@ -1327,22 +1339,27 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div class="cl-chip" style="cursor:default"><strong id="scTotal">R$ 0,00</strong><span>Valor dos serviços</span></div>
       <div class="cl-chip" style="cursor:default"><strong id="scRecebido" style="color:#15803d">R$ 0,00</strong><span>Recebido</span></div>
       <div class="cl-chip" style="cursor:default"><strong id="scAReceber" style="color:#b91c1c">R$ 0,00</strong><span>A receber</span></div>
+      <div class="cl-chip" style="cursor:default" title="Soma do lucro dos carros que já tiveram o fechamento salvo"><strong id="scLucro" style="color:#047857">R$ 0,00</strong><span id="scLucroSub">Lucro dos carros fechados</span></div>
     </div>
-    <div class="cl-ferramentas">
-      <input id="buscaConcluidos" class="cl-busca" placeholder="Buscar por nome, placa ou veículo (no mês escolhido)..." oninput="pesquisarConcluidos()">
-      <button class="gray" onclick="irParaMovimentacoesFinanceiro()" title="Movimentações no Financeiro">Ver no Financeiro</button>
-      <button class="dark" onclick="abrirConferencia()">🔎 Conferir com o Financeiro</button>
-      <button class="gray" onclick="reorganizarMesesConcluidos()" title="Coloca cada serviço no mês em que foi aprovado">Reorganizar meses</button>
+    <div class="cl-ferramentas sc-topo">
+      <div class="sc-nav" id="scMesesBarra"></div>
+      <input id="buscaConcluidos" class="cl-busca" placeholder="Buscar cliente, placa ou veículo (em todos os meses)..." oninput="pesquisarConcluidos()">
+      <details class="sc-ferr"><summary>Ferramentas ▾</summary>
+        <div class="sc-ferr-menu">
+          <button onclick="this.closest('details').open=false; irParaMovimentacoesFinanceiro()">Ver no Financeiro</button>
+          <button onclick="this.closest('details').open=false; abrirConferencia()">🔎 Conferir com o Financeiro</button>
+          <button onclick="this.closest('details').open=false; reorganizarMesesConcluidos()" title="Coloca cada serviço no mês em que foi aprovado">Reorganizar meses</button>
+        </div>
+      </details>
     </div>
   </div>
-  <div class="cp-meses-barra" id="scMesesBarra" style="margin:0 0 12px"></div>
   <div class="ls-wrap">
     <table class="ls-tabela">
       <thead><tr><th>Concluído</th><th>OS</th><th>Cliente / Veículo</th><th>Quem fez</th><th>Valor</th><th>Pagamento</th><th></th></tr></thead>
       <tbody id="listaConcluidos"></tbody>
     </table>
   </div>
-  <p class="muted" style="margin-top:10px;font-size:13px">Escolha o mês na barra acima. Serviço no mês errado? Em <b>Detalhes</b> use <b>Alterar data de conclusão</b> — não use "Reabrir" para isso, porque o Reabrir apaga os pagamentos lançados.</p>
+  <p class="muted" style="margin-top:10px;font-size:13px">Escolha o mês nas setas ou na lista acima. A busca procura em todos os meses. Serviço no mês errado? Em <b>Detalhes</b> use <b>Alterar data de conclusão</b> — não use "Reabrir" para isso, porque o Reabrir apaga os pagamentos lançados.</p>
 </section>
 
 <section id="notas" class="section">
@@ -6637,14 +6654,19 @@ function renderConcluidos(){
   // barra de meses (últimos 6)
   const barra=document.getElementById('scMesesBarra');
   if(barra){
-    const h=new Date(); const ms=[];
-    for(let k=5;k>=0;k--){ const d=new Date(h.getFullYear(),h.getMonth()-k,1); ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
-    barra.innerHTML=ms.map(m=>{ const l=_mesLabelPt(m); const n=servicosConcluidos.filter(x=>!x.fiadoAvulso && String(x.data||'').slice(0,7)===m).length;
-      return `<button class="cp-mes-card ${m===mesAtual?'ativo':''}" onclick="window.scMes='${m}';renderConcluidos()">${l.charAt(0).toUpperCase()+l.slice(1)} <span style="opacity:.6">(${n})</span></button>`; }).join('');
+    // só o mês escolhido, com setas; os outros meses ficam numa lista
+    const cont={}; servicosConcluidos.forEach(x=>{ if(x.fiadoAvulso) return; const m=String(x.data||'').slice(0,7); if(m) cont[m]=(cont[m]||0)+1; });
+    const meses=[...new Set([...Object.keys(cont), mesAtualISO(), mesAtual])].sort().reverse();
+    const cap=m=>{ const l=_mesLabelPt(m); return l.charAt(0).toUpperCase()+l.slice(1); };
+    const mover=d=>{ const [a,b]=mesAtual.split('-').map(Number); const x=new Date(a,b-1+d,1); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); };
+    barra.innerHTML=`<button class="sc-seta" title="Mês anterior" onclick="window.scMes='${mover(-1)}';renderConcluidos()">◀</button>
+      <select class="sc-mes-sel" onchange="window.scMes=this.value;renderConcluidos()">${meses.map(m=>`<option value="${m}" ${m===mesAtual?'selected':''}>${cap(m)} (${cont[m]||0})</option>`).join('')}</select>
+      <button class="sc-seta" title="Próximo mês" onclick="window.scMes='${mover(1)}';renderConcluidos()">▶</button>
+      ${mesAtual!==mesAtualISO()?`<button class="sc-hoje" onclick="window.scMes=null;renderConcluidos()">Mês atual</button>`:''}`;
   }
   const lista = servicosConcluidos.filter(s=>{
     if(s.fiadoAvulso) return false;
-    if(String(s.data||'').slice(0,7)!==mesAtual) return false;
+    if(!termo && String(s.data||'').slice(0,7)!==mesAtual) return false; // buscando: procura em todos os meses
     if(!termo) return true;
     return normalizarTextoBusca(s.cliente).includes(termo) || normalizarTextoBusca(s.placa).includes(termo) || normalizarTextoBusca(s.veiculo).includes(termo);
   });
@@ -6653,8 +6675,9 @@ function renderConcluidos(){
   const tot=doMes.reduce((a,s)=>a+Number(s.total||0),0), rec=doMes.reduce((a,s)=>a+_totalPagoOS(s),0);
   setTxt('scQtd', doMes.length); setTxt('scTotal', moeda(tot)); setTxt('scRecebido', moeda(rec)); setTxt('scAReceber', moeda(Math.max(0,tot-rec)));
   const lbl=_mesLabelPt(mesAtual); setTxt('scMesLabel', 'Serviços em '+lbl);
+  { const fech=doMes.filter(s=>s.fechamento); setTxt('scLucro', moeda(fech.reduce((a,s)=>a+Number(s.fechamento.lucro||0),0))); setTxt('scLucroSub', 'Lucro · '+fech.length+' de '+doMes.length+' carros fechados'); }
   if(lista.length===0){
-    cont.innerHTML='<tr><td colspan="7" class="ls-vazio">Nenhum serviço concluído neste mês ainda.</td></tr>';
+    cont.innerHTML='<tr><td colspan="7" class="ls-vazio">'+(termo?'Nenhum serviço encontrado com essa busca.':'Nenhum serviço concluído neste mês ainda.')+'</td></tr>';
     return;
   }
   cont.innerHTML = [...lista].sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')) || (Number(b.id||0)-Number(a.id||0))).map(s=>{
