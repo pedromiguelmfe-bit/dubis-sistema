@@ -166,6 +166,7 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 .rm-cards small{display:block;color:#6b7280;font-size:11.5px;font-weight:700}
 .rm-cards b{font-size:17px;display:block}
 .rm-cards span{font-size:11px;color:#9ca3af}
+.nc-box{border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:12px 14px}
 .nfc-frete{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px}
 .rm-hbar{height:6px;background:#f3f4f6;border-radius:9px;margin-top:6px;overflow:hidden}.rm-hbar div{height:100%}
 .rm-sobra{background:#f0fdf4;border-color:#bbf7d0!important}.rm-sobra b{color:#15803d}
@@ -1167,6 +1168,16 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 </section>
 
+<div class="cp-modal-overlay" id="modalNotasCompraOverlay">
+  <div class="cp-modal" style="max-width:820px">
+    <h3>🧾 Notas de compra lançadas</h3>
+    <p class="muted" style="margin-top:0">Se uma nota foi cancelada ou os produtos foram devolvidos, use <b>Cancelar / devolver</b>: as peças saem do estoque e os boletos dessa nota que ainda não foram pagos são apagados. A nota fica no histórico como cancelada.</p>
+    <input id="ncBusca" placeholder="Buscar por fornecedor ou número da nota..." oninput="renderNotasCompra()" style="margin-bottom:10px">
+    <div id="ncLista" style="max-height:55vh;overflow:auto"></div>
+    <div id="ncCancelar" style="display:none"></div>
+    <div class="actions"><button class="gray" onclick="modalNotasCompraOverlay.classList.remove('aberto')">Fechar</button></div>
+  </div>
+</div>
 <div class="cp-modal-overlay" id="modalLavagemOverlay">
   <div class="cp-modal" style="max-width:560px">
     <h3 id="lvTitulo">🚿 Nova lavagem</h3>
@@ -2262,6 +2273,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
     <div class="cl-ferramentas">
       <input id="etBusca" class="cl-busca" placeholder="Buscar por nome, código, categoria ou fornecedor..." oninput="renderEstoque()">
       <label class="et-btn-nf" title="Use o arquivo XML da nota que o fornecedor manda por e-mail">📄 Entrada pela nota (XML)<input type="file" id="nfcArquivo" accept=".xml,.XML" style="display:none" onchange="nfcLerArquivo(this.files[0]); this.value=''"></label>
+      <button class="gray" onclick="abrirNotasCompra()" title="Ver as notas que deram entrada e cancelar/devolver uma nota">🧾 Notas lançadas</button>
       <button class="orc-btn-novo" onclick="abrirNovoItemEstoque()">+ Novo item</button>
     </div>
   </div>
@@ -4413,7 +4425,7 @@ async function nfcLerArquivo(f){
   const set=(t)=>t;
   document.getElementById('nfcResumo').innerHTML=
     `<div><small>Fornecedor</small><b>${escapeHtml(nf.fornecedor||'-')}</b></div><div><small>Nota nº</small><b>${escapeHtml(nf.numero||'-')}</b></div><div><small>Emissão</small><b>${nf.data?dataBR(nf.data):'-'}</b></div><div><small>Total da nota</small><b>${moeda(nf.total)}</b>${(()=>{ const imp=nf.itens.reduce((t,i)=>t+(i.vImp||0)+(i.vFrete||0)+(i.vRateio||0),0); return imp>0.009?`<small style="text-transform:none;font-weight:600;color:#1d4ed8">inclui ${moeda(imp)} de impostos/frete — já está no custo</small>`:''; })()}</div>`;
-  const ja=nf.chave && comprasEstoque.find(c=>c.chave===nf.chave);
+  const ja=nf.chave && comprasEstoque.find(c=>c.chave===nf.chave && !c.cancelada);
   document.getElementById('nfcAviso').innerHTML = ja ? `<div class="aviso-box" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-weight:700">⚠️ Essa nota já deu entrada no estoque em ${dataBR(ja.lancadoEm)}. Se continuar, as quantidades serão somadas de novo.</div>` : '';
   nfpPreparar(nf);
   document.getElementById('nfcMargem').value='';
@@ -4530,6 +4542,65 @@ function nfcQtdEntra(k,v){
   if(String(v).trim()==='' || isNaN(n) || n<0) delete it.qtdEntra; else it.qtdEntra=+n.toFixed(3);
   nfcRender();
 }
+/* ===== Notas de compra lançadas: ver e cancelar/devolver ===== */
+function abrirNotasCompra(){ ncBusca.value=''; ncCancelar.style.display='none'; ncLista.style.display=''; renderNotasCompra(); modalNotasCompraOverlay.classList.add('aberto'); }
+// boletos/contas dessa nota: ligados pela compra ou, nas notas antigas, pela descrição "NF número — fornecedor"
+function _contasDaCompra(c){
+  const desc=_normalizarTexto('NF '+(c.numero||'')+' — '+(c.fornecedor||''));
+  return finance.filter(f=> (f.compraId!=null && String(f.compraId)===String(c.id)) ||
+    (f.compraId==null && c.numero && _normalizarTexto(f.descricao||'')===desc && /nota de compra/i.test(f.obs||'')));
+}
+function renderNotasCompra(){
+  const t=_normalizarTexto(ncBusca.value||'');
+  const l=[...(comprasEstoque||[])].filter(c=>!t || _normalizarTexto((c.fornecedor||'')+' '+(c.numero||'')).includes(t))
+    .sort((a,b)=>String(b.lancadoEm||b.data||'').localeCompare(String(a.lancadoEm||a.data||'')) || b.id-a.id);
+  ncLista.innerHTML = l.length ? `<table class="rec-table"><thead><tr><th>Nota</th><th>Fornecedor</th><th>Entrada</th><th>Itens</th><th>Total</th><th></th></tr></thead><tbody>${l.map(c=>`
+    <tr style="${c.cancelada?'opacity:.55':''}"><td><b>${escapeHtml(c.numero||'-')}</b><small class="ls-sub">emissão ${c.data?dataBR(c.data):'-'}</small></td>
+    <td>${escapeHtml(c.fornecedor||'-')}</td><td>${c.lancadoEm?dataBR(c.lancadoEm):'-'}</td>
+    <td>${(c.itens||[]).length}<small class="ls-sub">${escapeHtml((c.itens||[]).slice(0,2).map(i=>i.nome).join(', ').slice(0,60))}</small></td>
+    <td>${moeda(c.total)}</td>
+    <td>${c.cancelada?`<span style="color:#b91c1c;font-weight:800">Cancelada ${dataBR(c.cancelada)}</span>${c.motivoCancel?`<small class="ls-sub">${escapeHtml(c.motivoCancel)}</small>`:''}`:`<button class="orc-apagar" onclick="ncPrepararCancelar(${c.id})">Cancelar / devolver</button>`}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="os-vazio">Nenhuma nota lançada pelo XML ainda.</div>';
+}
+function ncPrepararCancelar(id){
+  const c=comprasEstoque.find(x=>x.id===id); if(!c) return;
+  const contas=_contasDaCompra(c);
+  const linhasItens=(c.itens||[]).map((it,k)=>{ const pe=estoque.find(x=>String(x.id)===String(it.estoqueId));
+    const tem=pe?Number(pe.quantidade||0):0, sai=Number(it.qtd||0);
+    return `<tr><td><input type="checkbox" class="nc-it" data-k="${k}" checked></td><td>${escapeHtml(it.nome||'')}</td><td>${sai.toLocaleString('pt-BR')} ${escapeHtml(pe?.unidade||'')}</td>
+      <td>${pe?_etQtdTxt(pe):'<span class="muted">item apagado</span>'}${pe&&tem<sai?'<small class="ls-sub" style="color:#b45309">já usou parte — vai zerar</small>':''}</td></tr>`; }).join('');
+  const linhasContas=contas.map(f=>{ const pago=statusAutomaticoConta(f)==='Pago';
+    return `<tr><td><input type="checkbox" class="nc-ct" data-id="${f.id}" ${pago?'disabled':'checked'}></td><td>${escapeHtml(f.descricao||'')}${f.totalParcelas?` <small>(${f.parcelaAtual}/${f.totalParcelas})</small>`:''}</td><td>${dataBR(f.data)}</td><td>${moeda(f.valor)}</td>
+      <td>${pago?'<b style="color:#15803d">PAGA — não será apagada</b>':'a pagar'}</td></tr>`; }).join('');
+  ncLista.style.display='none';
+  ncCancelar.innerHTML=`<div class="nc-box">
+    <h4 style="margin:0 0 6px">Cancelar a NF ${escapeHtml(c.numero||'')} — ${escapeHtml(c.fornecedor||'')} (${moeda(c.total)})</h4>
+    <b>Peças que vão SAIR do estoque</b>
+    <table class="rec-table"><thead><tr><th></th><th>Peça</th><th>Sai</th><th>Tem hoje</th></tr></thead><tbody>${linhasItens||'<tr><td colspan="4" class="muted">Sem itens.</td></tr>'}</tbody></table>
+    <b style="display:block;margin-top:10px">Contas a pagar dessa nota que vão ser APAGADAS</b>
+    ${contas.length?`<table class="rec-table"><thead><tr><th></th><th>Conta</th><th>Vence</th><th>Valor</th><th></th></tr></thead><tbody>${linhasContas}</tbody></table>`
+      :'<p class="muted" style="margin:4px 0">Nenhuma conta lançada junto com essa nota. Se você cadastrou o boleto à parte, apague ele em Contas a Pagar.</p>'}
+    <label style="display:block;margin-top:10px">Motivo (opcional)</label><input id="ncMotivo" placeholder="Ex: devolvido, veio errado — chegou outra nota no lugar">
+    <div class="actions" style="justify-content:flex-start">
+      <button class="gray" onclick="ncCancelar.style.display='none';ncLista.style.display=''">Voltar</button>
+      <button class="red" onclick="ncConfirmarCancelar(${c.id})">Confirmar cancelamento</button>
+    </div></div>`;
+  ncCancelar.style.display='';
+}
+async function ncConfirmarCancelar(id){
+  const c=comprasEstoque.find(x=>x.id===id); if(!c||c.cancelada) return;
+  const itensK=[...document.querySelectorAll('.nc-it:checked')].map(x=>Number(x.dataset.k));
+  const contasIds=[...document.querySelectorAll('.nc-ct:checked')].map(x=>String(x.dataset.id));
+  if(!confirm(`Confirmar o cancelamento da NF ${c.numero||''}?\n\n• ${itensK.length} peça(s) saem do estoque\n• ${contasIds.length} conta(s) a pagar serão apagadas`)) return;
+  itensK.forEach(k=>{ const it=(c.itens||[])[k]; if(!it) return; const pe=estoque.find(x=>String(x.id)===String(it.estoqueId));
+    if(pe) pe.quantidade=Math.max(0, +(Number(pe.quantidade||0)-Number(it.qtd||0)).toFixed(3)); it.devolvido=true; });
+  finance=finance.filter(f=>!contasIds.includes(String(f.id)));
+  c.cancelada=dataHojeISO(); c.motivoCancel=String(ncMotivo.value||'').trim();
+  ncCancelar.style.display='none'; ncLista.style.display=''; renderNotasCompra();
+  renderEstoque(); try{ renderFinanceiro(); atualizarDashboard(); }catch(e){}
+  const ok=await salvarAgora();
+  alert(ok?'Nota cancelada. As peças saíram do estoque e as contas marcadas foram apagadas.':'ATENÇÃO: o cancelamento NÃO foi salvo no servidor. Verifique a internet e tente de novo.');
+}
 function nfcFechar(){ document.getElementById('modalNFCompraOverlay').classList.remove('aberto'); nfcAtual=null; }
 async function nfcConfirmar(){
   const nf=nfcAtual; if(!nf) return;
@@ -4566,14 +4637,15 @@ async function nfcConfirmar(){
     }
     registro.push({estoqueId:pe.id, nome:pe.nome, qtd:_nfcQtdEntra(it), qtdNota:it.qtd, custo:+unit.toFixed(2)});
   });
+  const compraId=Date.now();
   if(parcelas.length){
     parcelas.forEach((d,k)=>{
-      finance.push({id:Date.now()+Math.floor(Math.random()*1000000)+k, descricao:'NF '+(nf.numero||'')+' — '+(nf.fornecedor||''), fornecedor:nf.fornecedor||'',
+      finance.push({id:Date.now()+Math.floor(Math.random()*1000000)+k, compraId, descricao:'NF '+(nf.numero||'')+' — '+(nf.fornecedor||''), fornecedor:nf.fornecedor||'',
         categoria:'Compra de peças', valor:+Number(d.valor).toFixed(2), data:d.data, tipo:'Variável', status:'', parcelaAtual:k+1, totalParcelas:parcelas.length,
         formaPagamento:nfpForma.value, obs:'Lançado pela nota de compra'+(pctAcresc?' (nota '+moeda(nf.total)+' + '+String(pctAcresc).replace('.',',')+'%)':'')});
     });
   }
-  const _compra={id:Date.now(), chave:nf.chave, numero:nf.numero, fornecedor:nf.fornecedor, cnpj:nf.cnpj, emitente:nf.emitente||null, data:nf.data, total:nf.total, lancadoEm:dataHojeISO(), itens:registro};
+  const _compra={id:compraId, chave:nf.chave, numero:nf.numero, fornecedor:nf.fornecedor, cnpj:nf.cnpj, emitente:nf.emitente||null, data:nf.data, total:nf.total, lancadoEm:dataHojeISO(), itens:registro};
   comprasEstoque.push(_compra);
   try{
     const fz=_fornAtualizarPelaCompra(_compra);
