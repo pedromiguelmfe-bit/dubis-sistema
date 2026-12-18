@@ -589,7 +589,19 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .lav-topo input[type=date]{width:auto;margin:0;padding:9px 10px}
 .lav-lista{display:flex;flex-direction:column;gap:8px}
 .lav-card{display:grid;grid-template-columns:54px 84px 1fr auto auto;gap:12px;align-items:center;background:#fff;border:1px solid #e5e7eb;border-left:6px solid #0e7490;border-radius:12px;padding:10px 14px}
-.lav-card.feita{border-left-color:#16a34a;background:#f0fdf4}
+.lav-card.paga{border-left-color:#16a34a}
+.lav-card.feita{border-left-color:#16a34a;background:#f0fdf4;opacity:.85}
+.lav-feito{background:#0e7490;color:#fff;font-weight:800}
+.lav-feitos-tit{margin:16px 0 8px;color:#15803d}
+.lv-form{display:flex;flex-direction:column;gap:10px}
+.lv-form label{font-size:14px;font-weight:700}
+.lv-grande{font-size:18px!important;padding:12px 14px!important;height:auto!important}
+.lv-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lv-ultima{background:#ecfeff;border:1px solid #a5f3fc;border-radius:10px;padding:10px 12px;font-size:15px}
+.lv-ultima a{color:#0e7490;font-weight:800;margin-left:6px}
+.lv-mais summary{cursor:pointer;color:#6b7280;font-weight:600;font-size:13px;margin:4px 0}
+.lv-salvar{font-size:17px!important;padding:12px 22px!important}
+#modalLavagemOverlay .po-sug div{font-size:16px;padding:10px 12px}
 .lav-ord{font-size:24px;font-weight:900;color:#0e7490;text-align:center}
 .lav-card.feita .lav-ord{color:#16a34a}
 .lav-hora{font-weight:800;font-size:17px;text-align:center;color:#0e7490;line-height:1.1}
@@ -1158,25 +1170,27 @@ header.topo .muted{margin-top:4px;font-size:14px}
   <div class="cp-modal" style="max-width:560px">
     <h3 id="lvTitulo">🚿 Nova lavagem</h3>
     <input type="hidden" id="lvId">
-    <div class="grid2">
-      <div style="grid-column:1/-1;position:relative"><label>Cliente (nome ou placa)</label>
-        <input id="lvCliente" autocomplete="off" placeholder="Digite o nome ou a placa..." oninput="lvBuscarCliente()" onblur="setTimeout(()=>{lvSug.style.display='none'},200)">
+    <div class="lv-form">
+      <div style="position:relative"><label>1. Placa</label><input id="lvPlaca" class="lv-grande" placeholder="Digite a placa" autocomplete="off" oninput="this.value=this.value.toUpperCase();lvBuscarPlaca()" onblur="setTimeout(()=>{lvSugPlaca.style.display='none'},200);lvMostrarUltima()"><div id="lvSugPlaca" class="po-sug"></div></div>
+      <div style="position:relative"><label>2. Cliente</label>
+        <input id="lvCliente" class="lv-grande" autocomplete="off" placeholder="Nome do cliente" oninput="lvBuscarCliente()" onblur="setTimeout(()=>{lvSug.style.display='none'},200)">
         <div id="lvSug" class="po-sug"></div><small id="lvCliStatus" class="muted"></small></div>
-      <div style="position:relative"><label>Placa</label><input id="lvPlaca" placeholder="Digite a placa para achar o cliente" autocomplete="off" oninput="this.value=this.value.toUpperCase();lvBuscarPlaca()" onblur="setTimeout(()=>{lvSugPlaca.style.display='none'},200)"><div id="lvSugPlaca" class="po-sug"></div></div>
-      <div><label>Veículo</label><input id="lvVeiculo" placeholder="Ex: Onix prata"></div>
-      <div><label>Telefone (cliente novo)</label><input id="lvTel" placeholder="(41) 9...."></div>
-      <div><label>Data</label><input id="lvData" type="date"></div>
-      <div><label>Chega às</label><input id="lvHora" type="time"></div>
-      <div><label><b>Entregar até</b> (horário de saída)</label><input id="lvSaida" type="time" style="border-color:#0e7490"></div>
-      <div><label>Serviço</label><select id="lvServico">
+      <div><label>Carro</label><input id="lvVeiculo" class="lv-grande" placeholder="Ex: Onix prata"></div>
+      <div id="lvUltima" class="lv-ultima" style="display:none"></div>
+      <div class="lv-2"><div><label>3. Serviço</label><select id="lvServico" class="lv-grande">
         <option>Lavagem simples</option><option>Lavagem completa</option><option>Lavagem + cera</option><option>Lavagem de motor</option>
         <option>Higienização interna</option><option>Polimento</option><option>Cristalização</option><option>Outro</option></select></div>
-      <div><label>Valor (R$)</label><input id="lvValor" type="number" step="0.01" min="0" placeholder="0,00"></div>
-      <div style="grid-column:1/-1"><label>Observação para o lavador</label><input id="lvObs" placeholder="Ex: fazer polimento no capô, cuidado com o adesivo..."></div>
+      <div><label>4. Valor (R$)</label><input id="lvValor" class="lv-grande" type="number" step="0.01" min="0" placeholder="0,00"></div></div>
+      <div class="lv-2"><div><label>Entregar até (opcional)</label><input id="lvSaida" class="lv-grande" type="time"></div>
+      <div><label>Observação (opcional)</label><input id="lvObs" class="lv-grande" placeholder="Ex: polir o capô"></div></div>
+      <details class="lv-mais"><summary>Mais detalhes (data, chegada, telefone)</summary>
+        <div class="lv-2"><div><label>Data</label><input id="lvData" type="date"></div><div><label>Chega às</label><input id="lvHora" type="time"></div></div>
+        <div><label>Telefone (cliente novo)</label><input id="lvTel" placeholder="(41) 9...."></div>
+      </details>
     </div>
     <div class="actions">
       <button class="gray" onclick="lvFechar()">Cancelar</button>
-      <button class="dark" onclick="lvSalvar()">Salvar lavagem</button>
+      <button class="dark lv-salvar" onclick="lvSalvar()">✓ Salvar lavagem</button>
     </div>
   </div>
 </div>
@@ -3221,6 +3235,25 @@ function _definirVeiculosCliente(c, lista){
 }
 function _clienteTemPlaca(c, placa){ const n=_placaNorm(placa); return !!n && todosVeiculosCliente(c).some(v=>_placaNorm(v.placa)===n); }
 // Último serviço concluído de uma placa (para km e histórico)
+// Procura a placa nos carros do cadastro E no histórico (orçamentos, OS e serviços) — muita placa só existe no histórico
+function _buscarPorPlaca(termo){
+  const t=_placaNorm(termo); if(t.length<2) return [];
+  const out=[], vistos=new Set();
+  clients.forEach(c=>todosVeiculosCliente(c).forEach(v=>{ const n=_placaNorm(v.placa); if(n.includes(t) && !vistos.has(n)){ vistos.add(n); out.push({c, v:{veiculo:v.veiculo||'', placa:v.placa||''}}); } }));
+  [...servicosConcluidos, ...serviceOrders, ...quotes].slice().sort((a,b)=>String(b.data||b.createdAt||'').localeCompare(String(a.data||a.createdAt||''))).forEach(r=>{
+    const n=_placaNorm(r.placa); if(!n || !n.includes(t) || vistos.has(n)) return; vistos.add(n);
+    const c=clients.find(x=>String(x.id)===String(r.clientId)) || clients.find(x=>_normalizarTexto(x.nome||'')===_normalizarTexto(r.cliente||'')&&r.cliente) || {id:null, nome:r.cliente||'', tel:r.tel||''};
+    out.push({c, v:{veiculo:r.veiculo||'', placa:r.placa||''}});
+  });
+  return out;
+}
+// última lavagem (valor cobrado) daquela placa ou cliente
+function _ultimaLavagem(placa, clienteId, nome){
+  const n=_placaNorm(placa), nn=_normalizarTexto(nome||'');
+  const l=quotes.filter(q=>q.lavagem && ((n&&_placaNorm(q.placa)===n) || (clienteId&&String(q.clientId)===String(clienteId)) || (nn&&_normalizarTexto(q.cliente||'')===nn)))
+    .sort((a,b)=>String(b.lavData||'').localeCompare(String(a.lavData||'')) || b.id-a.id);
+  return l.find(q=>String(q.id)!==String(lvId.value||'')) || null;
+}
 function _ultimoServicoPlaca(placa, excluirQuoteId){
   const n=_placaNorm(placa); if(!n) return null;
   return servicosConcluidos
@@ -3302,7 +3335,7 @@ function orcPlacaSugestoes(){
   if(c){
     itens=todosVeiculosCliente(c).filter(v=>!termo || _placaNorm(v.placa).includes(termo) || _normalizarTexto(v.veiculo).replace(/[^a-z0-9]/g,'').includes(termo.toLowerCase())).map(v=>({c, v}));
   } else if(termo.length>=2){
-    clients.forEach(cl=>todosVeiculosCliente(cl).forEach(v=>{ if(_placaNorm(v.placa).includes(termo)) itens.push({c:cl, v}); }));
+    itens=_buscarPorPlaca(termo);
   }
   window.__sugPlaca=itens.slice(0,30);
   // placa completa de um carro do cadastro e nenhum cliente escolhido ainda: já puxa o cliente e o carro
@@ -3321,8 +3354,8 @@ function orcPlacaSugestoes(){
 }
 function orcEscolherPlaca(i){
   const it=(window.__sugPlaca||[])[i]; if(!it) return;
-  if(!window.orcClienteId || String(window.orcClienteId)!==String(it.c.id)){
-    window.orcClienteId=it.c.id; qCliente.value=it.c.nome||'';
+  if(!window.orcClienteId || String(window.orcClienteId)!==String(it.c.id) || !it.c.id){
+    window.orcClienteId=it.c.id||null; qCliente.value=it.c.nome||'';
     if(document.getElementById('qTel')) qTel.value=it.c.tel?formatarTelefone(it.c.tel):'';
   }
   qPlaca.value=it.v.placa||''; qVeiculo.value=it.v.veiculo||'';
@@ -4756,27 +4789,32 @@ function renderLavagens(){
   lvResumo.innerText = `${l.length} lavage${l.length===1?'m':'ns'} em ${dataBR(dia)}${dia===dataHojeISO()?' (hoje)':''} · ${moeda(tot)}`;
   const lav=_lavador();
   if(!l.length){ box.innerHTML='<div class="os-vazio">Nenhuma lavagem marcada para este dia. Clique em "+ Nova lavagem".</div>'; return; }
-  box.innerHTML='<div class="lav-lista">'+l.map((q,k)=>{
+  const aFazer=l.filter(q=>!q.lavFeito), feitos=l.filter(q=>q.lavFeito).sort((a,b)=>String(a.lavFeito).localeCompare(String(b.lavFeito)));
+  const card=(q,k)=>{
     const virou=q.status==='OS'||serviceOrders.some(o=>o.quoteId===q.id)||servicosConcluidos.some(s=>s.quoteId===q.id);
     const serv=(q.items&&q.items[0]&&q.items[0].desc)||'Lavagem';
-    return `<div class="lav-card ${virou?'feita':''}">
-      <div class="lav-ord">${k+1}º</div>
-      <div class="lav-hora"><small>entregar até</small>${q.lavSaida?escapeHtml(q.lavSaida):'--:--'}<small>chega ${q.lavHora?escapeHtml(q.lavHora):'--:--'}</small></div>
+    return `<div class="lav-card ${virou?'paga':''} ${q.lavFeito?'feita':''}">
+      <div class="lav-ord">${q.lavFeito?'✓':(k+1)+'º'}</div>
+      <div class="lav-hora">${q.lavSaida?`<small>entregar até</small>${escapeHtml(q.lavSaida)}`:'<small>sem horário</small>'}${q.lavHora?`<small>chega ${escapeHtml(q.lavHora)}</small>`:''}</div>
       <div class="lav-info"><b>${escapeHtml(q.veiculo||'-')}</b> <span class="orc-placa">${escapeHtml(q.placa||'sem placa')}</span>
         <div>${escapeHtml(q.cliente||'-')} · <b>${escapeHtml(serv)}</b>${q.obs?` · <span class="lav-obs">${escapeHtml(q.obs)}</span>`:''}</div></div>
-      <div class="lav-val">${moeda(q.total)}${virou?'<small>✓ pago · virou OS</small>':'<small style="color:#b45309">aguardando pagamento</small>'}</div>
+      <div class="lav-val">${moeda(q.total)}${q.lavFeito?`<small style="color:#0e7490">lavado às ${escapeHtml(q.lavFeito)}</small>`:''}${virou?'<small>✓ pago · virou OS</small>':'<small style="color:#b45309">aguardando pagamento</small>'}</div>
       <div class="lav-acoes">
-        ${virou?'':`<button class="orc-aprovar" onclick="abrirAprovacaoOrcamento(${q.id})" title="Use depois que o cliente pagar">✓ Pagou — aprovar / virar OS</button>`}
+        <button class="${q.lavFeito?'gray':'lav-feito'}" onclick="lvMarcarFeito(${q.id})">${q.lavFeito?'↩ Voltar para a fila':'🧽 Feito'}</button>
+        ${virou?'':`<button class="orc-aprovar" onclick="abrirAprovacaoOrcamento(${q.id})" title="Use depois que o cliente pagar">✓ Pagou — virar OS</button>`}
         <button class="gray" onclick="lvEditar(${q.id})">Editar</button>
         ${virou?'':`<button class="orc-apagar" onclick="excluirOrcamento(${q.id})">Apagar</button>`}
       </div></div>`;
-  }).join('')+'</div>'+(lav?`<p class="muted" style="margin-top:8px">Lavador: <b>${escapeHtml(lav.nome)}</b> — já vem escolhido quando você aprova.</p>`:'<p class="muted" style="margin-top:8px">Cadastre o Alex em Funcionários para ele já vir escolhido ao aprovar.</p>');
+  };
+  box.innerHTML='<div class="lav-lista">'+(aFazer.length?aFazer.map(card).join(''):'<div class="os-vazio">✓ Todos os carros do dia já foram feitos.</div>')+'</div>'
+    +(feitos.length?`<h4 class="lav-feitos-tit">✓ Feitos (${feitos.length})</h4><div class="lav-lista">${feitos.map(card).join('')}</div>`:'')+(lav?`<p class="muted" style="margin-top:8px">Lavador: <b>${escapeHtml(lav.nome)}</b> — já vem escolhido quando você aprova.</p>`:'<p class="muted" style="margin-top:8px">Cadastre o Alex em Funcionários para ele já vir escolhido ao aprovar.</p>');
 }
 function lvNova(){
   lvId.value=''; lvTitulo.innerText='🚿 Nova lavagem';
   ['lvCliente','lvPlaca','lvVeiculo','lvTel','lvHora','lvSaida','lvValor','lvObs'].forEach(i=>document.getElementById(i).value='');
   lvServico.value='Lavagem simples'; lvData.value=lvDiaVer.value||dataHojeISO(); window.__lvClienteId=null; lvCliStatus.innerText='';
-  modalLavagemOverlay.classList.add('aberto'); setTimeout(()=>lvCliente.focus(),50);
+  document.getElementById('lvUltima').style.display='none';
+  modalLavagemOverlay.classList.add('aberto'); setTimeout(()=>lvPlaca.focus(),50);
 }
 function lvEditar(id){
   const q=quotes.find(x=>x.id===id); if(!q) return;
@@ -4786,7 +4824,14 @@ function lvEditar(id){
   const serv=(q.items&&q.items[0]&&q.items[0].desc)||'Lavagem simples';
   lvServico.value=[...lvServico.options].some(o=>o.value===serv)?serv:'Outro';
   lvValor.value=q.total||''; window.__lvClienteId=q.clientId||null; lvCliStatus.innerText=q.clientId?'✓ cliente do cadastro':'';
+  document.getElementById('lvUltima').style.display='none';
   modalLavagemOverlay.classList.add('aberto');
+}
+async function lvMarcarFeito(id){
+  const q=quotes.find(x=>x.id===id); if(!q) return;
+  if(q.lavFeito){ delete q.lavFeito; } else { const h=new Date(); q.lavFeito=String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'); }
+  renderLavagens();
+  const ok=await salvarAgora(); if(!ok) alert('ATENÇÃO: não foi salvo no servidor. Verifique a internet.');
 }
 function lvFechar(){ modalLavagemOverlay.classList.remove('aberto'); }
 function lvBuscarCliente(){
@@ -4800,6 +4845,7 @@ function lvBuscarCliente(){
     vs.forEach(v=>{ if(nomeOk || (tp.length>=3 && String(v.placa||'').replace(/[^a-z0-9]/gi,'').toUpperCase().includes(tp))) res.push({c,v}); });
     if(nomeOk && !vs.length) res.push({c,v:{veiculo:'',placa:''}});
   });
+  if(tp.length>=3) _buscarPorPlaca(tp).forEach(r=>{ if(!res.some(x=>_placaNorm(x.v.placa)===_placaNorm(r.v.placa))) res.push(r); });
   lvSug.innerHTML=res.slice(0,8).map((r,k)=>`<div onmousedown="event.preventDefault(); lvEscolher(${k})"><b>${escapeHtml(r.c.nome||'')}</b><small>${escapeHtml(r.v.veiculo||'')} ${escapeHtml(r.v.placa||'')}</small></div>`).join('') || '<div style="cursor:default;color:#6b7280">Cliente novo — será cadastrado ao salvar.</div>';
   window.__lvRes=res.slice(0,8); lvSug.style.display='block';
 }
@@ -4807,11 +4853,10 @@ function lvBuscarCliente(){
 function lvBuscarPlaca(){
   const tp=_placaNorm(lvPlaca.value), box=lvSugPlaca;
   if(tp.length<3){ box.style.display='none'; return; }
-  const res=[];
-  clients.forEach(c=>todosVeiculosCliente(c).forEach(v=>{ if(_placaNorm(v.placa).includes(tp)) res.push({c,v}); }));
+  const res=_buscarPorPlaca(tp);
   window.__lvRes=res.slice(0,8);
   const exato=res.filter(r=>_placaNorm(r.v.placa)===tp);
-  if(exato.length===1){ lvEscolher(res.indexOf(exato[0])); box.style.display='none'; return; } // placa completa: já preenche
+  if(exato.length===1 && res.indexOf(exato[0])<8 && !lvCliente.value.trim()){ lvEscolher(res.indexOf(exato[0])); box.style.display='none'; return; } // placa completa: já preenche
   if(!res.length){ box.innerHTML='<div style="cursor:default;color:#6b7280">Placa não encontrada — preencha o cliente (será cadastrado ao salvar).</div>'; box.style.display='block'; return; }
   box.innerHTML=window.__lvRes.map((r,k)=>`<div onmousedown="event.preventDefault(); lvEscolher(${k}); lvSugPlaca.style.display='none'"><b>${escapeHtml(r.v.placa||'')}</b> ${escapeHtml(r.v.veiculo||'')}<small>${escapeHtml(r.c.nome||'')}</small></div>`).join('');
   box.style.display='block';
@@ -4819,7 +4864,19 @@ function lvBuscarPlaca(){
 function lvEscolher(k){
   const r=(window.__lvRes||[])[k]; if(!r) return;
   lvCliente.value=r.c.nome||''; lvPlaca.value=r.v.placa||''; lvVeiculo.value=r.v.veiculo||''; lvTel.value=r.c.tel?formatarTelefone(r.c.tel):'';
-  window.__lvClienteId=r.c.id; lvCliStatus.innerText='✓ cliente do cadastro'; lvSug.style.display='none';
+  window.__lvClienteId=r.c.id||null; lvCliStatus.innerText=r.c.id?'✓ cliente do cadastro':'✓ encontrado no histórico'; lvSug.style.display='none';
+  lvMostrarUltima();
+}
+function lvUsarUltima(){ const u=window.__lvUlt; if(!u) return; lvValor.value=u.valor; if([...lvServico.options].some(o=>o.value===u.serv)) lvServico.value=u.serv; }
+function lvMostrarUltima(){
+  const box=document.getElementById('lvUltima'); if(!box) return;
+  const u=_ultimaLavagem(lvPlaca.value, window.__lvClienteId, lvCliente.value);
+  if(!u){ box.style.display='none'; return; }
+  const serv=(u.items&&u.items[0]&&u.items[0].desc)||'Lavagem';
+  box.innerHTML=`💡 Última lavagem: <b>${moeda(u.total)}</b> — ${escapeHtml(serv)} em ${dataBR(u.lavData)} <a href="#" onclick="lvUsarUltima();return false">usar esse valor</a>`;
+  window.__lvUlt={valor:Number(u.total||0), serv};
+  box.style.display='block';
+  if(!lvValor.value){ lvValor.value=Number(u.total||0); if([...lvServico.options].some(o=>o.value===serv)) lvServico.value=serv; }
 }
 async function lvSalvar(){
   const nome=lvCliente.value.trim();
@@ -4840,8 +4897,8 @@ async function lvSalvar(){
   const ok=await salvarAgora(); if(!ok) alert('ATENÇÃO: a lavagem NÃO foi salva no servidor. Verifique a internet e tente de novo.');
 }
 function lvPDF(){
-  const dia=lvDiaVer.value||dataHojeISO(), l=_lavagensDoDia(dia), lav=_lavador();
-  if(!l.length){ alert('Nenhuma lavagem neste dia.'); return; }
+  const dia=lvDiaVer.value||dataHojeISO(), l=_lavagensDoDia(dia).filter(q=>!q.lavFeito), lav=_lavador();
+  if(!l.length){ alert('Nenhuma lavagem pendente neste dia.'); return; }
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lavagens ${dataBR(dia)}</title><style>
     @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0}
     h1{font-size:22px;margin:0}.sub{color:#555;margin:4px 0 14px;font-size:14px}
