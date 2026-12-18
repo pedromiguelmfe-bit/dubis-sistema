@@ -166,6 +166,7 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 .rm-cards small{display:block;color:#6b7280;font-size:11.5px;font-weight:700}
 .rm-cards b{font-size:17px;display:block}
 .rm-cards span{font-size:11px;color:#9ca3af}
+.nfc-frete{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px}
 .rm-hbar{height:6px;background:#f3f4f6;border-radius:9px;margin-top:6px;overflow:hidden}.rm-hbar div{height:100%}
 .rm-sobra{background:#f0fdf4;border-color:#bbf7d0!important}.rm-sobra b{color:#15803d}
 .rm-sobra.neg{background:#fef2f2;border-color:#fecaca!important}.rm-sobra.neg b{color:#b91c1c}
@@ -2326,6 +2327,10 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <tbody id="nfcLinhas"></tbody>
       </table>
     </div>
+    <div class="nfc-frete">
+      <div><b>🚚 Frete</b><div id="nfcFreteInfo" class="muted" style="font-size:12.5px"></div></div>
+      <div><label>Frete pago à parte (R$)</label><input id="nfcFreteExtra" type="number" step="0.01" min="0" placeholder="0,00" oninput="nfcAplicarFrete()" style="max-width:150px;margin:0"></div>
+    </div>
     <div id="nfcConfere" style="margin-top:8px;font-size:13px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px"></div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
       <div><label>% de lucro para o preço de venda (opcional)</label><input id="nfcMargem" type="number" step="1" placeholder="Ex: 60" style="max-width:160px"><small class="muted" style="display:block">Em branco: mantém o preço de venda que já está cadastrado.</small></div>
@@ -4353,13 +4358,17 @@ function lerXmlNFe(texto){
     });
   }
   const dups=[...inf.getElementsByTagName('dup')].map(d=>({n:_nfTxt(d,'nDup'), venc:_nfTxt(d,'dVenc'), valor:_nfNum(d,'vDup')}));
+  const tot=inf.getElementsByTagName('ICMSTot')[0];
+  const freteNota=+Math.max(_nfNum(tot,'vFrete')+_nfNum(tot,'vSeg')+_nfNum(tot,'vOutro'), itens.reduce((t,i)=>t+Number(i.vFrete||0),0)).toFixed(2);
+  const modFrete=_nfTxt(inf.getElementsByTagName('transp')[0],'modFrete'); // 0=fornecedor paga, 1=você paga, 9=sem frete
+  itens.forEach(it=>{ it.totalBase=it.total; });
   return {chave, numero:_nfTxt(ide,'nNF'), data:(_nfTxt(ide,'dhEmi')||_nfTxt(ide,'dEmi')).slice(0,10),
           fornecedor:_nfTxt(emit,'xFant')||_nfTxt(emit,'xNome'), cnpj:_nfTxt(emit,'CNPJ')||_nfTxt(emit,'CPF'),
           emitente:(()=>{ const en=emit&&emit.getElementsByTagName('enderEmit')[0];
             return {razao:_nfTxt(emit,'xNome'), fantasia:_nfTxt(emit,'xFant'), ie:_nfTxt(emit,'IE'),
               endereco:[_nfTxt(en,'xLgr'), _nfTxt(en,'nro')].filter(Boolean).join(', ')+(_nfTxt(en,'xCpl')?' - '+_nfTxt(en,'xCpl'):''),
               bairro:_nfTxt(en,'xBairro'), cidade:_nfTxt(en,'xMun'), uf:_nfTxt(en,'UF'), cep:_nfTxt(en,'CEP'), fone:_nfTxt(en,'fone')}; })(),
-          total:_nfNum(inf.getElementsByTagName('ICMSTot')[0],'vNF'), itens, dups};
+          total:_nfNum(inf.getElementsByTagName('ICMSTot')[0],'vNF'), itens, dups, freteNota, modFrete};
 }
 // Quanto vem em cada item da nota: "BALDE 20L" = 20 litros, "CX 12X1L" = 12 litros, "C/12" = 12 unidades.
 // Assim o custo fica por litro (ou por unidade), e não pelo valor da caixa inteira.
@@ -4400,6 +4409,7 @@ async function nfcLerArquivo(f){
     it.qtd=+(it.qNota*it.fator).toFixed(3);
   });
   nfcAtual=nf;
+  { const fe=document.getElementById('nfcFreteExtra'); if(fe) fe.value=''; nf.freteExtra=0; }
   const set=(t)=>t;
   document.getElementById('nfcResumo').innerHTML=
     `<div><small>Fornecedor</small><b>${escapeHtml(nf.fornecedor||'-')}</b></div><div><small>Nota nº</small><b>${escapeHtml(nf.numero||'-')}</b></div><div><small>Emissão</small><b>${nf.data?dataBR(nf.data):'-'}</b></div><div><small>Total da nota</small><b>${moeda(nf.total)}</b>${(()=>{ const imp=nf.itens.reduce((t,i)=>t+(i.vImp||0)+(i.vFrete||0)+(i.vRateio||0),0); return imp>0.009?`<small style="text-transform:none;font-weight:600;color:#1d4ed8">inclui ${moeda(imp)} de impostos/frete — já está no custo</small>`:''; })()}</div>`;
@@ -4458,15 +4468,37 @@ function nfpTotalTxt(){
   const parc=window.__nfpParcelas||[], soma=parc.reduce((t,p)=>t+Number(p.valor||0),0), pct=Number(nfpPct.value||0);
   document.getElementById('nfpTotal').innerHTML = `A pagar: ${moeda(soma)}`+(pct?` <span class="ls-sub" style="display:inline">(nota ${moeda(nf.total)} + ${String(pct).replace('.',',')}% = ${moeda(_nfpTotal())})</span>`:'')+(Math.abs(soma-_nfpTotal())>0.02?` <span style="color:#b45309">· a soma das parcelas está diferente do total</span>`:'');
 }
+// frete pago fora da nota (transportadora, motoboy...): divide entre as peças pelo valor de cada uma e entra no custo
+function nfcAplicarFrete(){
+  const nf=nfcAtual; if(!nf) return;
+  const extra=Math.max(0, Number(String(document.getElementById('nfcFreteExtra').value||'0').replace(',','.'))||0);
+  const base=nf.itens.reduce((t,i)=>t+Number(i.totalBase!=null?i.totalBase:i.total),0);
+  let resto=+extra.toFixed(2);
+  nf.itens.forEach((it,k)=>{
+    const b=Number(it.totalBase!=null?it.totalBase:it.total);
+    const parte = extra>0 && base>0 ? (k===nf.itens.length-1 ? resto : +(extra*b/base).toFixed(2)) : 0;
+    resto=+(resto-parte).toFixed(2);
+    it.vFreteExtra=parte; it.total=+(b+parte).toFixed(2);
+  });
+  nf.freteExtra=+extra.toFixed(2);
+  nfcRender();
+}
 function nfcRender(){
   const nf=nfcAtual; if(!nf) return;
+  { const fi=document.getElementById('nfcFreteInfo');
+    if(fi){
+      const quem={'0':'por conta do fornecedor','1':'por sua conta (FOB)','2':'por conta de terceiros','9':'sem frete'}[String(nf.modFrete)]||'';
+      fi.innerHTML = (nf.freteNota>0 ? `Frete na nota: <b>${moeda(nf.freteNota)}</b> — já dividido entre as peças.`
+        : (String(nf.modFrete)==='1' ? '⚠ A nota diz que o frete é <b>por sua conta</b> e não traz o valor. Se pagou frete, coloque ao lado.' : `A nota não tem valor de frete${quem?' ('+quem+')':''}. Se pagou frete à parte, coloque ao lado.`))
+        + (nf.freteExtra>0 ? `<br>Frete à parte: <b>${moeda(nf.freteExtra)}</b> — dividido entre as peças pelo valor de cada uma.` : '');
+    } }
   const opcoes=[...estoque].filter(x=>x.tipo==='Peça').sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}));
   const fc=_nfcFatorCusto();
   const somaCusto=nf.itens.reduce((t,it)=>t+it.total,0);
   const conf=document.getElementById('nfcConfere');
   if(conf){
-    const bate=Math.abs(somaCusto-Number(nf.total||0))<0.02;
-    conf.innerHTML=`<b>Conferência:</b> soma do custo dos produtos ${moeda(somaCusto)} · total da nota ${moeda(nf.total)} ${bate?'<span style="color:#047857;font-weight:800">✓ bate</span>':'<span style="color:#b91c1c;font-weight:800">⚠ diferente</span>'}`
+    const bate=Math.abs(somaCusto-Number(nf.total||0)-Number(nf.freteExtra||0))<0.02;
+    conf.innerHTML=`<b>Conferência:</b> soma do custo dos produtos ${moeda(somaCusto)} · total da nota ${moeda(nf.total)}${nf.freteExtra>0?' + frete à parte '+moeda(nf.freteExtra):''} ${bate?'<span style="color:#047857;font-weight:800">✓ bate</span>':'<span style="color:#b91c1c;font-weight:800">⚠ diferente</span>'}`
       + (fc>1?` · com o acréscimo de ${String(+((fc-1)*100).toFixed(2)).replace('.',',')}% o custo fica <b>${moeda(somaCusto*fc)}</b>`:'');
   }
   document.getElementById('nfcLinhas').innerHTML=nf.itens.map((it,k)=>{
@@ -4476,7 +4508,7 @@ function nfcRender(){
     const sel='<option value="">➕ Cadastrar como item novo</option>'+opcoes.map(x=>`<option value="${x.id}" ${String(it.destino)===String(x.id)?'selected':''}>${escapeHtml(x.nome)} (${_etQtdTxt(x)})</option>`).join('');
     return `<tr>
       <td><input type="checkbox" ${it.marcado?'checked':''} onchange="nfcAtual.itens[${k}].marcado=this.checked" style="width:auto"></td>
-      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small>${(it.vImp||it.vFrete||it.vRateio||fc>1)?`<small class="ls-sub" style="color:#1d4ed8">produto ${moeda(it.vProd)}${it.vImp?' + impostos '+moeda(it.vImp):''}${it.vFrete?' + frete '+moeda(it.vFrete):''}${it.vRateio?(it.vRateio>0?' + '+moeda(it.vRateio):' − '+moeda(-it.vRateio))+' (ajuste do total da nota)':''}${fc>1?' + acréscimo '+String(+((fc-1)*100).toFixed(2)).replace('.',',')+'%':''}</small>`:''}</td>
+      <td><b>${escapeHtml(it.nome)}</b><small class="ls-sub">Cód. ${escapeHtml(it.cod||'-')} · veio ${escapeHtml(String(it.qNota))} ${escapeHtml(it.un||'')} · total ${moeda(it.total)}</small>${(it.vImp||it.vFrete||it.vRateio||it.vFreteExtra||fc>1)?`<small class="ls-sub" style="color:#1d4ed8">produto ${moeda(it.vProd)}${it.vImp?' + impostos '+moeda(it.vImp):''}${it.vFrete?' + frete '+moeda(it.vFrete):''}${it.vRateio?(it.vRateio>0?' + '+moeda(it.vRateio):' − '+moeda(-it.vRateio))+' (ajuste do total da nota)':''}${it.vFreteExtra?' + frete à parte '+moeda(it.vFreteExtra):''}${fc>1?' + acréscimo '+String(+((fc-1)*100).toFixed(2)).replace('.',',')+'%':''}</small>`:''}</td>
       <td><div style="display:flex;gap:6px"><input type="number" min="0" step="any" value="${it.fator}" style="width:80px" onchange="nfcFator(${k},this.value)" title="Ex.: balde de 20 litros = 20 · caixa com 12 frascos de 1 litro = 12">
         <select style="width:90px" onchange="nfcAtual.itens[${k}].unidade=this.value; nfcRender()"><option value="L" ${un==='L'?'selected':''}>litros</option><option value="un." ${un!=='L'?'selected':''}>unid.</option></select></div>
         ${it.conferir?`<small style="display:block;margin-top:4px;color:#b45309;font-weight:800">⚠️ O nome não diz quantos litros vêm. Coloque aqui (ex.: 24 para caixa 24x1L, 20 para balde 20L).</small>`:`<small class="ls-sub">${it.fator!=1?'cada '+escapeHtml(it.un||'item')+' = '+String(it.fator).replace('.',',')+' '+(un==='L'?'L':'un.'):'1 para 1'}</small>`}</td>
