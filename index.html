@@ -1162,7 +1162,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div style="grid-column:1/-1;position:relative"><label>Cliente (nome ou placa)</label>
         <input id="lvCliente" autocomplete="off" placeholder="Digite o nome ou a placa..." oninput="lvBuscarCliente()" onblur="setTimeout(()=>{lvSug.style.display='none'},200)">
         <div id="lvSug" class="po-sug"></div><small id="lvCliStatus" class="muted"></small></div>
-      <div><label>Placa</label><input id="lvPlaca" placeholder="ABC1D23" oninput="this.value=this.value.toUpperCase()"></div>
+      <div style="position:relative"><label>Placa</label><input id="lvPlaca" placeholder="Digite a placa para achar o cliente" autocomplete="off" oninput="this.value=this.value.toUpperCase();lvBuscarPlaca()" onblur="setTimeout(()=>{lvSugPlaca.style.display='none'},200)"><div id="lvSugPlaca" class="po-sug"></div></div>
       <div><label>Veículo</label><input id="lvVeiculo" placeholder="Ex: Onix prata"></div>
       <div><label>Telefone (cliente novo)</label><input id="lvTel" placeholder="(41) 9...."></div>
       <div><label>Data</label><input id="lvData" type="date"></div>
@@ -3305,6 +3305,8 @@ function orcPlacaSugestoes(){
     clients.forEach(cl=>todosVeiculosCliente(cl).forEach(v=>{ if(_placaNorm(v.placa).includes(termo)) itens.push({c:cl, v}); }));
   }
   window.__sugPlaca=itens.slice(0,30);
+  // placa completa de um carro do cadastro e nenhum cliente escolhido ainda: já puxa o cliente e o carro
+  if(!c && termo.length>=7){ const ex=window.__sugPlaca.filter(it=>_placaNorm(it.v.placa)===termo); if(ex.length===1 && document.activeElement===qPlaca){ orcEscolherPlaca(window.__sugPlaca.indexOf(ex[0])); return; } }
   if(!itens.length){
     box.innerHTML = c && termo ? '<div class="orc-sug-vazio">Placa nova — será adicionada ao cadastro deste cliente ao finalizar.</div>' : '';
     return;
@@ -4800,6 +4802,19 @@ function lvBuscarCliente(){
   });
   lvSug.innerHTML=res.slice(0,8).map((r,k)=>`<div onmousedown="event.preventDefault(); lvEscolher(${k})"><b>${escapeHtml(r.c.nome||'')}</b><small>${escapeHtml(r.v.veiculo||'')} ${escapeHtml(r.v.placa||'')}</small></div>`).join('') || '<div style="cursor:default;color:#6b7280">Cliente novo — será cadastrado ao salvar.</div>';
   window.__lvRes=res.slice(0,8); lvSug.style.display='block';
+}
+// digitou a placa: acha o carro e o cliente no cadastro
+function lvBuscarPlaca(){
+  const tp=_placaNorm(lvPlaca.value), box=lvSugPlaca;
+  if(tp.length<3){ box.style.display='none'; return; }
+  const res=[];
+  clients.forEach(c=>todosVeiculosCliente(c).forEach(v=>{ if(_placaNorm(v.placa).includes(tp)) res.push({c,v}); }));
+  window.__lvRes=res.slice(0,8);
+  const exato=res.filter(r=>_placaNorm(r.v.placa)===tp);
+  if(exato.length===1){ lvEscolher(res.indexOf(exato[0])); box.style.display='none'; return; } // placa completa: já preenche
+  if(!res.length){ box.innerHTML='<div style="cursor:default;color:#6b7280">Placa não encontrada — preencha o cliente (será cadastrado ao salvar).</div>'; box.style.display='block'; return; }
+  box.innerHTML=window.__lvRes.map((r,k)=>`<div onmousedown="event.preventDefault(); lvEscolher(${k}); lvSugPlaca.style.display='none'"><b>${escapeHtml(r.v.placa||'')}</b> ${escapeHtml(r.v.veiculo||'')}<small>${escapeHtml(r.c.nome||'')}</small></div>`).join('');
+  box.style.display='block';
 }
 function lvEscolher(k){
   const r=(window.__lvRes||[])[k]; if(!r) return;
