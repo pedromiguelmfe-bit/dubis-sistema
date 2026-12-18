@@ -178,6 +178,7 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 .cpr.mes{border-left-color:#111827}
 .cpr.ativo{outline:3px solid #f59e0b;outline-offset:-1px;background:#fffbeb}
 @media(max-width:950px){.cp-rapido{grid-template-columns:1fr 1fr}.cpr b{font-size:16px}}
+.lav-outro-dia{font-size:11px;font-weight:800;background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px}
 .lav-mes{margin-top:22px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px 16px}
 .lav-mes-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lav-mes-topo h3{margin:0}
@@ -4872,7 +4873,7 @@ async function orcMudarStatus(id, status){
 function renderQuotes(){
   const qtdA=quotes.filter(q=>q.status==='Aberto'&&!q.lavagem).length, qtdG=quotes.filter(q=>q.status==='Aguardando'&&!q.lavagem).length;
   const _sq=(id,v)=>{const el=document.getElementById(id); if(el) el.innerText=v;}; _sq('orcQtdAberto',qtdA); _sq('orcQtdAguardando',qtdG);
-  _sq('orcQtdLavagens', quotes.filter(q=>q.lavagem && q.lavData===dataHojeISO()).length);
+  _sq('orcQtdLavagens', (()=>{ try{ return _lavagensAtivas(dataHojeISO()).length; }catch(e){ return 0; } })());
   const abaAtual = window.orcAba||'Aberto';
   { const lb=document.getElementById('lavagensBox'); if(lb) lb.style.display = abaAtual==='Lavagens' ? '' : 'none';
     listaOrcamentos.style.display = abaAtual==='Lavagens' ? 'none' : ''; }
@@ -4937,24 +4938,34 @@ function lvMudarDia(d){ const x=new Date((lvDiaVer.value||dataHojeISO())+'T12:00
 // ordem de serviço do lavador: primeiro quem tem que sair mais cedo; sem horário de saída vai pelo horário de chegada
 // horário que vale para a ordem: o de entrega; se não tiver, o de chegada; sem nenhum horário vai para o fim (na ordem em que foi cadastrado)
 function _lavHoraOrdem(q){ return q.lavSaida || q.lavHora || '99:99'; }
+function _lavVirouOS(q){ return q.status==='OS' || serviceOrders.some(o=>o.quoteId===q.id) || servicosConcluidos.some(s=>s.quoteId===q.id); }
+// lista do pátio: as do dia que ainda não viraram OS; olhando hoje, também as de dias anteriores que ficaram pendentes
+function _lavagensAtivas(dia){
+  const hoje=dataHojeISO();
+  return quotes.filter(q=>q.lavagem && !_lavVirouOS(q) && (q.lavData===dia || (dia===hoje && String(q.lavData||'')<hoje)))
+    .sort((a,b)=>String(a.lavData||'').localeCompare(String(b.lavData||'')) || _lavHoraOrdem(a).localeCompare(_lavHoraOrdem(b)) || (a.id-b.id));
+}
 function _lavagensDoDia(dia){ return quotes.filter(q=>q.lavagem && q.lavData===dia).sort((a,b)=>_lavHoraOrdem(a).localeCompare(_lavHoraOrdem(b)) || String(a.lavSaida||'99').localeCompare(String(b.lavSaida||'99')) || (a.id-b.id)); }
 function renderLavagens(){
   const box=document.getElementById('lavagensLista'); if(!box) return;
   if(!lvDiaVer.value) lvDiaVer.value=dataHojeISO();
   try{ renderLavMes(); }catch(e){ console.warn('lavMes',e); }
-  const dia=lvDiaVer.value, l=_lavagensDoDia(dia);
+  const dia=lvDiaVer.value, l=_lavagensAtivas(dia);
+  const viraramOS=_lavagensDoDia(dia).filter(_lavVirouOS);
   const tot=l.reduce((t,q)=>t+Number(q.total||0),0);
-  lvResumo.innerText = `${l.length} lavage${l.length===1?'m':'ns'} em ${dataBR(dia)}${dia===dataHojeISO()?' (hoje)':''} · ${moeda(tot)}`;
+  lvResumo.innerText = `${l.length} no pátio${dia===dataHojeISO()?' (hoje)':' em '+dataBR(dia)} · ${moeda(tot)}${viraramOS.length?` · ${viraramOS.length} já virou OS`:''}`;
   const lav=_lavador();
-  if(!l.length){ box.innerHTML='<div class="os-vazio">Nenhuma lavagem marcada para este dia. Clique em "+ Nova lavagem".</div>'; return; }
+  const rodOS = viraramOS.length ? `<p class="muted" style="margin-top:10px;font-size:12.5px">✓ ${viraramOS.length} lavage${viraramOS.length===1?'m':'ns'} deste dia já ${viraramOS.length===1?'virou':'viraram'} OS e ${viraramOS.length===1?'saiu':'saíram'} da lista (${viraramOS.map(q=>escapeHtml(q.placa||q.cliente||'')).join(', ')}). Elas continuam no histórico do carro e no resumo do mês.</p>` : '';
+  if(!l.length){ box.innerHTML='<div class="os-vazio">Nenhuma lavagem no pátio. Clique em "+ Nova lavagem".</div>'+rodOS; return; }
   const aFazer=l.filter(q=>!q.lavFeito), feitos=l.filter(q=>q.lavFeito).sort((a,b)=>String(a.lavFeito).localeCompare(String(b.lavFeito)));
   const card=(q,k)=>{
     const virou=q.status==='OS'||serviceOrders.some(o=>o.quoteId===q.id)||servicosConcluidos.some(s=>s.quoteId===q.id);
     const serv=(q.items&&q.items[0]&&q.items[0].desc)||'Lavagem';
+    const outroDia = q.lavData!==dia ? `<span class="lav-outro-dia">de ${dataBR(q.lavData).slice(0,5)}</span>` : '';
     return `<div class="lav-card ${virou?'paga':''} ${q.lavFeito?'feita':''}">
       <div class="lav-ord">${q.lavFeito?'✓':(k+1)+'º'}</div>
       <div class="lav-hora">${q.lavSaida?`<small>entregar até</small>${escapeHtml(q.lavSaida)}`:'<small>sem horário</small>'}${q.lavHora?`<small>chega ${escapeHtml(q.lavHora)}</small>`:''}</div>
-      <div class="lav-info"><b>${escapeHtml(q.veiculo||'-')}</b> <span class="orc-placa">${escapeHtml(q.placa||'sem placa')}</span>
+      <div class="lav-info"><b>${escapeHtml(q.veiculo||'-')}</b> <span class="orc-placa">${escapeHtml(q.placa||'sem placa')}</span> ${outroDia}
         <div>${escapeHtml(q.cliente||'-')} · <b>${escapeHtml(serv)}</b>${q.obs?` · <span class="lav-obs">${escapeHtml(q.obs)}</span>`:''}</div></div>
       <div class="lav-val">${moeda(q.total)}${q.lavFeito?`<small style="color:#0e7490">lavado às ${escapeHtml(q.lavFeito)}</small>`:''}${virou?'<small>✓ pago · virou OS</small>':'<small style="color:#b45309">aguardando pagamento</small>'}</div>
       <div class="lav-acoes">
@@ -4965,7 +4976,7 @@ function renderLavagens(){
       </div></div>`;
   };
   box.innerHTML='<div class="lav-lista">'+(aFazer.length?aFazer.map(card).join(''):'<div class="os-vazio">✓ Todos os carros do dia já foram feitos.</div>')+'</div>'
-    +(feitos.length?`<h4 class="lav-feitos-tit">✓ Feitos (${feitos.length})</h4><div class="lav-lista">${feitos.map(card).join('')}</div>`:'')+(lav?`<p class="muted" style="margin-top:8px">Lavador: <b>${escapeHtml(lav.nome)}</b> — já vem escolhido quando você aprova.</p>`:'<p class="muted" style="margin-top:8px">Cadastre o Alex em Funcionários para ele já vir escolhido ao aprovar.</p>');
+    +(feitos.length?`<h4 class="lav-feitos-tit">✓ Feitos — aguardando o cliente/pagamento (${feitos.length})</h4><div class="lav-lista">${feitos.map(card).join('')}</div>`:'')+rodOS+(lav?`<p class="muted" style="margin-top:8px">Lavador: <b>${escapeHtml(lav.nome)}</b> — já vem escolhido quando você aprova.</p>`:'<p class="muted" style="margin-top:8px">Cadastre o Alex em Funcionários para ele já vir escolhido ao aprovar.</p>');
 }
 function lvNova(){
   lvId.value=''; lvTitulo.innerText='🚿 Nova lavagem';
@@ -5159,7 +5170,7 @@ async function lvSalvar(){
   const ok=await salvarAgora(); if(!ok) alert('ATENÇÃO: a lavagem NÃO foi salva no servidor. Verifique a internet e tente de novo.');
 }
 function lvPDF(){
-  const dia=lvDiaVer.value||dataHojeISO(), l=_lavagensDoDia(dia).filter(q=>!q.lavFeito), lav=_lavador();
+  const dia=lvDiaVer.value||dataHojeISO(), l=_lavagensAtivas(dia).filter(q=>!q.lavFeito), lav=_lavador();
   if(!l.length){ alert('Nenhuma lavagem pendente neste dia.'); return; }
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lavagens ${dataBR(dia)}</title><style>
     @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0}
