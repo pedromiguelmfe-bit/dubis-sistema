@@ -644,6 +644,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .fin-abas button.activeTab{background:#111827 !important;border-color:#111827;color:#fff !important}
 .fin-mais{position:relative}
 .fin-ferr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #eef0f3}
+.fin-ajuda{flex:1 1 380px;font-size:13px;color:#4b5563;line-height:1.4;min-width:240px}
+.fin-ajuda b{color:#111827}
+.fin-mais-ferr .sc-ferr-menu{min-width:320px}
+.fin-ferr .sc-ferr-menu button{background:none;border:0;text-align:left;white-space:normal;padding:9px 10px}
+.fin-ferr .sc-ferr-menu button:hover{background:#f3f4f6;border:0}
+.fin-mais-ferr .sc-ferr-menu small{display:block;font-weight:500;color:#9ca3af;font-size:11.5px}
+.fin-ferr .fin-mais-ferr summary{padding:8px 14px;font-size:13.5px}
 .fin-ferr-tit{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;margin-right:4px}
 .fin-ferr button{background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:10px}
 .fin-ferr button:hover{background:#fff;border-color:#f59e0b}
@@ -1585,21 +1592,26 @@ header.topo .muted{margin-top:4px;font-size:14px}
 <section id="financeiro" class="section">
   <div class="panel">
     <div class="finance-tabs fin-abas">
-      <button class="activeTab" onclick="abrirFinanceiro('finPainel', this)">Resumo</button>
-      <button onclick="abrirFinanceiro('finPagamentos', this)">Contas a Pagar</button>
-      <button onclick="abrirFinanceiro('finReceber', this)">Contas a Receber</button>
-      <button onclick="abrirFinanceiro('finMovimentacoes', this)">Entradas e Saídas</button>
-      <button onclick="abrirFinanceiro('finCalendario', this)">Calendário</button>
-      <button onclick="abrirFinanceiro('finRelatorios', this)">Relatórios</button>
+      <button class="activeTab" onclick="abrirFinanceiro('finPainel', this)">📊 Resumo</button>
+      <button onclick="abrirFinanceiro('finPagamentos', this)">💸 Contas a Pagar</button>
+      <button onclick="abrirFinanceiro('finCalendario', this)">📅 Calendário</button>
+      <button onclick="abrirFinanceiro('finMovimentacoes', this)">↕ Entradas e Saídas</button>
+      <button onclick="abrirFinanceiro('finReceber', this)">💰 A Receber</button>
+      <button onclick="abrirFinanceiro('finRelatorios', this)">📄 Relatórios</button>
     </div>
     <div class="fin-ferr">
-      <span class="fin-ferr-tit">Ferramentas</span>
+      <div id="finAjuda" class="fin-ajuda"><b>Resumo:</b> quanto entrou, quanto saiu e quanto falta pagar no mês. Clique num cartão para ver a lista.</div>
       <button class="fin-ferr-destaque" onclick="abrirExtrato()">📥 Importar extrato</button>
-      <button onclick="abrirRegrasExtrato()">📌 Regras do extrato</button>
-      <button onclick="abrirFinanceiro('finFluxo', null)">📈 Fluxo de caixa projetado</button>
-      <button onclick="abrirFinanceiro('finCategorias', null)">🏷 Categorias</button>
-      <button onclick="gerarRelatorioMensal()">📄 Relatório do mês (PDF)</button>
       <button onclick="abrirProcurarLanc()">🔎 Procurar lançamento</button>
+      <details class="sc-ferr fin-mais-ferr"><summary>Mais ferramentas ▾</summary>
+        <div class="sc-ferr-menu">
+          <button onclick="this.closest('details').open=false; abrirRegrasExtrato()">📌 Regras do extrato <small>o que o sistema faz com cada linha do banco</small></button>
+          <button onclick="this.closest('details').open=false; abrirRecorrentes()">🔁 Contas fixas <small>aluguel, luz, internet, contadora…</small></button>
+          <button onclick="this.closest('details').open=false; abrirFinanceiro('finCategorias', null)">🏷 Categorias <small>nomes usados para separar os gastos</small></button>
+          <button onclick="this.closest('details').open=false; gerarRelatorioMensal()">📄 Relatório do mês (PDF)</button>
+          <button onclick="this.closest('details').open=false; abrirFinanceiro('finFluxo', null)">📈 Fluxo de caixa projetado <small>previsão de saldo dia a dia</small></button>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -3121,7 +3133,19 @@ function finToggleCadastro(abrir){
   w.style.display = abrir ? '' : 'none';
   if(abrir){ try{ renderCadastroRapido(); }catch(e){} w.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>document.getElementById('ccDescricao')?.focus(),200); }
 }
+// explicação curta de cada tela do Financeiro (para quem está começando a usar)
+const FIN_AJUDA={
+  finPainel:'<b>Resumo:</b> quanto entrou, quanto saiu e quanto falta pagar no mês. Clique num cartão para ver a lista.',
+  finPagamentos:'<b>Contas a Pagar:</b> boletos e contas da empresa. Marque como paga quando pagar. Para lançar um boleto, use “+ Nova conta” ou cole o código de barras.',
+  finCalendario:'<b>Calendário:</b> o que vence, entrou e saiu em cada dia, o resumo de cada semana e quanto a empresa precisa no mês para se pagar.',
+  finMovimentacoes:'<b>Entradas e Saídas:</b> tudo que entrou e saiu da conta (serviços recebidos, extrato do banco, saídas avulsas).',
+  finReceber:'<b>A Receber:</b> dinheiro que os clientes ainda vão pagar (OS em aberto, parcelas e fiados).',
+  finRelatorios:'<b>Relatórios:</b> números do mês e do ano para conferir e imprimir.',
+  finFluxo:'<b>Fluxo de caixa projetado:</b> previsão de como o saldo fica nos próximos dias, juntando o que vai entrar e sair.',
+  finCategorias:'<b>Categorias:</b> nomes usados para separar os gastos (peças, aluguel, funcionários…).'
+};
 function abrirFinanceiro(id,btn){
+  { const a=document.getElementById('finAjuda'); if(a) a.innerHTML=FIN_AJUDA[id]||''; }
   document.querySelectorAll('.finance-subsection').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.finance-tabs button').forEach(b=>b.classList.remove('activeTab'));
