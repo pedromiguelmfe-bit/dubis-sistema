@@ -714,6 +714,11 @@ header.topo .muted{margin-top:4px;font-size:14px}
 #itSugBox .it-sug-topo{padding:6px 12px;font-size:11px;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.04em;background:#fafafa}
 #itSugBox .it-ult{padding:5px 12px;cursor:default;font-size:12px;color:#4b5563;display:flex;justify-content:space-between;gap:10px;border-top:1px dashed #e5e7eb}
 #itSugBox .it-ult b{color:#6d28d9;white-space:nowrap}
+.det-config{margin-top:14px;border:1px solid #e5e7eb;background:#f9fafb;border-radius:10px;padding:10px 12px}
+.det-config-tit{font-weight:800;font-size:13.5px;margin-bottom:8px}
+.det-config-bts{display:flex;flex-wrap:wrap;gap:8px}
+.det-config-bts button{font-size:13px}
+.det-config-bts .det-perigo{color:#b91c1c}
 .dash-conta-det{display:block;font-size:11.5px;color:#6b7280;margin-top:2px}
 .dash-conta-det b{color:#b45309}
 .et-hist td{background:#fafafa;opacity:.85}
@@ -1337,7 +1342,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <tbody id="listaConcluidos"></tbody>
     </table>
   </div>
-  <p class="muted" style="margin-top:10px;font-size:13px">Escolha o mês na barra acima. Serviço no mês errado? No menu "⋯" use <b>Alterar data de conclusão</b> — não use "Reabrir" para isso, porque o Reabrir apaga os pagamentos lançados.</p>
+  <p class="muted" style="margin-top:10px;font-size:13px">Escolha o mês na barra acima. Serviço no mês errado? Em <b>Detalhes</b> use <b>Alterar data de conclusão</b> — não use "Reabrir" para isso, porque o Reabrir apaga os pagamentos lançados.</p>
 </section>
 
 <section id="notas" class="section">
@@ -6664,18 +6669,8 @@ function renderConcluidos(){
       <td>${_badgeStatusFinanceiro(_statusFinanceiroOS(s))}</td>
       <td class="ls-acoes">
         ${saldo>0.009?`<button class="ls-b-verde" onclick="abrirLancarPagamentoPorQuoteId(${JSON.stringify(s.quoteId).replace(/"/g,'&quot;')})">Receber</button>`:''}
-        <button class="ls-b-lucro" onclick="abrirFechamento(${s.id})" title="Quanto gastei no carro e o lucro">💰 ${s.fechamento?'Lucro':'Fechar'}</button>
         <button class="ls-b-escuro" onclick="gerarPDFConcluido(${s.id})">🖨 PDF</button>
-        <button class="ls-b-cinza" onclick="abrirDetalheOS('${s.quoteId}')">Detalhes</button>
-        <div class="ls-mais"><button class="ls-b-cinza" onclick="this.parentElement.classList.toggle('aberto')">⋯</button>
-          <div class="ls-menu" onmouseleave="this.parentElement.classList.remove('aberto')">
-            <button onclick="scAlterarData(${s.id})">Alterar data de conclusão</button>
-            <button onclick="abrirPecasOS('${s.quoteId}')">📦 Peças do estoque${(s.pecasUsadas||[]).length?' ('+s.pecasUsadas.length+')':''}</button>
-            <button onclick="abrirTaxaMaquininha('${s.quoteId}')">💳 Taxa da maquininha</button>
-            <button onclick="reabrirParaOS(${s.id})">Reabrir p/ OS</button>
-            <button class="ls-perigo" onclick="reabrirParaOrcamento(${s.id})">Voltar p/ Orçamento</button>
-          </div>
-        </div>
+        <button class="ls-b-cinza" onclick="abrirDetalheOS('${s.quoteId}')" title="Detalhes, lucro e alterações (data, peças, taxa, reabrir)">Detalhes</button>
       </td>
     </tr>`;
   }).join('');
@@ -9498,6 +9493,8 @@ function renderMovimentacoes(){
 
 /* ===== Detalhamento por Ordem de Serviço (Fase D) ===== */
 function abrirDetalheOS(quoteId){
+  // a janela ficava dentro da tela do Financeiro e não aparecia nas outras telas: coloca direto na página
+  if(modalDetalheOSOverlay.parentElement!==document.body) document.body.appendChild(modalDetalheOSOverlay);
   const os = servicosConcluidos.find(s=>String(s.quoteId)===String(quoteId));
   if(!os){ alert('Não foi possível localizar os dados completos deste serviço.'); return; }
   const entradasDaOS = entradas.filter(e=>String(e.osRef)===String(quoteId));
@@ -9505,54 +9502,71 @@ function abrirDetalheOS(quoteId){
   const valorCobrado = Number(os.total||0);
   const items = os.items||[];
 
-  let totalCustoPecas=0, totalVendaPecas=0, totalVendaSemCusto=0;
+  // cada item: comprei por × vendi por × quanto ganhei
+  let totalCustoItens=0, totalVendaComCusto=0, totalVendaSemCusto=0;
   const linhasItens = items.map(it=>{
     const qtd=Number(it.qtd||0), bruto=Number(it.valorBruto||0), venda=Number(it.valor||0);
-    const custoTotal=qtd*bruto, vendaTotal=qtd*venda;
-    if(bruto>0){ totalCustoPecas+=custoTotal; totalVendaPecas+=vendaTotal; }
-    else { totalVendaSemCusto+=vendaTotal; }
+    const custoTotal=qtd*bruto, vendaTotal=qtd*venda, ganho=vendaTotal-custoTotal;
+    if(bruto>0){ totalCustoItens+=custoTotal; totalVendaComCusto+=vendaTotal; } else totalVendaSemCusto+=vendaTotal;
+    const qtdTxt=qtd.toLocaleString('pt-BR',{maximumFractionDigits:3});
     return `<tr>
       <td>${escapeHtml(it.desc||'')}</td>
-      <td>${qtd}</td>
-      <td>${bruto>0?moeda(bruto):'-'}</td>
-      <td>${moeda(venda)}</td>
-      <td>${moeda(vendaTotal)}</td>
+      <td style="text-align:center">${qtdTxt}</td>
+      <td>${bruto>0?moeda(bruto)+(qtd!==1?`<small class="ls-sub">total ${moeda(custoTotal)}</small>`:''):'<span class="muted">—</span>'}</td>
+      <td>${moeda(venda)}${qtd!==1?`<small class="ls-sub">total ${moeda(vendaTotal)}</small>`:''}</td>
+      <td style="font-weight:800;color:${bruto>0?(ganho<0?'#b91c1c':'#047857'):'#6b7280'}">${bruto>0?moeda(ganho)+`<small class="ls-sub">${custoTotal>0?Math.round((vendaTotal/custoTotal-1)*100)+'% sobre o custo':''}</small>`:'<small>mão de obra / sem custo</small>'}</td>
     </tr>`;
   }).join('');
-
-  const valorBrutoRecebido = entradasDaOS.reduce((s,e)=>s+Number(e.valor||0),0);
-  const valorLiquidoReal = entradasDaOS.length ? entradasDaOS.reduce((s,e)=>s+Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0),0) : valorCobrado;
-  const taxaMaquininha = entradasDaOS.length ? (valorBrutoRecebido - valorLiquidoReal) : 0;
-  const lucroLiquido = valorLiquidoReal - totalCustoPecas;
+  const pu=os.pecasUsadas||[];
+  const custoEstoque=pu.reduce((t,p)=>t+Number(p.qtd||0)*Number(p.custo||0),0);
+  const linhasEstoque=pu.map(p=>`<tr><td>${escapeHtml(p.nome||'')}</td><td style="text-align:center">${Number(p.qtd||0).toLocaleString('pt-BR',{maximumFractionDigits:3})} ${escapeHtml(p.unidade||'')}</td><td>${moeda(p.custo)}</td><td>${moeda(Number(p.qtd||0)*Number(p.custo||0))}</td></tr>`).join('');
   const linhasPagamentos = (os.pagamentos&&os.pagamentos.length) ? os.pagamentos.map(p=>`${dataBR(p.data)} — ${moeda(p.valor)} (${escapeHtml(p.forma)})${Number(p.taxa||0)>0?' · taxa maquininha '+moeda(p.taxa)+' · caiu '+moeda(Number(p.valor)-Number(p.taxa)):''}`).join('<br>') : '';
+  const sug=_fechSugestao(os), f=os.fechamento;
+  const pecas=f?Number(f.pecas||0):sug.pecas, frete=f?Number(f.frete||0):0, taxa=f?Number(f.taxa||0):sug.taxa, outros=f?Number(f.outros||0):0;
+  const lucro=valorCobrado-pecas-frete-taxa-outros;
 
   document.getElementById('odDetalheConteudo').innerHTML = `
     <div class="grid2" style="margin-bottom:10px">
       <div><small class="muted">Nº da OS</small><div style="font-weight:800">${escapeHtml(String(os.quoteId||''))}</div></div>
       <div><small class="muted">Data</small><div style="font-weight:800">${dataBR(os.data)}</div></div>
       <div><small class="muted">Cliente</small><div style="font-weight:800">${escapeHtml(os.cliente||'-')}</div></div>
-      <div><small class="muted">Veículo / placa</small><div style="font-weight:800">${escapeHtml(os.veiculo||'-')} — ${escapeHtml(os.placa||'-')}</div></div>
+      <div><small class="muted">Veículo / placa</small><div style="font-weight:800">${escapeHtml(os.veiculo||'-')} — ${escapeHtml(os.placa||'-')}${os.km?' · '+escapeHtml(String(os.km))+' km':''}</div></div>
       <div><small class="muted">Forma de pagamento</small><div style="font-weight:800">${escapeHtml(os.forma||'-')}</div></div>
       <div><small class="muted">Mecânico</small><div style="font-weight:800">${escapeHtml(os.funcionario||'-')}</div></div>
     </div>
     ${linhasPagamentos?`<div class="muted" style="margin-bottom:10px"><strong>Pagamentos recebidos:</strong><br>${linhasPagamentos}</div>`:''}
     ${Number(os.desconto||0)>0?`<div class="muted" style="margin-bottom:10px">Subtotal: ${moeda(os.subtotal!=null?os.subtotal:valorCobrado+Number(os.desconto||0))} · Desconto aplicado: -${moeda(os.desconto)}</div>`:''}
+    <h4 style="margin:6px 0">O que foi cobrado do cliente</h4>
     <table class="rec-table">
-      <thead><tr><th>Item</th><th>Qtd</th><th>Custo unit.</th><th>Venda unit.</th><th>Total venda</th></tr></thead>
+      <thead><tr><th>Item</th><th style="text-align:center">Qtd</th><th>Comprei por (un.)</th><th>Vendi por (un.)</th><th>Ganhei</th></tr></thead>
       <tbody>${linhasItens || '<tr><td colspan="5" class="muted">Sem itens detalhados.</td></tr>'}</tbody>
+      ${items.length?`<tfoot><tr style="font-weight:800"><td colspan="2">Totais</td><td>${moeda(totalCustoItens)}</td><td>${moeda(totalVendaComCusto+totalVendaSemCusto)}</td><td>${moeda(totalVendaComCusto-totalCustoItens)} <small class="muted">nas peças</small></td></tr></tfoot>`:''}
     </table>
-    <p class="muted" style="margin-top:4px">Itens sem custo informado (marcados com "-") entram como mão de obra / outros na soma abaixo, já que o sistema não diferencia esse tipo de item automaticamente.</p>
-    <div class="cp-resumo" style="margin-top:12px">
+    ${pu.length?`<h4 style="margin:14px 0 6px">📦 Peças do estoque usadas <small class="muted">(não aparecem para o cliente)</small></h4>
+    <table class="rec-table"><thead><tr><th>Peça</th><th style="text-align:center">Qtd</th><th>Custo un.</th><th>Custo total</th></tr></thead><tbody>${linhasEstoque}</tbody>
+    <tfoot><tr style="font-weight:800"><td colspan="3">Total</td><td>${moeda(custoEstoque)}</td></tr></tfoot></table>`:''}
+    <div class="cp-resumo" style="margin-top:14px">
       <div class="cp-resumo-grid" style="grid-template-columns:repeat(3,1fr)">
         <div><small>Valor cobrado do cliente</small><div>${moeda(valorCobrado)}</div></div>
-        <div><small>Gasto com peças</small><div>${moeda(totalCustoPecas)}</div></div>
-        <div><small>Mão de obra / outros itens</small><div>${moeda(totalVendaSemCusto)}</div></div>
-        <div><small>Taxa/desconto da maquininha</small><div>${moeda(taxaMaquininha)}</div></div>
-        <div><small>Valor realmente creditado</small><div>${moeda(valorLiquidoReal)}</div></div>
-        <div><small>Lucro líquido do serviço</small><div>${moeda(lucroLiquido)}</div></div>
+        <div><small>Gasto com peças</small><div>${moeda(pecas)}</div></div>
+        <div><small>Frete</small><div>${moeda(frete)}</div></div>
+        <div><small>Taxa da maquininha</small><div>${moeda(taxa)}</div></div>
+        <div><small>Outros gastos</small><div>${moeda(outros)}</div></div>
+        <div><small>Lucro do carro</small><div style="color:${lucro<0?'#b91c1c':'#047857'}">${moeda(lucro)}${valorCobrado>0?` <small>(${Math.round(lucro/valorCobrado*100)}%)</small>`:''}</div></div>
       </div>
     </div>
-    <p class="muted" style="margin-top:10px">O valor creditado vem do campo "Valor líquido" da entrada (aba Entradas ou Movimentações). Se o pagamento foi no cartão e teve desconto da maquininha, edite esse campo lá para a taxa aparecer aqui automaticamente.</p>
+    <p class="muted" style="margin-top:10px">${f?'Valores do fechamento do carro.':'Este carro ainda não teve o fechamento salvo — os valores acima são uma estimativa (custo do orçamento/estoque e taxa lançada no Receber).'}</p>
+    <div class="det-config">
+      <div class="det-config-tit">⚙ Alterar este serviço</div>
+      <div class="det-config-bts">
+        <button class="ls-b-lucro" onclick="fecharModalDetalheOS(); abrirFechamento(${os.id})">💰 ${f?'Editar fechamento (lucro)':'Fazer fechamento (lucro)'}</button>
+        <button class="ls-b-cinza" onclick="fecharModalDetalheOS(); scAlterarData(${os.id})">📅 Alterar data de conclusão</button>
+        <button class="ls-b-cinza" onclick="fecharModalDetalheOS(); abrirPecasOS('${os.quoteId}')">📦 Peças do estoque${pu.length?' ('+pu.length+')':''}</button>
+        <button class="ls-b-cinza" onclick="fecharModalDetalheOS(); abrirTaxaMaquininha('${os.quoteId}')">💳 Taxa da maquininha</button>
+        <button class="ls-b-cinza" onclick="fecharModalDetalheOS(); reabrirParaOS(${os.id})">↩ Reabrir p/ OS</button>
+        <button class="ls-b-cinza det-perigo" onclick="fecharModalDetalheOS(); reabrirParaOrcamento(${os.id})">⟲ Voltar p/ Orçamento</button>
+      </div>
+    </div>
   `;
   modalDetalheOSOverlay.classList.add('aberto');
 }
