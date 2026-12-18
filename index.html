@@ -131,6 +131,7 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 .cs-l{display:flex;justify-content:space-between;gap:4px;font-size:10.5px;line-height:1.55}
 .cs-l span{opacity:.75}
 .cs-ent{color:#86efac}.cs-sai{color:#fca5a5}.cs-pago{color:#e5e7eb}
+.cs-atraso b{color:#fca5a5!important}
 .cs-falta{border-top:1px solid rgba(255,255,255,.2);margin-top:3px;padding-top:3px}.cs-falta b{color:#fcd34d;font-size:12.5px}
 .cf-li{display:flex;justify-content:space-between;gap:4px;font-size:10px;line-height:1.45;border-radius:3px;padding:0 3px;margin-top:1px}
 .cf-li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#374151}
@@ -160,6 +161,21 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 .calfin-custo td{padding:5px 6px;border-bottom:1px solid #f3f4f6}
 .calfin-custo td:last-child{text-align:right;white-space:nowrap}
 .cf-fixa{cursor:pointer}.cf-fixa:hover td{background:#fffbeb}
+.rm-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.rm-cards>div{border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px}
+.rm-cards small{display:block;color:#6b7280;font-size:11.5px;font-weight:700}
+.rm-cards b{font-size:17px;display:block}
+.rm-cards span{font-size:11px;color:#9ca3af}
+.rm-hbar{height:6px;background:#f3f4f6;border-radius:9px;margin-top:6px;overflow:hidden}.rm-hbar div{height:100%}
+.rm-sobra{background:#f0fdf4;border-color:#bbf7d0!important}.rm-sobra b{color:#15803d}
+.rm-sobra.neg{background:#fef2f2;border-color:#fecaca!important}.rm-sobra.neg b{color:#b91c1c}
+.rm-graf{display:flex;gap:14px;align-items:flex-end;margin-top:16px;padding:0 6px}
+.rm-col{flex:1;text-align:center}
+.rm-barras{height:130px;display:flex;gap:4px;align-items:flex-end;justify-content:center;border-bottom:1px solid #e5e7eb}
+.rm-b{width:34%;border-radius:5px 5px 0 0;min-height:2px}.rm-b.ent{background:#16a34a}.rm-b.sai{background:#dc2626}
+.rm-val{font-size:10.5px;font-weight:700;margin-top:4px;display:flex;flex-direction:column}.rm-val .e{color:#15803d}.rm-val .s{color:#b91c1c}
+.rm-lab{font-size:11px;color:#6b7280}
+@media(max-width:950px){.rm-cards{grid-template-columns:1fr 1fr}}
 .calfin-barra{height:12px;border-radius:99px;background:#f3f4f6;overflow:hidden;margin:8px 0 4px}
 .calfin-barra div{height:100%;background:#16a34a}
 @media(max-width:950px){.calfin-grid.calfin8{grid-template-columns:repeat(7,1fr)}.calfin-grid.calfin8 .calfin-head:nth-child(8),.calfin-sem{display:none}.calfin-resumo{grid-template-columns:1fr 1fr}.calfin-total{font-size:10px}.calfin-nome{display:none}}
@@ -2054,8 +2070,9 @@ header.topo .muted{margin-top:4px;font-size:14px}
         <div class="calfin-head">Qua</div><div class="calfin-head">Qui</div><div class="calfin-head">Sex</div><div class="calfin-head">Sáb</div><div class="calfin-head">Semana</div>
       </div>
       <div class="calfin-grid calfin8" id="calFinGrid"></div>
-      <div class="calfin-legenda"><span class="lg-venc"></span> conta vencida <span class="lg-hoje"></span> vence hoje <span class="lg-aberta"></span> conta a pagar <span class="lg-paga"></span> conta paga <span class="lg-ent"></span> entrou <span class="lg-sai"></span> saiu</div>
+      <div class="calfin-legenda"><button class="gray" style="padding:5px 10px;margin-right:8px" onclick="calFinPDF()">🖨 PDF do mês</button><span class="lg-venc"></span> conta vencida <span class="lg-hoje"></span> vence hoje <span class="lg-aberta"></span> conta a pagar <span class="lg-paga"></span> conta paga <span class="lg-ent"></span> entrou <span class="lg-sai"></span> saiu</div>
       <div id="calFinCusto"></div>
+      <div id="calFinResultado"></div>
     </div>
   </div>
 
@@ -9716,15 +9733,17 @@ function renderCalendarioFinanceiro(){
     <div><small>Falta pagar esta semana</small><b>${moeda(semanaAtual)}</b><small style="color:#9ca3af;font-weight:600">${dataBR(iS).slice(0,5)} a ${dataBR(fS).slice(0,5)}</small></div>`;
 
   // grade: 7 dias + coluna da semana
-  let html='', semFalta=0, semPago=0, semEnt=0, semSai=0, semAtual=false, temDia=false;
+  let html='', semFalta=0, semPago=0, semEnt=0, semSai=0, semAtual=false, temDia=false, semFim='';
   const fechaSemana=()=>{
+    const fechou = semFim && semFim<hojeISO; // semana já terminou
+    const rotFalta = semFalta<=0.009 ? 'Contas' : (fechou ? 'Ficou sem pagar' : 'A pagar');
     if(!temDia) return;
     const vazia=semFalta<=0.009&&semPago<=0&&semEnt<=0&&semSai<=0;
     html+=`<div class="calfin-sem ${vazia?'vazia':''} ${semAtual?'atual':''}">${vazia?'<small>Sem movimento</small>':`
       ${verEnt?`<div class="cs-l"><span>Entrou</span><b class="cs-ent">${moedaCurta(semEnt)}</b></div><div class="cs-l"><span>Saiu</span><b class="cs-sai">${moedaCurta(semSai)}</b></div>`:''}
       <div class="cs-l"><span>Pago</span><b class="cs-pago">${moedaCurta(semPago)}</b></div>
-      <div class="cs-l cs-falta"><span>Falta pagar</span><b>${semFalta>0.009?moedaCurta(semFalta):'✓'}</b></div>`}</div>`;
-    semFalta=0; semPago=0; semEnt=0; semSai=0; semAtual=false; temDia=false;
+      <div class="cs-l cs-falta ${fechou&&semFalta>0.009?'cs-atraso':''}"><span>${rotFalta}</span><b>${semFalta>0.009?moedaCurta(semFalta):'✓ pagas'}</b></div>`}</div>`;
+    semFalta=0; semPago=0; semEnt=0; semSai=0; semAtual=false; temDia=false; semFim='';
   };
   for(let i=0;i<primeiroDiaSemana;i++) html+='<div class="calfin-cel vazio"></div>';
   for(let dia=1;dia<=ultimoDia;dia++){
@@ -9732,7 +9751,7 @@ function renderCalendarioFinanceiro(){
     const itens=porDia[diaISO]||[];
     const abertas=itens.filter(c=>!c.pago), tAberto=soma(abertas), tPago=soma(itens.filter(c=>c.pago));
     const ents=entDia[diaISO]||[], sais=saiDia[diaISO]||[], tEnt=soma(ents), tSai=soma(sais);
-    semFalta+=tAberto; semPago+=tPago; semEnt+=tEnt; semSai+=tSai; temDia=true; if(diaISO===hojeISO) semAtual=true;
+    semFalta+=tAberto; semPago+=tPago; semEnt+=tEnt; semSai+=tSai; temDia=true; semFim=diaISO; if(diaISO===hojeISO) semAtual=true;
     let st='';
     if(itens.length) st = abertas.length ? (diaISO<hojeISO?'st-venc':diaISO===hojeISO?'st-hoje':'st-aberta') : 'st-paga';
     const corConta=c=> c.pago?'cf-pago':(diaISO<hojeISO?'cf-venc':diaISO===hojeISO?'cf-hoje':'cf-aberta');
@@ -9755,6 +9774,119 @@ function renderCalendarioFinanceiro(){
   if(temDia){ const resto=(7-((primeiroDiaSemana+ultimoDia)%7))%7; for(let i=0;i<resto;i++) html+='<div class="calfin-cel vazio"></div>'; fechaSemana(); }
   cont.innerHTML=html;
   renderCustoMensalEmpresa(mesRef);
+  renderResultadoMes(mesRef);
+}
+// números do mês: receita, taxas, o que foi pago e o que sobrou
+function _resultadoMes(mesRef){
+  const ents=entradas.filter(e=>String(e.data||'').slice(0,7)===mesRef);
+  const bruto=ents.reduce((t,e)=>t+Number(e.valor||0),0);
+  const liquido=ents.reduce((t,e)=>t+Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0),0);
+  // contas pagas no mês (pela data do pagamento) + saídas avulsas do mês
+  const contasPagas=finance.filter(c=>statusAutomaticoConta(c)==='Pago' && String((c.pagamento&&c.pagamento.data)||c.data||'').slice(0,7)===mesRef)
+    .reduce((t,c)=>t+Number((c.pagamento&&c.pagamento.valor)||c.valor||0),0);
+  const fornPagos=(dividasFornecedores||[]).filter(l=>l.pago && String(l.dataPagamento||l.data||'').slice(0,7)===mesRef).reduce((t,l)=>t+Number(l.valor||0),0);
+  const avulsas=saidas.filter(x=>x.origem!=='ContaPaga' && x.origem!=='DividaFornecedor' && String(x.data||'').slice(0,7)===mesRef).reduce((t,x)=>t+Number(x.valor||0),0);
+  const pago=contasPagas+fornPagos+avulsas;
+  // por semana do mês (para o gráfico)
+  const [a,m]=mesRef.split('-').map(Number), ult=_ultimoDiaMes(a,m), pri=_primeiroDiaSemanaMes(a,m);
+  const semanas=[]; let w=null;
+  for(let d=1; d<=ult; d++){
+    if(!w || (pri+d-1)%7===0){ w={ini:d,fim:d,ent:0,sai:0}; semanas.push(w); }
+    w.fim=d;
+  }
+  const sem=d=>semanas.find(x=>d>=x.ini&&d<=x.fim);
+  ents.forEach(e=>{ const s=sem(Number(String(e.data).slice(8,10))); if(s) s.ent+=Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0); });
+  finance.forEach(c=>{ if(statusAutomaticoConta(c)!=='Pago') return; const d=String((c.pagamento&&c.pagamento.data)||c.data||'').slice(0,10); if(d.slice(0,7)!==mesRef) return; const s=sem(Number(d.slice(8,10))); if(s) s.sai+=Number((c.pagamento&&c.pagamento.valor)||c.valor||0); });
+  saidas.forEach(x=>{ if(x.origem==='ContaPaga') return; const d=String(x.data||'').slice(0,10); if(d.slice(0,7)!==mesRef) return; const s=sem(Number(d.slice(8,10))); if(s) s.sai+=Number(x.valor||0); });
+  return {bruto, liquido, taxas:bruto-liquido, pago, sobra:liquido-pago, semanas, qtd:ents.length};
+}
+function renderResultadoMes(mesRef){
+  const box=document.getElementById('calFinResultado'); if(!box) return;
+  const r=_resultadoMes(mesRef);
+  const max=Math.max(1,...r.semanas.map(s=>Math.max(s.ent,s.sai)));
+  const maxTot=Math.max(1,r.bruto,r.pago);
+  const barra=(v,cor)=>`<div class="rm-hbar"><div style="width:${Math.max(0,Math.round(v/maxTot*100))}%;background:${cor}"></div></div>`;
+  box.innerHTML=`<div class="calfin-custo">
+    <h4>📊 Resultado do mês</h4>
+    <p class="muted" style="margin:0">O que entrou, o que foi pago e quanto sobrou em ${_mesLabelPt(mesRef)}.</p>
+    <div class="rm-cards">
+      <div><small>Receita total (bruta)</small><b>${moeda(r.bruto)}</b><span>${r.qtd} entrada(s)</span>${barra(r.bruto,'#16a34a')}</div>
+      <div><small>Taxas (maquininha)</small><b style="color:#b45309">${moeda(r.taxas)}</b><span>bruto − líquido</span></div>
+      <div><small>Receita líquida (caiu na conta)</small><b style="color:#15803d">${moeda(r.liquido)}</b></div>
+      <div><small>Valor pago (contas + saídas)</small><b style="color:#b91c1c">${moeda(r.pago)}</b>${barra(r.pago,'#dc2626')}</div>
+      <div class="rm-sobra ${r.sobra<0?'neg':''}"><small>Resultado líquido</small><b>${moeda(r.sobra)}</b><span>${r.sobra<0?'pagou mais do que entrou':'sobrou no mês'}</span></div>
+    </div>
+    <div class="rm-graf">
+      ${r.semanas.map(s=>`<div class="rm-col">
+        <div class="rm-barras"><div class="rm-b ent" style="height:${Math.round(s.ent/max*100)}%" title="Entrou ${moeda(s.ent)}"></div><div class="rm-b sai" style="height:${Math.round(s.sai/max*100)}%" title="Pago/saiu ${moeda(s.sai)}"></div></div>
+        <div class="rm-val"><span class="e">+${moedaCurta(s.ent)}</span><span class="s">−${moedaCurta(s.sai)}</span></div>
+        <div class="rm-lab">${s.ini}–${s.fim}</div></div>`).join('')}
+    </div>
+    <div class="calfin-legenda" style="margin-top:4px"><span class="lg-ent" style="background:#16a34a"></span> entrou (líquido) <span style="background:#dc2626"></span> pago / saiu — por semana do mês</div>
+  </div>`;
+}
+// PDF do calendário para imprimir (folha deitada)
+function calFinPDF(){
+  const mesRef=window.calFinMesRef||mesAtualISO();
+  const [ano,mes]=mesRef.split('-').map(Number), ult=_ultimoDiaMes(ano,mes), pri=_primeiroDiaSemanaMes(ano,mes), hoje=dataHojeISO();
+  const tit=(l=>l.charAt(0).toUpperCase()+l.slice(1))(_mesLabelPt(mesRef));
+  const dia={};
+  const add=(d,o)=>{ if(String(d).slice(0,7)!==mesRef) return; (dia[String(d).slice(0,10)]=dia[String(d).slice(0,10)]||[]).push(o); };
+  finance.forEach(c=>{ const st=statusAutomaticoConta(c); if(st==='Cancelada') return; add(String(c.data||''),{t:st==='Pago'?'pago':'conta', d:c.descricao||'', v:Number(c.valor||0), venc:st!=='Pago'&&String(c.data).slice(0,10)<hoje}); });
+  (dividasFornecedores||[]).forEach(l=>add(String(l.data||''),{t:l.pago?'pago':'conta', d:'Forn.: '+(l.fornecedor||''), v:Number(l.valor||0), venc:!l.pago&&String(l.data).slice(0,10)<hoje}));
+  entradas.forEach(e=>add(String(e.data||''),{t:'ent', d:e.descricao||'Entrada', v:Number(e.valorLiquido!=null?e.valorLiquido:e.valor||0)}));
+  saidas.forEach(x=>{ if(x.origem!=='ContaPaga') add(String(x.data||''),{t:'sai', d:x.descricao||'Saída', v:Number(x.valor||0)}); });
+  const m=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const MAX=9;
+  let cel='', wk={ent:0,sai:0,pago:0,ab:0};
+  const semana=()=>{ const r=`<td class="sem"><div>Entrou <b class="e">${m(wk.ent)}</b></div><div>Saiu <b class="s">${m(wk.sai)}</b></div><div>Pago <b>${m(wk.pago)}</b></div><div class="ap">A pagar <b>${m(wk.ab)}</b></div></td>`; wk={ent:0,sai:0,pago:0,ab:0}; return r; };
+  let linha='<tr>'; for(let i=0;i<pri;i++) linha+='<td class="vz"></td>';
+  for(let d=1; d<=ult; d++){
+    const iso=mesRef+'-'+String(d).padStart(2,'0'); const it=(dia[iso]||[]);
+    const ord={conta:0,pago:1,ent:2,sai:3}; it.sort((a,b)=>ord[a.t]-ord[b.t]);
+    it.forEach(o=>{ if(o.t==='ent') wk.ent+=o.v; else if(o.t==='sai') wk.sai+=o.v; else if(o.t==='pago') wk.pago+=o.v; else wk.ab+=o.v; });
+    const pre={conta:'',pago:'✓ ',ent:'+ ',sai:'− '};
+    const lis=it.slice(0,MAX).map(o=>`<div class="li ${o.t}${o.venc?' venc':''}"><span>${pre[o.t]}${escapeHtml(o.d)}</span><b>${m(o.v).replace('R$ ','')}</b></div>`).join('')+(it.length>MAX?`<div class="mais">+${it.length-MAX} itens</div>`:'');
+    linha+=`<td class="${iso===hoje?'hoje':''}"><div class="n">${d}</div>${lis}</td>`;
+    if((pri+d)%7===0){ linha+=semana()+'</tr>'; cel+=linha; linha='<tr>'; }
+  }
+  if(linha!=='<tr>'){ const resto=(7-((pri+ult)%7))%7; for(let i=0;i<resto;i++) linha+='<td class="vz"></td>'; linha+=semana()+'</tr>'; cel+=linha; }
+  const r=_resultadoMes(mesRef);
+  const resumoTxt=document.getElementById('calFinResumo')?.innerText.replace(/\n+/g,' · ')||'';
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Calendário de contas - ${tit}</title><style>
+    @page{size:A4 landscape;margin:7mm}
+    *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#111;font-size:9px}
+    .top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px}
+    h1{font-size:17px;margin:0}
+    .res{display:flex;gap:6px;margin:4px 0 6px}
+    .res div{border:1px solid #ccc;border-radius:5px;padding:3px 7px}.res small{display:block;color:#555;font-size:8px}.res b{font-size:11px}
+    table{width:100%;border-collapse:collapse;table-layout:fixed}
+    th{background:#111827;color:#fff;font-size:9px;padding:3px}
+    td{border:1px solid #bbb;vertical-align:top;padding:2px 3px;height:86px;overflow:hidden}
+    td.vz{background:#f5f5f5}
+    td.hoje{outline:2px solid #f59e0b;outline-offset:-2px}
+    .n{font-weight:800;font-size:10px;margin-bottom:1px}
+    .li{display:flex;justify-content:space-between;gap:3px;line-height:1.3;font-size:8px}
+    .li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li b{white-space:nowrap}
+    .li.conta{color:#92400e;font-weight:700}.li.venc{color:#b91c1c}
+    .li.pago{color:#15803d}.li.ent{color:#047857;background:#ecfdf5}.li.sai{color:#991b1b;background:#fef2f2}
+    .mais{color:#666;font-size:7.5px}
+    td.sem{background:#f3f4f6;width:12%;font-size:8.5px;vertical-align:middle}
+    td.sem div{display:flex;justify-content:space-between;gap:3px;line-height:1.6}
+    td.sem .e{color:#047857}.td.sem .s{color:#b91c1c}td.sem .ap{border-top:1px solid #ccc;font-weight:700}
+    .leg{margin-top:4px;color:#555;font-size:8px}
+  </style></head><body>
+    <div class="top"><h1>Calendário de contas — ${escapeHtml(tit)}</h1><div style="color:#555">Dubi's Serviços Automotivos · impresso em ${dataBR(hoje)}</div></div>
+    <div class="res">
+      <div><small>Receita bruta</small><b>${m(r.bruto)}</b></div><div><small>Receita líquida</small><b>${m(r.liquido)}</b></div>
+      <div><small>Valor pago</small><b>${m(r.pago)}</b></div><div><small>Resultado</small><b>${m(r.sobra)}</b></div>
+    </div>
+    <div style="color:#333;margin-bottom:4px">${escapeHtml(resumoTxt)}</div>
+    <table><thead><tr><th>Dom</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Semana</th></tr></thead><tbody>${cel}</tbody></table>
+    <div class="leg">Conta a pagar (marrom) · vencida (vermelho) · ✓ paga (verde) · + entrou · − saiu. Valores em R$.</div>
+    <script>window.onload=function(){window.print()}<\/script></body></html>`;
+  const w=window.open('','_blank'); w.document.write(html); w.document.close();
 }
 function cfNovoCustoFixo(){ abrirRecorrentes(); setTimeout(()=>{ try{ mrDescricao.focus(); mrDescricao.scrollIntoView({block:'center'}); }catch(e){} },80); }
 function cfEditarCustoFixo(id){ abrirRecorrentes(); editarRecorrente(id); setTimeout(()=>{ try{ mrDescricao.scrollIntoView({block:'center'}); }catch(e){} },80); }
