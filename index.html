@@ -714,6 +714,12 @@ header.topo .muted{margin-top:4px;font-size:14px}
 #itSugBox .it-sug-topo{padding:6px 12px;font-size:11px;font-weight:800;color:#9ca3af;text-transform:uppercase;letter-spacing:.04em;background:#fafafa}
 #itSugBox .it-ult{padding:5px 12px;cursor:default;font-size:12px;color:#4b5563;display:flex;justify-content:space-between;gap:10px;border-top:1px dashed #e5e7eb}
 #itSugBox .it-ult b{color:#6d28d9;white-space:nowrap}
+.dash-conta-det{display:block;font-size:11.5px;color:#6b7280;margin-top:2px}
+.dash-conta-det b{color:#b45309}
+.et-hist td{background:#fafafa;opacity:.85}
+.et-hist .ls-nome{color:#4b5563}
+#etHistDica{margin-top:6px;font-size:12.5px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:7px 10px;display:none}
+#etHistDica a{color:#2563eb;font-weight:700;margin-left:6px}
 .et-ult td{background:#faf5ff;font-size:12.5px;color:#4b5563;padding:8px 12px!important}
 .et-ult b{color:#6d28d9}
 .orc-pecas{margin:10px 0 4px;border:1px dashed #a7f3d0;background:#f0fdf4;border-radius:10px;padding:10px 12px}
@@ -2096,7 +2102,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div class="cl-chip" data-filtro="peca" onclick="etFiltrar(this)"><strong id="etQtdPecas">0</strong><span>Peças</span></div>
       <div class="cl-chip" data-filtro="servico" onclick="etFiltrar(this)"><strong id="etQtdServicos">0</strong><span>Serviços</span></div>
       <div class="cl-chip" data-filtro="baixo" onclick="etFiltrar(this)"><strong id="etQtdBaixo">0</strong><span>Estoque baixo</span></div>
-      <div class="cl-chip" data-filtro="zerado" onclick="etFiltrar(this)"><strong id="etQtdZerado">0</strong><span>Sem estoque</span></div>
+      <div class="cl-chip" data-filtro="zerado" onclick="etFiltrar(this)"><strong id="etQtdZerado">0</strong><span>Histórico (sem estoque)</span></div>
     </div>
     <div class="cl-ferramentas">
       <input id="etBusca" class="cl-busca" placeholder="Buscar por nome, código, categoria ou fornecedor..." oninput="renderEstoque()">
@@ -2132,7 +2138,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       </div>
       <div class="grid">
         <div><label>Tipo</label><select id="etTipo" onchange="etAtualizarCampos()"><option>Peça</option><option>Serviço</option></select></div>
-        <div><label>Nome</label><input id="etNome" placeholder="Ex: Óleo 5W30 sintético 1L, Troca de óleo..."></div>
+        <div><label>Nome</label><input id="etNome" placeholder="Ex: Óleo 5W30 sintético 1L, Troca de óleo..." oninput="etNomeDica()"><div id="etHistDica"></div></div>
         <div><label>Categoria</label><input id="etCategoria" placeholder="Ex: Lubrificantes, Freios, Motor"></div>
         <div id="etCampoFornecedor"><label>Fornecedor</label><input id="etFornecedor" placeholder="Opcional"></div>
         <div><label>Custo unitário (o que você pagou)</label><input id="etCusto" type="number" step="0.01" placeholder="Deixe em branco se não souber"></div>
@@ -3016,11 +3022,11 @@ function atualizarDashboard(){
     const lista=[
       // pagas hoje (ou que venciam hoje e já foram pagas) ficam na lista com o selo PAGO
       ...finance.filter(c=>{ const st=statusAutomaticoConta(c); const pg=String((c.pagamento&&c.pagamento.data)||c.dataPagamento||'').slice(0,10); return st==='Pago' && (String(c.data||'').slice(0,10)===limite || pg===limite); })
-        .map(c=>({data:c.data, pago:true, descricao:c.descricao||'(sem descrição)', valor:c.valor, botao:`<span class="dash-selo-pago">✓ PAGO</span>`})),
+        .map(c=>({data:c.data, pago:true, conta:c, descricao:c.descricao||'(sem descrição)', valor:c.valor, botao:`<span class="dash-selo-pago">✓ PAGO</span>`})),
       ...dividasFornecedores.filter(l=>l.pago && (String(l.data||'').slice(0,10)===limite || String(l.dataPagamento||'').slice(0,10)===limite))
         .map(l=>({data:l.data, pago:true, descricao:'Fornecedor: '+l.fornecedor+(l.descricao?(' - '+l.descricao):''), valor:l.valor, botao:`<span class="dash-selo-pago">✓ PAGO</span>`})),
       ...finance.filter(c=>{ const st=statusAutomaticoConta(c); return st!=='Pago' && st!=='Cancelada' && Number(c.valor||0)>0 && String(c.data||'').slice(0,10)===limite; })
-        .map(c=>({data:c.data, descricao:c.descricao||'(sem descrição)', valor:c.valor, botao:`${c.linhaDigitavel?`<button class="dash-copiar" onclick="copiarCodigoBoleto(${finance.indexOf(c)})" title="Copiar o código do boleto">🧾 Código</button>`:''}<button class="dash-pagar-btn" onclick="dashContaPaga('${c.id}')">✓ Paga</button>`})),
+        .map(c=>({data:c.data, conta:c, descricao:c.descricao||'(sem descrição)', valor:c.valor, botao:`${c.linhaDigitavel?`<button class="dash-copiar" onclick="copiarCodigoBoleto(${finance.indexOf(c)})" title="Copiar o código do boleto">🧾 Código</button>`:''}<button class="dash-pagar-btn" onclick="dashContaPaga('${c.id}')">✓ Paga</button>`})),
       ...fornPendentes.filter(l=>String(l.data||'').slice(0,10)===limite)
         .map(l=>({data:l.data, descricao:'Fornecedor: '+l.fornecedor+(l.descricao?(' - '+l.descricao):''), valor:l.valor, botao:`<button class="dash-pagar-btn" onclick="marcarParcelaFornecedorPaga('${l.id}').then(()=>atualizarDashboard())">✓ Paga</button>`}))
     ].sort((a,b)=>(a.pago?1:0)-(b.pago?1:0) || String(a.data).localeCompare(String(b.data)));
@@ -3028,12 +3034,27 @@ function atualizarDashboard(){
     set('dashTotalContasHoje', 'Falta pagar: '+moeda(_falta.reduce((t,c)=>t+Number(c.valor||0),0))+(_pagas.length?' · Já pago hoje: '+moeda(_pagas.reduce((t,c)=>t+Number(c.valor||0),0)):''));
     dashTabelaContasHoje.innerHTML = lista.length ? lista.map(c=>{
       const d=String(c.data||'').slice(0,10), venc=d<hoje, eHoje=d===hoje;
-      return `<tr class="${c.pago?'dash-linha-paga':''}"><td>${escapeHtml(c.descricao)}</td><td>${moeda(c.valor)}</td><td style="text-align:right;white-space:nowrap">${c.botao}</td></tr>`;
+      return `<tr class="${c.pago?'dash-linha-paga':''}"><td>${escapeHtml(c.descricao)}${_dashContaDetalhe(c.conta)}</td><td>${moeda(c.valor)}</td><td style="text-align:right;white-space:nowrap">${c.botao}</td></tr>`;
     }).join('') : '<tr><td colspan="3" class="muted">Nenhuma conta para pagar hoje. ✓</td></tr>';
   }
 }
 
 
+// Dashboard: mostra a parcela (ex.: 3/10) e o boleto embaixo da descrição da conta
+function _dashContaDetalhe(c){
+  if(!c) return '';
+  const partes=[];
+  const pa=String(c.parcelaAtual||'').trim(), tp=String(c.totalParcelas||'').trim();
+  const jaNaDesc=/\b\d+\s*\/\s*\d+\b/.test(String(c.descricao||'')) && pa && String(c.descricao).replace(/\s/g,'').includes(pa+'/'+tp);
+  if((pa||tp) && !jaNaDesc) partes.push(`<b>Parcela ${escapeHtml(pa||'-')}${tp?' de '+escapeHtml(tp):''}</b>`);
+  if(c.linhaDigitavel){
+    const r=(()=>{ try{ return lerLinhaDigitavel(_barrasParaLinha(c.linhaDigitavel)); }catch(e){ return null; } })();
+    const d=_barrasParaLinha(c.linhaDigitavel);
+    partes.push('Boleto'+(r&&r.bancoNome?' '+escapeHtml(r.bancoNome):''));
+  }
+  if(c.fornecedor && !String(c.descricao||'').toLowerCase().includes(String(c.fornecedor).toLowerCase())) partes.push(escapeHtml(c.fornecedor));
+  return partes.length?`<small class="dash-conta-det">${partes.join(' · ')}</small>`:'';
+}
 function normalizarTextoBusca(txt){
   return String(txt||'').toLowerCase().trim();
 }
@@ -3930,8 +3951,19 @@ function etAtualizarCampos(){
   document.getElementById('etCampoMinimo').style.display = peca ? 'block' : 'none';
   document.getElementById('etCampoFornecedor').style.display = peca ? 'block' : 'none';
 }
+function etNomeDica(){
+  const box=document.getElementById('etHistDica'); if(!box) return;
+  const novo=(document.getElementById('estoqueTitulo')?.innerText||'')==='Novo item';
+  const termos=_itNorm(etNome.value).split(/\s+/).filter(t=>t.length>=2);
+  if(!novo || !termos.length){ box.style.display='none'; return; }
+  const ach=estoque.filter(x=>x.tipo==='Peça' && termos.every(t=>_etTextoBusca(x).includes(t))).slice(0,3);
+  if(!ach.length){ box.style.display='none'; return; }
+  box.innerHTML='🔎 <b>Você já tem cadastrado:</b>'+ach.map(x=>`<div>${escapeHtml(x.nome)} — ${_etQtdTxt(x)} · ${_ultCompraTxt(_ultimaCompra(x))} <a href="#" onclick="editarItemEstoque('${String(x.id).replace(/'/g,'')}'); return false">usar esse</a></div>`).join('');
+  box.style.display='block';
+}
 function abrirNovoItemEstoque(){
   limparFormEstoque();
+  { const d=document.getElementById('etHistDica'); if(d) d.style.display='none'; }
   if(document.getElementById('estoqueTitulo')) estoqueTitulo.innerText='Novo item';
   document.getElementById('modalEstoqueOverlay').classList.add('aberto');
   setTimeout(()=>etNome.focus(),60);
@@ -4003,6 +4035,19 @@ function ajustarEstoque(id,delta){
   renderEstoque();
   salvarAgora();
 }
+// peça zerada que não é de reposição (mínimo 0) = só histórico: sai da lista, mas aparece na busca e no filtro Histórico
+function _etHistorico(it){ return it.tipo==='Peça' && Number(it.quantidade||0)<=0 && !(Number(it.minimo||0)>0); }
+function _ultimaCompra(pe){
+  let ult=null;
+  (comprasEstoque||[]).forEach(c=>(c.itens||[]).forEach(r=>{
+    if(String(r.estoqueId)!==String(pe.id)) return;
+    const d=String(c.data||c.lancadoEm||'');
+    if(!ult || d>ult.data) ult={custo:Number(r.custo||0), data:d.slice(0,10), fornecedor:c.fornecedor||'', numero:c.numero||''};
+  }));
+  if(!ult && pe.custo!==''&&pe.custo!=null&&Number(pe.custo)>0) ult={custo:Number(pe.custo), data:'', fornecedor:pe.fornecedor||'', numero:''};
+  return ult;
+}
+function _ultCompraTxt(u){ return u ? `Última compra ${moeda(u.custo)}${u.data?' em '+dataBR(u.data):''}${u.fornecedor?' · '+escapeHtml(u.fornecedor):''}` : 'sem compra registrada'; }
 function _etStatus(it){
   if(it.tipo!=='Peça') return 'serv';
   const q=Number(it.quantidade||0), m=Number(it.minimo||0);
@@ -4044,8 +4089,10 @@ function renderEstoque(){
     if(filtro==='servico') return it.tipo!=='Peça';
     if(filtro==='baixo') return st==='baixo';
     if(filtro==='zerado') return st==='zerado';
+    if(_etHistorico(it) && !termos.length) return false; // zerada sem reposição: só no Histórico ou na busca
     return true;
-  }).sort((a,b)=>(a.tipo===b.tipo?0:(a.tipo==='Peça'?-1:1)) || String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}));
+  }).sort((a,b)=>{ const ga=a.tipo!=='Peça'?2:(_etHistorico(a)?1:0), gb=b.tipo!=='Peça'?2:(_etHistorico(b)?1:0);
+    return (ga-gb) || String(a.nome||'').localeCompare(String(b.nome||''),'pt',{sensitivity:'base'}); });
   const ultHtml=(()=>{ const u=_ultimasVendas(termos,3); return u.length?`<tr class="et-ult"><td colspan="7">🏷 <b>Vendido da última vez:</b> ${u.map(x=>_ultVendaTxt(x)+' — <b>'+moeda(x.valor)+'</b>').join(' &nbsp;|&nbsp; ')}</td></tr>`:''; })();
   if(itens.length===0){
     lista.innerHTML=`<tr><td colspan="7" class="ls-vazio">${estoque.length?'Nenhum item encontrado para esse filtro.':'Nenhum item cadastrado ainda. Use “+ Novo item” ou dê entrada pela nota de compra.'}</td></tr>`+ultHtml;
@@ -4053,9 +4100,21 @@ function renderEstoque(){
   }
   let grupo=null; const partes=[];
   itens.forEach(it=>{
-    const g = it.tipo==='Peça' ? 'Peças' : 'Serviços e mão de obra';
-    if(g!==grupo){ grupo=g; partes.push(`<tr class="et-grupo"><td colspan="7">${g}</td></tr>`); }
+    const hist=_etHistorico(it);
+    const g = it.tipo!=='Peça' ? 'Serviços e mão de obra' : (hist ? '📜 Histórico — já comprou, sem estoque agora' : 'Peças');
+    if(g!==grupo){ grupo=g; partes.push(`<tr class="et-grupo">${hist?'<td colspan="7" style="color:#6b7280">':'<td colspan="7">'}${g}</td></tr>`); }
     const st=_etStatus(it), id=String(it.id).replace(/'/g,'');
+    if(hist){
+      const u=_ultimaCompra(it);
+      partes.push(`<tr class="et-linha et-hist" onclick="editarItemEstoque('${id}')">
+        <td><div class="ls-nome">${escapeHtml(it.nome||'(sem nome)')}</div>${_etCodigos(it).length?`<small class="ls-sub">Cód. ${escapeHtml(_etCodigos(it).join(' / '))}</small>`:''}</td>
+        <td>${escapeHtml(it.categoria||'—')}${it.fornecedor?`<small class="ls-sub">${escapeHtml(it.fornecedor)}</small>`:''}</td>
+        <td><span class="ls-sub">sem estoque</span></td>
+        <td class="ls-valor" colspan="3"><span style="font-size:12.5px;color:#4b5563">${_ultCompraTxt(u)}</span>${Number(it.venda||0)>0?`<small class="ls-sub">Venda cadastrada ${moeda(it.venda)}</small>`:''}</td>
+        <td class="ls-acoes" onclick="event.stopPropagation()"><button class="ls-b-cinza" onclick="editarItemEstoque('${id}')">Abrir</button></td>
+      </tr>`);
+      return;
+    }
     const temCusto = it.custo!=='' && it.custo!=null;
     const custo=Number(it.custo||0), venda=Number(it.venda||0);
     const lucro = (temCusto && custo>0 && venda>0) ? `<span class="et-lucro ${venda<custo?'neg':''}">${venda>=custo?'+':''}${Math.round((venda/custo-1)*100)}%</span><small class="ls-sub">${moeda(venda-custo)} por ${it.unidade==='L'?'litro':_etUn(it)}</small>` : '<span class="ls-sub">—</span>';
@@ -6953,10 +7012,11 @@ async function confirmarConcluirOS(){
 }
 /* ===== Fechamento do carro: quanto gastou (peças, frete, taxa, outros) e o lucro do serviço ===== */
 function _fechSugestao(r){
-  const pecas=(r.items||[]).reduce((t,it)=>t+Number(it.qtd||0)*Number(it.valorBruto||0),0)
-            +(r.pecasUsadas||[]).reduce((t,p)=>t+Number(p.qtd||0)*Number(p.custo||0),0);
+  // custo bruto do orçamento e peças do estoque costumam ser AS MESMAS peças: usa o maior, não soma os dois
+  const orc=(r.items||[]).reduce((t,it)=>t+Number(it.qtd||0)*Number(it.valorBruto||0),0);
+  const est=(r.pecasUsadas||[]).reduce((t,p)=>t+Number(p.qtd||0)*Number(p.custo||0),0);
   const taxa=(r.pagamentos||[]).reduce((t,p)=>t+Number(p.taxa||0),0);
-  return {pecas:+pecas.toFixed(2), taxa:+taxa.toFixed(2)};
+  return {pecas:+Math.max(orc,est).toFixed(2), orc:+orc.toFixed(2), est:+est.toFixed(2), taxa:+taxa.toFixed(2)};
 }
 function abrirFechamentoDoUltimo(){
   const s=servicosConcluidos.find(x=>String(x.id)===String(window.__ultConcluidoId));
@@ -6969,7 +7029,8 @@ function abrirFechamento(id){
   const v=(x,pad)=> x!=null&&x!=='' ? Number(x) : pad;
   document.getElementById('feResumo').innerHTML=`<b>${escapeHtml(s.cliente||'-')}</b> — ${escapeHtml(s.veiculo||'')} · Placa ${escapeHtml(s.placa||'-')}<br>Valor do serviço: <b>${moeda(s.total)}</b>`;
   fePecas.value=v(f.pecas, sug.pecas)||''; feFrete.value=f.frete||''; feTaxa.value=v(f.taxa, sug.taxa)||''; feOutros.value=f.outros||'';
-  document.getElementById('fePecasDica').innerText = sug.pecas>0 ? 'Pelo orçamento/estoque: '+moeda(sug.pecas) : 'Coloque o que você pagou nas peças';
+  document.getElementById('fePecasDica').innerText = (sug.orc>0&&sug.est>0) ? 'Custo no orçamento: '+moeda(sug.orc)+' · Peças do estoque: '+moeda(sug.est)+' (usei o maior, sem somar os dois)'
+    : sug.pecas>0 ? (sug.est>0?'Peças do estoque: ':'Custo no orçamento: ')+moeda(sug.pecas) : 'Coloque o que você pagou nas peças';
   document.getElementById('feTaxaDica').innerText = sug.taxa>0 ? 'Já lançada no Receber: '+moeda(sug.taxa)+' (já está no Financeiro)' : '';
   feFreteLancar.checked=!!f.freteSaidaId;
   feCalc();
