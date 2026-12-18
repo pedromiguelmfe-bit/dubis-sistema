@@ -588,11 +588,13 @@ header.topo .muted{margin-top:4px;font-size:14px}
 .lav-topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
 .lav-topo input[type=date]{width:auto;margin:0;padding:9px 10px}
 .lav-lista{display:flex;flex-direction:column;gap:8px}
-.lav-card{display:grid;grid-template-columns:54px 64px 1fr auto auto;gap:12px;align-items:center;background:#fff;border:1px solid #e5e7eb;border-left:6px solid #0e7490;border-radius:12px;padding:10px 14px}
+.lav-card{display:grid;grid-template-columns:54px 84px 1fr auto auto;gap:12px;align-items:center;background:#fff;border:1px solid #e5e7eb;border-left:6px solid #0e7490;border-radius:12px;padding:10px 14px}
 .lav-card.feita{border-left-color:#16a34a;background:#f0fdf4}
 .lav-ord{font-size:24px;font-weight:900;color:#0e7490;text-align:center}
 .lav-card.feita .lav-ord{color:#16a34a}
-.lav-hora{font-weight:800;font-size:16px}
+.lav-hora{font-weight:800;font-size:17px;text-align:center;color:#0e7490;line-height:1.1}
+.lav-hora small{display:block;font-size:10.5px;font-weight:600;color:#6b7280}
+.lav-hora small:last-child{margin-top:3px}
 .lav-info div{font-size:13px;color:#4b5563;margin-top:2px}
 .lav-obs{color:#b45309;font-weight:600}
 .lav-val{font-weight:800;text-align:right}.lav-val small{display:block;color:#16a34a;font-size:11px}
@@ -1164,7 +1166,8 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <div><label>Veículo</label><input id="lvVeiculo" placeholder="Ex: Onix prata"></div>
       <div><label>Telefone (cliente novo)</label><input id="lvTel" placeholder="(41) 9...."></div>
       <div><label>Data</label><input id="lvData" type="date"></div>
-      <div><label>Horário que o carro chega</label><input id="lvHora" type="time"></div>
+      <div><label>Chega às</label><input id="lvHora" type="time"></div>
+      <div><label><b>Entregar até</b> (horário de saída)</label><input id="lvSaida" type="time" style="border-color:#0e7490"></div>
       <div><label>Serviço</label><select id="lvServico">
         <option>Lavagem simples</option><option>Lavagem completa</option><option>Lavagem + cera</option><option>Lavagem de motor</option>
         <option>Higienização interna</option><option>Polimento</option><option>Cristalização</option><option>Outro</option></select></div>
@@ -4741,7 +4744,8 @@ function abrirAprovacaoOrcamento(id){
 /* ===== Lavagens do dia (registradas como orçamento com lavagem:true, aprovam e viram OS normalmente) ===== */
 function _lavador(){ return funcionarios.find(f=>/alex/i.test(f.nome||'')) || null; }
 function lvMudarDia(d){ const x=new Date((lvDiaVer.value||dataHojeISO())+'T12:00:00'); x.setDate(x.getDate()+d); lvDiaVer.value=x.toISOString().slice(0,10); renderLavagens(); }
-function _lavagensDoDia(dia){ return quotes.filter(q=>q.lavagem && q.lavData===dia).sort((a,b)=>String(a.lavHora||'99').localeCompare(String(b.lavHora||'99')) || (a.id-b.id)); }
+// ordem de serviço do lavador: primeiro quem tem que sair mais cedo; sem horário de saída vai pelo horário de chegada
+function _lavagensDoDia(dia){ return quotes.filter(q=>q.lavagem && q.lavData===dia).sort((a,b)=>String(a.lavSaida||'99').localeCompare(String(b.lavSaida||'99')) || String(a.lavHora||'99').localeCompare(String(b.lavHora||'99')) || (a.id-b.id)); }
 function renderLavagens(){
   const box=document.getElementById('lavagensLista'); if(!box) return;
   if(!lvDiaVer.value) lvDiaVer.value=dataHojeISO();
@@ -4755,12 +4759,12 @@ function renderLavagens(){
     const serv=(q.items&&q.items[0]&&q.items[0].desc)||'Lavagem';
     return `<div class="lav-card ${virou?'feita':''}">
       <div class="lav-ord">${k+1}º</div>
-      <div class="lav-hora">${q.lavHora?escapeHtml(q.lavHora):'--:--'}</div>
+      <div class="lav-hora"><small>entregar até</small>${q.lavSaida?escapeHtml(q.lavSaida):'--:--'}<small>chega ${q.lavHora?escapeHtml(q.lavHora):'--:--'}</small></div>
       <div class="lav-info"><b>${escapeHtml(q.veiculo||'-')}</b> <span class="orc-placa">${escapeHtml(q.placa||'sem placa')}</span>
         <div>${escapeHtml(q.cliente||'-')} · <b>${escapeHtml(serv)}</b>${q.obs?` · <span class="lav-obs">${escapeHtml(q.obs)}</span>`:''}</div></div>
-      <div class="lav-val">${moeda(q.total)}${virou?'<small>✓ virou OS</small>':''}</div>
+      <div class="lav-val">${moeda(q.total)}${virou?'<small>✓ pago · virou OS</small>':'<small style="color:#b45309">aguardando pagamento</small>'}</div>
       <div class="lav-acoes">
-        ${virou?'':`<button class="orc-aprovar" onclick="abrirAprovacaoOrcamento(${q.id})">✓ Aprovar / virar OS</button>`}
+        ${virou?'':`<button class="orc-aprovar" onclick="abrirAprovacaoOrcamento(${q.id})" title="Use depois que o cliente pagar">✓ Pagou — aprovar / virar OS</button>`}
         <button class="gray" onclick="lvEditar(${q.id})">Editar</button>
         ${virou?'':`<button class="orc-apagar" onclick="excluirOrcamento(${q.id})">Apagar</button>`}
       </div></div>`;
@@ -4768,7 +4772,7 @@ function renderLavagens(){
 }
 function lvNova(){
   lvId.value=''; lvTitulo.innerText='🚿 Nova lavagem';
-  ['lvCliente','lvPlaca','lvVeiculo','lvTel','lvHora','lvValor','lvObs'].forEach(i=>document.getElementById(i).value='');
+  ['lvCliente','lvPlaca','lvVeiculo','lvTel','lvHora','lvSaida','lvValor','lvObs'].forEach(i=>document.getElementById(i).value='');
   lvServico.value='Lavagem simples'; lvData.value=lvDiaVer.value||dataHojeISO(); window.__lvClienteId=null; lvCliStatus.innerText='';
   modalLavagemOverlay.classList.add('aberto'); setTimeout(()=>lvCliente.focus(),50);
 }
@@ -4776,7 +4780,7 @@ function lvEditar(id){
   const q=quotes.find(x=>x.id===id); if(!q) return;
   lvId.value=q.id; lvTitulo.innerText='🚿 Editar lavagem';
   lvCliente.value=q.cliente||''; lvPlaca.value=q.placa||''; lvVeiculo.value=q.veiculo||''; lvTel.value=q.tel||'';
-  lvData.value=q.lavData||dataHojeISO(); lvHora.value=q.lavHora||''; lvObs.value=q.obs||'';
+  lvData.value=q.lavData||dataHojeISO(); lvHora.value=q.lavHora||''; lvSaida.value=q.lavSaida||''; lvObs.value=q.obs||'';
   const serv=(q.items&&q.items[0]&&q.items[0].desc)||'Lavagem simples';
   lvServico.value=[...lvServico.options].some(o=>o.value===serv)?serv:'Outro';
   lvValor.value=q.total||''; window.__lvClienteId=q.clientId||null; lvCliStatus.innerText=q.clientId?'✓ cliente do cadastro':'';
@@ -4806,10 +4810,11 @@ async function lvSalvar(){
   const nome=lvCliente.value.trim();
   if(!nome && !lvPlaca.value.trim()){ alert('Informe o cliente ou a placa.'); return; }
   if(!lvData.value){ alert('Informe a data.'); return; }
+  if(lvHora.value && lvSaida.value && lvSaida.value<lvHora.value){ alert('O horário de entrega está antes do horário de chegada. Confira.'); return; }
   const valor=Number(String(lvValor.value||'0').replace(',','.'))||0;
   const serv=lvServico.value==='Outro' ? (lvObs.value.trim()||'Serviço de lavagem') : lvServico.value;
   const dados={cliente:nome, placa:lvPlaca.value.trim().toUpperCase(), veiculo:lvVeiculo.value.trim(), tel:lvTel.value.trim(), km:'', obs:lvObs.value.trim(),
-    items:[{desc:serv, qtd:1, valor:valor}], subtotal:valor, desconto:0, total:valor, lavagem:true, lavData:lvData.value, lavHora:lvHora.value||''};
+    items:[{desc:serv, qtd:1, valor:valor}], subtotal:valor, desconto:0, total:valor, lavagem:true, lavData:lvData.value, lavHora:lvHora.value||'', lavSaida:lvSaida.value||''};
   dados.clientIdEscolhido=window.__lvClienteId||null;
   dados.clientId=salvarClienteBasicoDoOrcamento(dados); delete dados.clientIdEscolhido;
   const id=lvId.value;
@@ -4826,14 +4831,14 @@ function lvPDF(){
     @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0}
     h1{font-size:22px;margin:0}.sub{color:#555;margin:4px 0 14px;font-size:14px}
     .item{display:flex;gap:14px;border:2px solid #111;border-radius:10px;padding:12px 14px;margin-bottom:10px;page-break-inside:avoid}
-    .ord{font-size:34px;font-weight:900;min-width:56px;text-align:center}.hora{font-size:13px;color:#444;text-align:center}
+    .ord{font-size:34px;font-weight:900;min-width:70px;text-align:center}.hora{font-size:12px;color:#444;text-align:center}.hora .ate{display:block;font-size:17px;color:#111;border:2px solid #111;border-radius:6px;padding:1px 4px;margin:2px 0}
     .car{font-size:20px;font-weight:800}.placa{display:inline-block;border:2px solid #111;border-radius:6px;padding:1px 8px;font-size:17px;margin-left:6px;letter-spacing:1px}
     .serv{font-size:18px;margin-top:4px}.obs{margin-top:6px;font-size:15px;background:#fff7d6;padding:4px 8px;border-radius:6px}
     .cli{color:#555;font-size:13px;margin-top:3px}.ok{margin-left:auto;width:34px;height:34px;border:2px solid #111;border-radius:6px;flex:none}
   </style></head><body>
   <h1>🚿 Lavagens do dia — ${dataBR(dia)}</h1>
-  <div class="sub">${lav?'Lavador: <b>'+escapeHtml(lav.nome)+'</b> · ':''}${l.length} carro(s). Faça na ordem abaixo e marque o quadrado quando terminar.</div>
-  ${l.map((q,k)=>`<div class="item"><div><div class="ord">${k+1}º</div><div class="hora">${q.lavHora?'chega '+escapeHtml(q.lavHora):''}</div></div>
+  <div class="sub">${lav?'Lavador: <b>'+escapeHtml(lav.nome)+'</b> · ':''}${l.length} carro(s). Faça na ordem abaixo (quem sai primeiro vem antes) e marque o quadrado quando terminar.</div>
+  ${l.map((q,k)=>`<div class="item"><div><div class="ord">${k+1}º</div><div class="hora">${q.lavSaida?'<b class="ate">até '+escapeHtml(q.lavSaida)+'</b>':''}${q.lavHora?'chega '+escapeHtml(q.lavHora):''}</div></div>
     <div style="flex:1"><div class="car">${escapeHtml(q.veiculo||'Veículo')}<span class="placa">${escapeHtml(q.placa||'---')}</span></div>
     <div class="serv"><b>${escapeHtml((q.items&&q.items[0]&&q.items[0].desc)||'Lavagem')}</b></div>
     ${q.obs?`<div class="obs">⚠ ${escapeHtml(q.obs)}</div>`:''}<div class="cli">Cliente: ${escapeHtml(q.cliente||'-')}</div></div><div class="ok"></div></div>`).join('')}
