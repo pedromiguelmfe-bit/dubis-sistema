@@ -178,6 +178,16 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 .cpr.mes{border-left-color:#111827}
 .cpr.ativo{outline:3px solid #f59e0b;outline-offset:-1px;background:#fffbeb}
 @media(max-width:950px){.cp-rapido{grid-template-columns:1fr 1fr}.cpr b{font-size:16px}}
+.lav-mes{margin-top:22px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px 16px}
+.lav-mes-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lav-mes-topo h3{margin:0}
+.lav-gastos{margin-top:14px;border-top:1px solid #f3f4f6;padding-top:10px}
+.lav-gastos h4{margin:0 0 8px}
+.lav-gasto-form{display:grid;grid-template-columns:150px 140px 1fr 130px auto;gap:8px;margin-bottom:8px}
+.lav-gasto-form input,.lav-gasto-form select{margin:0}
+.lg-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:#f3f4f6;color:#374151;margin-right:4px}
+.lg-tag.mat{background:#e0f2fe;color:#0369a1}.lg-tag.func{background:#fef3c7;color:#92400e}
+@media(max-width:950px){.lav-gasto-form{grid-template-columns:1fr 1fr}}
 .nc-box{border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:12px 14px}
 .nfc-frete{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px}
 .rm-hbar{height:6px;background:#f3f4f6;border-radius:9px;margin-top:6px;overflow:hidden}.rm-hbar div{height:100%}
@@ -1247,6 +1257,7 @@ header.topo .muted{margin-top:4px;font-size:14px}
       <button class="orc-btn-novo" onclick="lvNova()">+ Nova lavagem</button>
     </div>
     <div id="lavagensLista"></div>
+    <div id="lavMes" class="lav-mes"></div>
   </div>
   <div id="formOrcamento" class="panel" style="display:none">
     <h3 id="formTitulo">Novo orçamento rápido</h3>
@@ -2651,6 +2662,7 @@ let entradas=[];
 let dividasFornecedores=[];
 let regrasExtrato=[];      // regras do importador de extrato (ficam salvas online)
 let comprasEstoque=[];
+let gastosLavagem=[];       // gastos do lava-car (material, funcionário, outros) — para o lucro das lavagens
 let fornecedoresCad=[];     // cadastro dos fornecedores (preenchido pelas notas de compra + vendedor/telefone à mão)
 let financeiroArquivado=[];   // lançamentos tirados do Financeiro (não apagados) — dá para desfazer
 let periodosSoExtrato=[];     // períodos em que o Financeiro usa só o que veio do extrato     // notas de compra que já deram entrada no estoque (ficam salvas online)
@@ -2736,6 +2748,7 @@ async function carregarDadosSalvos(){
     if(usar.extratoIgnorados) extratoIgnorados = usar.extratoIgnorados;
     if(usar.comprasEstoque) comprasEstoque = usar.comprasEstoque;
     if(usar.fornecedoresCad) fornecedoresCad = usar.fornecedoresCad;
+    if(usar.gastosLavagem) gastosLavagem = usar.gastosLavagem;
     if(usar.financeiroArquivado) financeiroArquivado = usar.financeiroArquivado;
     if(usar.periodosSoExtrato) periodosSoExtrato = usar.periodosSoExtrato;
     // Primeira vez que o sistema roda com o módulo de categorias: semeia as categorias
@@ -2785,6 +2798,7 @@ function _aplicarDados(usar){
   if(usar.extratoIgnorados) extratoIgnorados = usar.extratoIgnorados;
   if(usar.comprasEstoque) comprasEstoque = usar.comprasEstoque;
   if(usar.fornecedoresCad) fornecedoresCad = usar.fornecedoresCad;
+  if(usar.gastosLavagem) gastosLavagem = usar.gastosLavagem;
   if(usar.financeiroArquivado) financeiroArquivado = usar.financeiroArquivado;
   if(usar.periodosSoExtrato) periodosSoExtrato = usar.periodosSoExtrato;
   if(!categoriasFin || categoriasFin.length===0){ categoriasFin = JSON.parse(JSON.stringify(CATEGORIAS_PADRAO)); }
@@ -2883,7 +2897,7 @@ window.addEventListener('focus', ()=>{ if(window._base) _sincronizar(false); });
 
 /* ===== Salvamento com aviso visível + cópia de segurança local ===== */
 function _coletarDados(){
-  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados, comprasEstoque, fornecedoresCad, financeiroArquivado, periodosSoExtrato};
+  return {quotes, serviceOrders, clients, finance, entradas, saidas, funcionarios, servicosConcluidos, recorrentes, estoque, dividasFornecedores, categoriasFin, centrosCusto, contasReceber, regrasExtrato, extratoIgnorados, comprasEstoque, fornecedoresCad, gastosLavagem, financeiroArquivado, periodosSoExtrato};
 }
 function _salvarBackupLocal(dados, ts){
   try{ localStorage.setItem('dubis_backup', JSON.stringify({dados, ts})); }catch(e){}
@@ -4919,7 +4933,7 @@ function abrirAprovacaoOrcamento(id){
 }
 /* ===== Lavagens do dia (registradas como orçamento com lavagem:true, aprovam e viram OS normalmente) ===== */
 function _lavador(){ return funcionarios.find(f=>/alex/i.test(f.nome||'')) || null; }
-function lvMudarDia(d){ const x=new Date((lvDiaVer.value||dataHojeISO())+'T12:00:00'); x.setDate(x.getDate()+d); lvDiaVer.value=x.toISOString().slice(0,10); renderLavagens(); }
+function lvMudarDia(d){ const x=new Date((lvDiaVer.value||dataHojeISO())+'T12:00:00'); x.setDate(x.getDate()+d); lvDiaVer.value=x.toISOString().slice(0,10); window.lavMesRef=null; renderLavagens(); }
 // ordem de serviço do lavador: primeiro quem tem que sair mais cedo; sem horário de saída vai pelo horário de chegada
 // horário que vale para a ordem: o de entrega; se não tiver, o de chegada; sem nenhum horário vai para o fim (na ordem em que foi cadastrado)
 function _lavHoraOrdem(q){ return q.lavSaida || q.lavHora || '99:99'; }
@@ -4927,6 +4941,7 @@ function _lavagensDoDia(dia){ return quotes.filter(q=>q.lavagem && q.lavData===d
 function renderLavagens(){
   const box=document.getElementById('lavagensLista'); if(!box) return;
   if(!lvDiaVer.value) lvDiaVer.value=dataHojeISO();
+  try{ renderLavMes(); }catch(e){ console.warn('lavMes',e); }
   const dia=lvDiaVer.value, l=_lavagensDoDia(dia);
   const tot=l.reduce((t,q)=>t+Number(q.total||0),0);
   lvResumo.innerText = `${l.length} lavage${l.length===1?'m':'ns'} em ${dataBR(dia)}${dia===dataHojeISO()?' (hoje)':''} · ${moeda(tot)}`;
@@ -4970,6 +4985,74 @@ function lvEditar(id){
   lvValor.value=q.total||''; window.__lvClienteId=q.clientId||null; lvCliStatus.innerText=q.clientId?'✓ cliente do cadastro':'';
   document.getElementById('lvUltima').style.display='none'; lvPlacaStatus.innerText=''; window.__lvPlacaDoCadastro=true;
   modalLavagemOverlay.classList.add('aberto');
+}
+/* ===== Resumo do mês das lavagens: quanto fez, quanto entrou, gastos e lucro ===== */
+function _lavRegistroPago(q){ return serviceOrders.find(o=>o.quoteId===q.id) || servicosConcluidos.find(s=>s.quoteId===q.id) || null; }
+function renderLavMes(){
+  const box=document.getElementById('lavMes'); if(!box) return;
+  const mes=window.lavMesRef || String(lvDiaVer.value||dataHojeISO()).slice(0,7);
+  const l=quotes.filter(q=>q.lavagem && String(q.lavData||'').slice(0,7)===mes);
+  const cobrado=l.reduce((t,q)=>t+Number(q.total||0),0);
+  let bruto=0, taxas=0, aReceber=0; const porForma={};
+  l.forEach(q=>{ const r=_lavRegistroPago(q);
+    const pags=(r&&r.pagamentos)||[]; const pago=pags.reduce((t,p)=>t+Number(p.valor||0),0);
+    pags.forEach(p=>{ bruto+=Number(p.valor||0); taxas+=Number(p.taxa||0); const f=p.forma||'Outro'; porForma[f]=(porForma[f]||0)+Number(p.valor||0)-Number(p.taxa||0); });
+    aReceber+=Math.max(0, Number(q.total||0)-pago); });
+  const liquido=bruto-taxas;
+  // funcionário: pagamentos semanais do lavador lançados em Contas a Pagar neste mês
+  const lav=_lavador();
+  const pgFunc = lav ? finance.filter(f=>String(f.data||'').slice(0,7)===mes && statusAutomaticoConta(f)!=='Cancelada' &&
+      (String(f.funcionarioId||'')===String(lav.id) || new RegExp('pagamento semanal\\s*-\\s*'+String(lav.nome).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(f.descricao||''))) : [];
+  const funcAuto=pgFunc.reduce((t,f)=>t+Number(f.valor||0),0);
+  const gastos=gastosLavagem.filter(g=>String(g.data||'').slice(0,7)===mes).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  const tot=t=>gastos.filter(g=>g.tipo===t).reduce((a,g)=>a+Number(g.valor||0),0);
+  const material=tot('Material'), funcManual=tot('Funcionário'), outros=tot('Outro');
+  const custo=material+funcAuto+funcManual+outros, lucro=liquido-custo;
+  const cap=m=>{const x=_mesLabelPt(m);return x.charAt(0).toUpperCase()+x.slice(1);};
+  const mover=d=>{ const [a,b]=mes.split('-').map(Number); const x=new Date(a,b-1+d,1); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); };
+  const feitas=l.filter(q=>q.lavFeito||_lavRegistroPago(q)).length;
+  box.innerHTML=`
+    <div class="lav-mes-topo"><h3>🚿 Lavagens do mês</h3>
+      <div class="sc-nav"><button class="sc-seta" onclick="window.lavMesRef='${mover(-1)}';renderLavMes()">◀</button><b style="min-width:170px;text-align:center">${cap(mes)}</b><button class="sc-seta" onclick="window.lavMesRef='${mover(1)}';renderLavMes()">▶</button></div></div>
+    <div class="rm-cards">
+      <div><small>Lavagens</small><b>${l.length}</b><span>${feitas} feitas · cobrado ${moeda(cobrado)}</span></div>
+      <div><small>Entrou (líquido)</small><b style="color:#15803d">${moeda(liquido)}</b><span>${taxas>0?'bruto '+moeda(bruto)+' − taxas '+moeda(taxas):'o que caiu na conta'}</span></div>
+      <div><small>A receber</small><b style="color:#b45309">${moeda(aReceber)}</b><span>lavagens ainda não pagas</span></div>
+      <div><small>Custos</small><b style="color:#b91c1c">${moeda(custo)}</b><span>material ${moeda(material)} · funcionário ${moeda(funcAuto+funcManual)}${outros?' · outros '+moeda(outros):''}</span></div>
+      <div class="rm-sobra ${lucro<0?'neg':''}"><small>Lucro do lava-car</small><b>${moeda(lucro)}</b><span>${lucro<0?'os custos passaram do que entrou':(liquido>0?Math.round(lucro/liquido*100)+'% do que entrou':'entrou − custos')}</span></div>
+    </div>
+    ${Object.keys(porForma).length?`<div class="muted" style="font-size:12.5px;margin-top:6px">Entrou por forma: ${Object.entries(porForma).map(([f,v])=>escapeHtml(f)+' <b>'+moeda(v)+'</b>').join(' · ')}</div>`:''}
+    <div class="lav-gastos">
+      <h4>Gastos do lava-car neste mês</h4>
+      <div class="lav-gasto-form">
+        <input type="date" id="lgData" value="${dataHojeISO().slice(0,7)===mes?dataHojeISO():mes+'-01'}">
+        <select id="lgTipo"><option>Material</option><option>Funcionário</option><option>Outro</option></select>
+        <input id="lgDesc" placeholder="Ex: shampoo, cera, panos, pagamento extra...">
+        <input id="lgValor" type="number" step="0.01" min="0" placeholder="Valor R$">
+        <button class="dark" onclick="lgAdicionar()">+ Adicionar gasto</button>
+      </div>
+      <table class="rec-table"><tbody>
+        ${pgFunc.map(f=>`<tr><td>${dataBR(f.data)}</td><td><span class="lg-tag func">Funcionário</span> ${escapeHtml(f.descricao||'')} <small class="muted">(vem de Contas a Pagar)</small></td><td style="text-align:right">${moeda(f.valor)}</td><td></td></tr>`).join('')}
+        ${gastos.map(g=>`<tr><td>${dataBR(g.data)}</td><td><span class="lg-tag ${g.tipo==='Material'?'mat':g.tipo==='Funcionário'?'func':''}">${escapeHtml(g.tipo)}</span> ${escapeHtml(g.descricao||'')}</td><td style="text-align:right">${moeda(g.valor)}</td><td style="text-align:right"><button class="orc-apagar" style="padding:3px 9px" onclick="lgRemover('${g.id}')">×</button></td></tr>`).join('')}
+        ${!pgFunc.length&&!gastos.length?'<tr><td colspan="4" class="muted">Nenhum gasto lançado neste mês ainda.</td></tr>':''}
+      </tbody></table>
+      ${lav?`<p class="muted" style="font-size:12px;margin:6px 0 0">O pagamento semanal do ${escapeHtml(lav.nome)} que está em Contas a Pagar entra sozinho aqui. Se ele não tem pagamento semanal lá, lance como "Funcionário".</p>`:''}
+    </div>`;
+}
+async function lgAdicionar(){
+  const v=Number(String(lgValor.value||'').replace(',','.'))||0;
+  if(!(v>0)){ alert('Informe o valor do gasto.'); return; }
+  if(!lgData.value){ alert('Informe a data.'); return; }
+  gastosLavagem.push({id:String(Date.now())+Math.floor(Math.random()*1000), data:lgData.value, tipo:lgTipo.value, descricao:String(lgDesc.value||'').trim()||lgTipo.value, valor:+v.toFixed(2)});
+  window.lavMesRef=lgData.value.slice(0,7);
+  renderLavMes();
+  const ok=await salvarAgora(); if(!ok) alert('ATENÇÃO: o gasto NÃO foi salvo no servidor. Verifique a internet.');
+}
+async function lgRemover(id){
+  const g=gastosLavagem.find(x=>String(x.id)===String(id)); if(!g) return;
+  if(!confirm('Apagar o gasto "'+(g.descricao||'')+'" de '+moeda(g.valor)+'?')) return;
+  gastosLavagem=gastosLavagem.filter(x=>String(x.id)!==String(id));
+  renderLavMes(); const ok=await salvarAgora(); if(!ok) alert('ATENÇÃO: não foi salvo no servidor.');
 }
 async function lvMarcarFeito(id){
   const q=quotes.find(x=>x.id===id); if(!q) return;
