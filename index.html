@@ -189,6 +189,10 @@ th{font-size:12px;text-transform:uppercase;color:#6b7280}
 .lg-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:#f3f4f6;color:#374151;margin-right:4px}
 .lg-tag.mat{background:#e0f2fe;color:#0369a1}.lg-tag.func{background:#fef3c7;color:#92400e}
 @media(max-width:950px){.lav-gasto-form{grid-template-columns:1fr 1fr}}
+.rp-opcoes{display:flex;flex-direction:column;gap:8px}
+.rp-op{display:flex;gap:10px;align-items:flex-start;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;cursor:pointer}
+.rp-op input{width:auto;margin-top:3px}
+.rp-op small{display:block;color:#6b7280;font-size:12px}
 .nc-box{border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:12px 14px}
 .nfc-frete{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px}
 .rm-hbar{height:6px;background:#f3f4f6;border-radius:9px;margin-top:6px;overflow:hidden}.rm-hbar div{height:100%}
@@ -1198,6 +1202,26 @@ header.topo .muted{margin-top:4px;font-size:14px}
   </div>
 </section>
 
+<div class="cp-modal-overlay" id="modalReciboPagoOverlay">
+  <div class="cp-modal" style="max-width:460px">
+    <h3>Recibo — o cliente já pagou?</h3>
+    <p class="muted" id="rpInfo" style="margin-top:0"></p>
+    <div class="rp-opcoes">
+      <label class="rp-op"><input type="radio" name="rpSit" value="pago" checked onchange="rpAtualizar()"> <span><b>Sim, já pagou</b><small>O recibo sai como PAGO, com a forma de pagamento.</small></span></label>
+      <label class="rp-op"><input type="radio" name="rpSit" value="aberto" onchange="rpAtualizar()"> <span><b>Ainda não pagou tudo</b><small>O recibo mostra o valor que falta receber.</small></span></label>
+    </div>
+    <div id="rpFormaBox" class="grid2" style="margin-top:10px">
+      <div><label>Forma de pagamento</label><select id="rpForma">
+        <option>Pix</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Transferência</option><option>Boleto</option></select></div>
+      <div><label>Parcelas</label><select id="rpParc"><option value="1">À vista</option>${''}</select></div>
+    </div>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">Isso muda só o PDF do recibo. O recebimento no sistema (valor que caiu, taxa da maquininha) você lança depois, no Receber.</p>
+    <div class="actions">
+      <button class="gray" onclick="modalReciboPagoOverlay.classList.remove('aberto')">Cancelar</button>
+      <button class="dark" onclick="rpGerar()">Gerar recibo</button>
+    </div>
+  </div>
+</div>
 <div class="cp-modal-overlay" id="modalNotasCompraOverlay">
   <div class="cp-modal" style="max-width:820px">
     <h3>🧾 Notas de compra lançadas</h3>
@@ -7471,7 +7495,28 @@ Esta ação não pode ser desfeita automaticamente.`)) return;
 // Dados fixos do cabeçalho do recibo (são dados públicos da empresa, não é senha nem chave)
 const EMPRESA_RECIBO={razao:'DUBIS AUTOCENTER LTDA', fantasia:"DUBIS SERVIÇOS AUTOMOTIVOS", cnpj:'43.078.656/0001-30',
   endereco:'AVENIDA PARANÁ, 2184 — CURITIBA/PR', cep:'82510-000', email:'dubismecanica@gmail.com', telefone:'(41) 99919-7714', celular:'(41) 99590-8766'};
-function gerarReciboOS(i){
+// antes do recibo: se ainda falta receber no sistema, pergunta se o cliente já pagou (só para o PDF)
+function gerarReciboOS(i, modo){
+  const o=serviceOrders[i]; if(!o) return;
+  if(!modo){
+    const pagoSis=(o.pagamentos||[]).reduce((t,p)=>t+Number(p.valor||0),0);
+    if(Number(o.total||0)-pagoSis>0.009){
+      window.__rpIdx=i;
+      rpInfo.innerHTML=`${escapeHtml(o.cliente||'')} — total <b>${moeda(o.total)}</b>${pagoSis>0?`, já lançado no sistema ${moeda(pagoSis)}`:''}.`;
+      const ps=document.getElementById('rpParc'); ps.innerHTML='<option value="1">À vista</option>'+Array.from({length:11},(_,k)=>`<option value="${k+2}">${k+2}x</option>`).join('');
+      document.querySelector('input[name=rpSit][value=pago]').checked=true; rpAtualizar();
+      modalReciboPagoOverlay.classList.add('aberto'); return;
+    }
+  }
+  return _gerarReciboOSPDF(i, modo||{});
+}
+function rpAtualizar(){ const pago=document.querySelector('input[name=rpSit]:checked').value==='pago'; rpFormaBox.style.display=pago?'':'none'; }
+function rpGerar(){
+  const pago=document.querySelector('input[name=rpSit]:checked').value==='pago';
+  modalReciboPagoOverlay.classList.remove('aberto');
+  _gerarReciboOSPDF(window.__rpIdx, pago?{pago:true, forma:rpForma.value, parcelas:Number(rpParc.value||1)}:{});
+}
+function _gerarReciboOSPDF(i, modo){
   const o=serviceOrders[i]; if(!o) return;
   const q=quotes.find(x=>x.id===o.quoteId);
   const num=q?q.number:String(o.quoteId).slice(-4);
@@ -7481,7 +7526,13 @@ function gerarReciboOS(i){
   const subtotal=o.subtotal!=null?Number(o.subtotal):totalItens(itens);
   const desconto=Number(o.desconto||0), total=Number(o.total||0);
   const pags=(o.pagamentos||[]).slice().sort((a,b)=>String(a.data||'').localeCompare(String(b.data||'')));
-  const pago=pags.reduce((t,p)=>t+Number(p.valor||0),0), saldo=Math.max(0,total-pago);
+  let pago=pags.reduce((t,p)=>t+Number(p.valor||0),0), saldo=Math.max(0,total-pago);
+  if(modo && modo.pago && saldo>0.009){
+    // o cliente já pagou o resto: entra no recibo como pago (não mexe no financeiro)
+    const hoje=dataHojeISO(), n=Math.max(1,Number(modo.parcelas||1));
+    pags.push({forma:(modo.forma||'Pagamento')+(n>1?` (${n}x de ${moeda(saldo/n)})`:''), data:hoje, valor:saldo});
+    pago=total; saldo=0;
+  }
   const eq=Array.isArray(o.equipe)&&o.equipe.length ? _equipeTexto(o.equipe) : ((funcionarios.find(f=>String(f.id)===String(o.funcionarioId))||{}).nome||'');
   const dataVenda=o.dataAprovacao||String(o.createdAt||'').slice(0,10);
   const qtdTxt=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:3});
@@ -7498,6 +7549,7 @@ function gerarReciboOS(i){
     .top img{max-width:200px;max-height:80px;background:#0b0b0b;padding:6px;border-radius:4px}
     .top .emp{font-size:12px;line-height:1.35;font-weight:700}
     h1{text-align:center;font-size:22px;margin:8px 0;letter-spacing:1px}
+    .selo{display:inline-block;border:3px solid #15803d;color:#15803d;border-radius:6px;padding:0 10px;font-size:18px;margin-left:10px;transform:rotate(-4deg)}
     table{width:100%;border-collapse:collapse;font-size:12px}
     td,th{border:1px solid #ccc;padding:4px 6px;vertical-align:middle}
     th{background:#f2f2f2;font-size:11.5px;text-align:left}
@@ -7515,7 +7567,7 @@ function gerarReciboOS(i){
   </style></head><body><div class="pg">
     <div class="top"><div class="lg">${LOGO_SRC?`<img src="${LOGO_SRC}">`:''}</div>
       <div class="emp">${E.razao}<br>${E.fantasia}<br>CNPJ: ${E.cnpj}<br>${E.endereco}<br>CEP: ${E.cep}<br>E-mail: ${E.email}<br>Telefone: ${E.telefone}<br>Celular: ${E.celular}</div></div>
-    <h1>RECIBO</h1>
+    <h1>RECIBO${saldo<=0.009?' <span class="selo">PAGO</span>':''}</h1>
     <table class="cli">
       <tr><td colspan="2"><b>Cliente:</b> ${esc(o.cliente||c.nome||'')}</td><td><b>CPF/CNPJ:</b> ${esc(c.cpf||'')}</td></tr>
       <tr><td colspan="3"><b>Endereço:</b> ${esc(c.end||'')}</td></tr>
@@ -7527,7 +7579,7 @@ function gerarReciboOS(i){
     <table class="tot" style="margin-top:4px">
       <tr><td>Sub-total</td><td class="r">${moeda(subtotal)}</td></tr>
       ${desconto>0?`<tr><td>Desconto</td><td class="r">- ${moeda(desconto)}</td></tr>`:''}
-      <tr><td>Adiantamento / já pago</td><td class="r">${moeda(pago)}</td></tr>
+      <tr><td>${saldo>0.009?'Adiantamento / já pago':'Valor pago'}</td><td class="r">${moeda(pago)}</td></tr>
       <tr class="big"><td>Valor total</td><td class="r">${moeda(total)}</td></tr>
       ${saldo>0.009?`<tr class="big"><td>Valor a pagar</td><td class="r">${moeda(saldo)}</td></tr>`:''}
     </table></div>
